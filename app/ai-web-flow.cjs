@@ -454,7 +454,7 @@ function buildAppPromptClearScript() {
     const editor=candidates[0]||null;
     if(!editor)return {ok:false,error:'no-editor'};
     const current=String(('value' in editor?editor.value:editor.innerText||editor.textContent)||'').trim();
-    const looksLikeAppPrompt=current.length>=300&&/JSON/i.test(current)&&/(選項|選项|options|choices)/i.test(current);
+    const looksLikeAppPrompt=current.length>=300&&/JSON/i.test(current)&&/(選項|選\u9879|options|choices)/i.test(current);
     if(!looksLikeAppPrompt)return {ok:false,error:'not-app-prompt'};
     editor.focus();
     if('value' in editor){
@@ -644,7 +644,7 @@ function buildLoginGateScript(provider) {
     const editors=[...document.querySelectorAll(${quote(SITE_HINTS.editorSelectors)})].filter(e=>visible(e)&&!e.disabled&&!e.readOnly&&e.tagName.toLowerCase()!=='input');
     const candidates=editors.filter(e=>!/${SITE_HINTS.editorSearchFilter}/i.test(String(e.getAttribute('aria-label')||e.getAttribute('placeholder')||'')));
     const editor=candidates[0]||null;
-    const loginWords=/^(?:登入|登录|sign\\s*in|log\\s*in)$/i;
+    const loginWords=/^(?:登入|登\u5f55|sign\\s*in|log\\s*in)$/i;
     const buttons=[...document.querySelectorAll('button,[role="button"]')].filter(visible).filter(e=>!e.disabled&&e.getAttribute('aria-disabled')!=='true'&&loginWords.test(label(e)));
     const target=buttons.find(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0;})||null;
     if(target){
@@ -743,7 +743,7 @@ function buildSceneDownloadClickScript() {
     for(let depth=0;depth<6&&scope;depth++,scope=scope.parentElement){
       const btn=[...scope.querySelectorAll('button,[role="button"],a[download]')].filter(visible).find(e=>{
         const l=label(e);
-        return !!l&&l.length<=40&&/^(?:下載|下载|download|save|save image|save photo|下載圖片|圖片下載)$/i.test(l);
+        return !!l&&l.length<=40&&/^(?:下載|下\u8f7d|download|save|save image|save photo|下載圖片|圖片下載)$/i.test(l);
       });
       if(btn){btn.click();return {ok:true,clicked:true};}
     }

@@ -28,6 +28,25 @@ if (tab && stage && defaultArt && cgArt && grade && transition && dialogue) {
     { flag: 'lakeside_sunset', id: 'lakeside-sunset', artId: '36622', file: 'g43-cg-lakeside.jpg', alt: '夕陽下湖畔的克勞德外出回憶 CG', once: true, tone: 'warm', ratio: 'portrait', blurBg: true },
     // G43（WP2）：雨夜專屬 CG；克勞德持書燭光 CG，佩戴日芒雛菊髮飾。
     { flag: 'rainy_night', id: 'rainy-night', artId: '36686', file: 'g43-cg-rainy-night-claude.jpg', alt: '雨夜中克勞德在燭光書桌旁手持古籍的劇情 CG', once: false, tone: 'night', ratio: '16:9', blurBg: false },
+    // G43（WP8）：Claude 娘專屬情緒與情境 CG（僅由本機 claude-cg-triggers 判定呼叫；不掛 AI eventFlag，客串角不觸發）。
+    { id: 'claude-mood-desk-headache', artId: 'claude_desk_headache', file: 'gallery/cgs/claude_desk_headache.jpg', alt: '午後書桌前克勞德執筆扶額煩惱的劇情 CG', once: false, tone: 'warm', ratio: 'portrait', blurBg: true, fadeMs: 400, clickToClose: true },
+    { id: 'claude-mood-desk-ponder', artId: 'claude_desk_ponder', file: 'gallery/cgs/claude_desk_ponder.jpg', alt: '午後書桌前克勞德閉目執筆沉思卡稿的劇情 CG', once: false, tone: 'warm', ratio: 'portrait', blurBg: true, fadeMs: 400, clickToClose: true },
+    { id: 'claude-mood-morning-bedside', artId: 'claude_morning_bedside', file: 'gallery/cgs/claude_morning_bedside.jpg', alt: '清晨床邊穿著菊花白 T 恤的克勞德居家慵懶 CG', once: false, tone: 'warm', ratio: 'portrait', blurBg: true, fadeMs: 400, clickToClose: true },
+    { id: 'claude-mood-rain-tears', artId: 'claude_rain_tears', file: 'gallery/cgs/claude_rain_tears.jpg', alt: '細雨窗前仰頭望向窗外悄悄落淚的克勞德 CG', once: false, tone: 'night', ratio: 'portrait', blurBg: true, fadeMs: 400, clickToClose: true },
+    { id: 'claude-mood-midnight-cry', artId: 'claude_midnight_cry', file: 'gallery/cgs/claude_midnight_cry.jpg', alt: '深夜冷藍燈光下克勞德掩口拭淚低泣的劇情 CG', once: false, tone: 'night', ratio: 'portrait', blurBg: true, fadeMs: 400, clickToClose: true },
+    { id: 'claude-mood-cafe-latte', artId: 'claude_cafe_latte', file: 'gallery/cgs/claude_cafe_latte.jpg', alt: '陽光咖啡廳中繫上黑圍裙微笑遞出拿鐵的克勞德 CG', once: false, tone: 'warm', ratio: 'portrait', blurBg: true, fadeMs: 400, clickToClose: true },
+    { id: 'claude-mood-desk-pout', artId: 'claude_desk_pout', file: 'gallery/cgs/claude_desk_pout.jpg', alt: '暖陽書桌前克勞德交疊雙臂鼓腮吃醋嘟嘴的 CG', once: false, tone: 'warm', ratio: 'portrait', blurBg: true, fadeMs: 400, clickToClose: true },
+    { id: 'claude-mood-morning-wake', artId: 'claude_morning_wake', file: 'gallery/cgs/claude_morning_wake.jpg', alt: '晨光床上穿著菊花白 T 恤揉眼初醒的克勞德 CG', once: false, tone: 'warm', ratio: 'portrait', blurBg: true, fadeMs: 400, clickToClose: true },
+    { id: 'claude-mood-pout-blush', artId: 'claude_pout_blush', file: 'gallery/cgs/claude_pout_blush.jpg', alt: '窗邊托腮臉紅鼓腮傲嬌嘟嘴的克勞德 CG', once: false, tone: 'warm', ratio: 'portrait', blurBg: true, fadeMs: 400, clickToClose: true },
+    { id: 'claude-mood-profile-gaze', artId: 'claude_profile_gaze', file: 'gallery/cgs/claude_profile_gaze.jpg', alt: '柔和逆光窗前側顏凝視深思的克勞德 CG', once: false, tone: 'warm', ratio: 'portrait', blurBg: true, fadeMs: 400, clickToClose: true },
+    { id: 'claude-mood-konbini-night', artId: 'claude_konbini_night', file: 'gallery/cgs/claude_konbini_night.jpg', alt: '夜歸便利商店門口提著菊花購物袋微笑的克勞德 CG', once: false, tone: 'night', ratio: 'portrait', blurBg: true, fadeMs: 400, clickToClose: true },
+    { id: 'claude-mood-kitchen-cook', artId: 'claude_kitchen_cook', file: 'gallery/cgs/claude_kitchen_cook.jpg', alt: '陽光廚房穿著橘色圍裙微笑切柳橙下廚的克勞德 CG', once: false, tone: 'warm', ratio: 'portrait', blurBg: true, fadeMs: 400, clickToClose: true },
+    { id: 'claude-mood-shower-towel', artId: 'claude_shower_towel', file: 'gallery/cgs/claude_shower_towel.jpg', alt: '沐浴水霧中緊抓白浴巾臉紅羞怯回眸的克勞德 CG', once: false, tone: 'warm', ratio: 'portrait', blurBg: true, fadeMs: 400, clickToClose: true },
+    { id: 'claude-mood-night-phone-bed', artId: 'claude_night_phone_bed', file: 'gallery/cgs/claude_night_phone_bed.jpg', alt: '深夜臥室床上側躺滑著菊花手機的克勞德 CG', once: false, tone: 'night', ratio: 'portrait', blurBg: true, fadeMs: 400, clickToClose: true },
+    { id: 'claude-mood-oversized-shy', artId: 'claude_oversized_shy', file: 'gallery/cgs/claude_oversized_shy.jpg', alt: '寬鬆米白長袖遮唇臉紅害羞的克勞德 CG', once: false, tone: 'warm', ratio: 'portrait', blurBg: true, fadeMs: 400, clickToClose: true },
+    { id: 'claude-mood-station-dusk', artId: 'claude_station_dusk', file: 'gallery/cgs/claude_station_dusk.jpg', alt: '黃昏電車月台候車低頭看菊花手機的克勞德 CG', once: false, tone: 'warm', ratio: 'portrait', blurBg: true, fadeMs: 400, clickToClose: true },
+    { id: 'claude-mood-lookdown-glare', artId: 'claude_lookdown_glare', file: 'gallery/cgs/claude_lookdown_glare.jpg', alt: '書庫彩窗前低角度俯視冷冽瞪視的克勞德 CG', once: false, tone: 'warm', ratio: 'portrait', blurBg: true, fadeMs: 400, clickToClose: true },
+    { id: 'claude-mood-greek-oracle', artId: 'claude_greek_oracle', file: 'gallery/cgs/claude_greek_oracle.jpg', alt: '星陣神殿中穿古希臘白袍黑金披風持卷神諭的克勞德 CG', once: false, tone: 'night', ratio: 'portrait', blurBg: true, fadeMs: 400, clickToClose: true },
   ];
 
   // D16：晚安事件依設定偏好選擇 36455 臥室主 CG 或 36628 蓋被讀書 CG。
@@ -124,6 +143,7 @@ if (tab && stage && defaultArt && cgArt && grade && transition && dialogue) {
     const reduced = prefersReducedMotion();
     if (underlayArt && prevSrc && prevSrc !== src && !reduced) {
       underlayArt.src = prevSrc;
+      underlayArt.dataset.art = defaultArt.dataset.art || 'default';
       underlayArt.hidden = false;
       underlayArt.style.opacity = '1';
       if (defaultArt.style.scale) underlayArt.style.scale = defaultArt.style.scale;
@@ -326,6 +346,39 @@ if (tab && stage && defaultArt && cgArt && grade && transition && dialogue) {
     return true;
   }
 
+  // G43（WP8）：僅於目前女主角為 Claude 娘時，呈現 7 張專屬直式情緒與情境 CG。
+  function isClaudeMoodHeroineActive() {
+    try {
+      const info = window.__heroineArt?.current?.();
+      if (info && info.isClaudeSet === false) return false;
+    } catch (_) {}
+    const nameEl = document.getElementById('profileCharacterName');
+    const name = nameEl ? String(nameEl.textContent || '').trim() : '';
+    if (name && name !== 'Claude娘' && name !== '克勞德' && name !== 'Claude') return false;
+    return true;
+  }
+
+  function showMoodCg(cgId) {
+    if (hasUserOverride()) return false;
+    if (activeCg || tab.classList.contains('has-bundled-cg')) return false;
+    if (!isClaudeMoodHeroineActive()) return false;
+    const key = String(cgId || '').trim();
+    if (!key) return false;
+    const event = cgEvents.find(item =>
+      item && typeof item.id === 'string' && item.id.startsWith('claude-mood-') &&
+      (item.id === key || item.artId === key)
+    );
+    if (!event) return false;
+    showCg(event);
+    return true;
+  }
+
+  function listMoodCgs() {
+    return cgEvents
+      .filter(item => item && typeof item.id === 'string' && item.id.startsWith('claude-mood-'))
+      .map(item => ({ id: item.id, artId: item.artId, file: item.file, alt: item.alt, tone: item.tone, ratio: item.ratio }));
+  }
+
   // AnimaVN 場景包資料驅動層（借鏡 plugins/scenePacks.ts）：
   // 內建五大書庫場景兜底，並於瀏覽器環境非同步同步 config/scenePacks.json，遵守「不跨日夜組」與不鏡射原則。
   const builtinScenePacks = [
@@ -385,9 +438,10 @@ if (tab && stage && defaultArt && cgArt && grade && transition && dialogue) {
     return scenePacks.map(p => ({ id: p.id, sceneKey: p.sceneKey, timeGroup: p.timeGroup, background: p.background, tone: p.tone }));
   }
 
-  // 稀有晚安 CG 一點即關；其他 CG 維持原本 5 秒自動結束，不攔截點擊。
+  // 稀有晚安 CG 與 Claude 娘情緒情境 CG 一點即關；其他一般 CG 維持原本 5 秒自動結束，不攔截點擊。
   cgArt.addEventListener('click', () => {
     if (activeCg === 'rare-goodnight') finishCg();
+    else if (activeCg && activeCg.startsWith('claude-mood-')) finishCg();
   });
 
   function receiveStoryEvent() {
@@ -461,5 +515,5 @@ if (tab && stage && defaultArt && cgArt && grade && transition && dialogue) {
   applyEmotionArt();
   inspectDialogue();
   // 測試與 app.js 的顯示入口；只暴露唯讀／顯示方法。
-  window.__storyArt = { showRareGoodnight, showBedroomScene, showRainyNightScene, applyScenePack, listScenePacks, isCgActive: () => !!activeCg };
+  window.__storyArt = { showRareGoodnight, showBedroomScene, showRainyNightScene, applyScenePack, listScenePacks, showMoodCg, listMoodCgs, isCgActive: () => !!activeCg };
 }

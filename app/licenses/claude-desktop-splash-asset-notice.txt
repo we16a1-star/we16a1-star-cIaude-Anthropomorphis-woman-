@@ -1,0 +1,15 @@
+Startup animation source
+
+The splash animation code was adapted from:
+https://github.com/Firefade0329/claude-desktop-splash
+The Settings page credits the creator as requested: Bilibili Firefade_.
+
+The upstream code is distributed under the MIT License; its notice is included
+in claude-desktop-splash-MIT.txt.
+
+The upstream project README states that the AI-generated character images
+embedded in its assets are not covered by the MIT License and have separate
+usage terms. The image assets in www/assets/claude-splash were copied from the
+user-provided local project at the user's direction. Obtain any additional
+permission required by the upstream image terms before redistributing this
+package publicly.

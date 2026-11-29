@@ -24,7 +24,7 @@ import { normalizeStoryEmotion, normalizeStoryEmotionIntensity } from './story-e
 //     建一個同 class 的 <canvas> 疊在原位，因此既有 CSS（定位、遮罩、進場動畫、窄視窗版面）全部沿用。
 //   · 任何一步失敗（無 WebGL、圖片讀不到、掉幀嚴重、系統要求減少動態）都會退回原本的 <img>。
 //   · 只有預設立繪套用髮絲／裙擺／眨眼；使用者換成自訂角色圖時只做呼吸與重心微晃。
-const MAX_BACKING_HEIGHT = 1400;      // 畫布內部解析度上限（高）
+const MAX_BACKING_HEIGHT = 2048;      // 畫布內部解析度上限（高），完整涵蓋 1704px 原圖與高分屏
 const MIN_BACKING_HEIGHT = 640;       // 下限（太小會糊）
 const FRAME_INTERVAL = 30;            // 毫秒；約 30 fps。動作都很緩慢，30 fps 看不出差別，但 CPU／GPU 與耗電少一半
 const PAD_X = 0.025;                  // 左右各留 2.5% 空白，避免髮尾擺出去被裁掉
@@ -529,7 +529,7 @@ class PortraitAnimator {
 
     this.canvas.width = cw; this.canvas.height = ch;
     if (!this.gl) {
-      this.gl = this.canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false });
+      this.gl = this.canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true, depth: false, stencil: false, preserveDrawingBuffer: false });
       if (!this.gl) throw new Error('no webgl');
       this.initGL();
     }
@@ -703,26 +703,21 @@ class PortraitAnimator {
     return [a.eyes.reduce((t, e) => t + e.x, 0) / n / a.size[0], a.eyes.reduce((t, e) => t + e.y, 0) / n / a.size[1]];
   }
 
-  // 表情窗的位置：固定在左欄對話框左上（螢幕座標），不再疊在角色臉上。
-  // 對話框已預留 --ap-face-size 的圓形位置，文字起點固定，表情出現時不會重排。
+  // 表情窗的位置：固定在底部 Galgame 對話框左上內縮 12px（螢幕座標），絕不退回螢幕左上角。
+  // 開始畫面 (.story-empty) 或對話框隱藏時回傳 null，避免孤立表情窗飄在角落。
   faceAnchor(stage) {
-    const box = stage.getBoundingClientRect();
+    const tab = document.getElementById('tab-story');
+    if (tab?.classList.contains('story-empty')) return null;
     const dialogue = document.querySelector('#tab-story:not(.text-only) .vn-dialogue-window');
-    const rect = dialogue?.getBoundingClientRect();
-    if (rect && rect.width > 0 && rect.height > 0) {
-      const cssSize = parseFloat(getComputedStyle(dialogue).getPropertyValue('--ap-face-size'));
-      const size = Math.round(Math.max(48, Math.min(72, Number.isFinite(cssSize) ? cssSize : 64)));
-      const inset = 12;
-      return {
-        x: rect.left + inset + size / 2,
-        y: rect.top + inset + size / 2,
-        size,
-      };
-    }
-    const size = Math.round(Math.max(48, Math.min(72, box.width * 0.08)));
+    if (!dialogue || getComputedStyle(dialogue).display === 'none') return null;
+    const rect = dialogue.getBoundingClientRect();
+    if (!rect || rect.width <= 0 || rect.height <= 0) return null;
+    const cssSize = parseFloat(getComputedStyle(dialogue).getPropertyValue('--ap-face-size'));
+    const size = Math.round(Math.max(48, Math.min(72, Number.isFinite(cssSize) ? cssSize : 64)));
+    const inset = 12;
     return {
-      x: box.left + 24 + size / 2,
-      y: box.top + 96 + size / 2,
+      x: rect.left + inset + size / 2,
+      y: rect.top + inset + size / 2,
       size,
     };
   }
@@ -913,6 +908,17 @@ const FACE_SHOW_MS = 1600;            // 一次表情的停留時間（參考 cl
 const FACE_DIZZY_MS = 2200;
 const FACE_BURST = [5, 2200];         // [連點次數, 時間窗(毫秒)]
 
+function heroineFaceUrl(name) {
+  const api = typeof window !== 'undefined' ? window.__heroineArt : null;
+  if (!api?.current) return `${FACE_DIR}${name}.webp`;
+  return api.resolveHeroineFaceUrl(name, api.current());
+}
+
+function isClaudeFaceSet() {
+  const api = typeof window !== 'undefined' ? window.__heroineArt : null;
+  return !api?.current || api.current()?.isClaudeSet === true;
+}
+
 // G43（WP2）表情窗四階：點角色時改依好感度選圖，門檻照指示書 WP7。
 // 0-24＝aff-1（不悅）、25-44＝aff-2（嘟嘴）、45-89＝aff-3（遮臉）、90-100＝aff-4（伸手）。
 // size／pos 是 96px 圓窗的裁切參數；臉部已逐張截圖確認沒有被裁掉。
@@ -943,6 +949,7 @@ function affinityFaceFor(value, isLoaded) {
 }
 
 function affinityFace() {
+  if (!isClaudeFaceSet()) return null;
   const el = document.getElementById('affProgress');
   if (!el) return null;
   return affinityFaceFor(el.value, file => state.affLoaded.has(file));
@@ -984,6 +991,12 @@ function showFace(stage, animator, name, hold, crop = null) {
   if (!anchor) return;
   // 放到 game-screen 層，才能浮在對話框之上；座標仍以舞臺量測。
   const layer = stage.parentElement || stage;
+  const faceFile = name === 'curious' ? 'story-curious' : name;
+  const faceUrl = heroineFaceUrl(faceFile);
+  if (!faceUrl) {
+    layer.querySelector('.pa-face')?.remove();
+    return;
+  }
   let el = layer.querySelector('.pa-face');
   if (!el) {
     el = document.createElement('div');
@@ -992,7 +1005,8 @@ function showFace(stage, animator, name, hold, crop = null) {
   }
   el.classList.remove('pa-story-emotion', 'pa-curious', 'pa-proud', 'pa-shy', 'pa-focused', 'pa-worried', 'pa-tender', 'pa-daily');
   el.dataset.face = name;
-  el.style.backgroundImage = `url("${FACE_DIR}${name === 'curious' ? 'story-curious' : name}.webp")`;
+  el.dataset.faceUrl = faceUrl;
+  el.style.backgroundImage = `url("${faceUrl}")`;
   if (crop) {
     el.style.backgroundSize = crop.size;
     el.style.backgroundPosition = crop.pos;
@@ -1052,6 +1066,12 @@ function applyStoryEmotionVisual({ repeat = false } = {}) {
   if (!portraitStage || !anchor) return;
   const layer = portraitStage.parentElement || portraitStage;
   const existing = layer.querySelector('.pa-face');
+  const faceUrl = heroineFaceUrl(name);
+  if (!faceUrl) {
+    existing?.remove();
+    state.displayedEmotion = null;
+    return;
+  }
   clearTimeout(state.faceTimer);
   let el = existing;
   if (!el) {
@@ -1068,13 +1088,50 @@ function applyStoryEmotionVisual({ repeat = false } = {}) {
   el.classList.toggle('pa-tender', emotion === 'tender');
   el.classList.toggle('pa-daily', emotion === 'neutral');
   el.dataset.face = name;
-  el.style.backgroundImage = `url("${FACE_DIR}${name}.webp")`;
+  el.dataset.faceUrl = faceUrl;
+  el.style.backgroundImage = `url("${faceUrl}")`;
   el.style.removeProperty('background-size');
   el.style.removeProperty('background-position');
   el.style.setProperty('--fs', `${anchor.size}px`);
   el.style.removeProperty('--fd');
   placeFx(layer, el, anchor.x, anchor.y);
   state.displayedEmotion = emotion;
+}
+
+function reanchorFace() {
+  const tab = document.getElementById('tab-story');
+  if (!tab || tab.classList.contains('story-empty')) {
+    document.querySelectorAll('.pa-face').forEach(node => node.remove());
+    return;
+  }
+  const animator = state.animators.find(item => item.img.id === 'storyPortrait');
+  const portraitStage = (animator?.swapped ? animator.canvas?.closest?.('.vn-stage') : animator?.img?.closest?.('.vn-stage')) || tab.querySelector('.vn-stage');
+  if (!animator || !portraitStage) return;
+  const layer = portraitStage.parentElement || portraitStage;
+  const el = layer.querySelector('.pa-face') || document.querySelector('.pa-face');
+  const anchor = animator.faceAnchor(portraitStage);
+  if (!anchor) {
+    el?.remove();
+    return;
+  }
+  if (!el) {
+    if (state.faceOk === true && state.emotionUntil > Date.now()) {
+      applyStoryEmotionVisual({ repeat: true });
+    }
+    return;
+  }
+  el.style.setProperty('--fs', `${anchor.size}px`);
+  el.style.setProperty('--pa-x', '0px');
+  el.style.setProperty('--pa-y', '0px');
+  if (el.parentNode !== layer) layer.appendChild(el);
+  const origin = el.getBoundingClientRect();
+  if (origin.width <= 0 || origin.height <= 0) return;
+  const originCx = origin.left + origin.width / 2;
+  const originCy = origin.top + origin.height / 2;
+  el.style.setProperty('--pa-x', '100px');
+  const k = (el.getBoundingClientRect().left - origin.left) / 100 || 1;
+  el.style.setProperty('--pa-x', `${Math.round((anchor.x - originCx) / k)}px`);
+  el.style.setProperty('--pa-y', `${Math.round((anchor.y - originCy) / k)}px`);
 }
 
 function restoreStoryEmotionVisual() {
@@ -1087,7 +1144,13 @@ function setStoryEmotion(value, intensity = 1, token = null) {
   const emotion = normalizeStoryEmotion(value);
   const level = normalizeStoryEmotionIntensity(intensity);
   const normalizedToken = token == null ? null : String(token);
-  if (normalizedToken !== null && state.storyEmotionToken === normalizedToken && state.storyEmotion === emotion && state.storyEmotionIntensity === level) return;
+  const expectedFaceName = emotion === 'neutral' ? 'story-daily' : resolveExpressionFaceAsset(emotion);
+  const expectedFaceUrl = heroineFaceUrl(expectedFaceName) || '';
+  const existingStoryFace = document.querySelector('.pa-story-emotion');
+  const faceUrlMatches = expectedFaceUrl
+    ? existingStoryFace?.dataset?.faceUrl === expectedFaceUrl
+    : !existingStoryFace;
+  if (normalizedToken !== null && state.storyEmotionToken === normalizedToken && state.storyEmotion === emotion && state.storyEmotionIntensity === level && faceUrlMatches) return;
   const now = Date.now();
   const repeat = emotion !== 'neutral' && state.lastEmotion === emotion && now - state.lastEmotionAt < 6000;
   state.storyEmotion = emotion;
@@ -1102,8 +1165,7 @@ function setStoryEmotion(value, intensity = 1, token = null) {
   document.querySelectorAll('.pa-face:not(.pa-story-emotion)').forEach(node => node.remove());
   const hold = (EMOTION_HOLDS[emotion] || 2200) + (level - 1) * 350;
   state.emotionUntil = now + hold;
-  const existingStoryFace = document.querySelector('.pa-story-emotion');
-  if (repeat && state.displayedEmotion === emotion && existingStoryFace) {
+  if (repeat && state.displayedEmotion === emotion && existingStoryFace && faceUrlMatches) {
     const stage = existingStoryFace.closest('.vn-stage');
     stage?.classList.add('pa-emotion-repeat');
     stage?.style.setProperty('--story-emotion-intensity', String(level));
@@ -1307,13 +1369,39 @@ function start() {
   window.addEventListener('pointermove', onHover, { passive: true });
   window.addEventListener('pointerup', onUp, { passive: true });
   window.addEventListener('pointercancel', onUp, { passive: true });
-  state.handlers.push(['pointerdown', onDown], ['pointermove', onHover], ['pointerup', onUp], ['pointercancel', onUp]);
+  let resizeTimer = 0;
+  const onResize = () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      resizeTimer = 0;
+      reanchorFace();
+    }, 60);
+  };
+  window.addEventListener('resize', onResize, { passive: true });
+  const onHeroineChanged = () => {
+    clearTimeout(state.faceTimer);
+    state.displayedEmotion = null;
+    state.lastEmotion = 'neutral';
+    state.lastEmotionAt = 0;
+    document.querySelectorAll('.pa-face').forEach(node => node.remove());
+    if (state.emotionUntil > Date.now()) {
+      applyStoryEmotionVisual({ repeat: false });
+    }
+  };
+  window.addEventListener('heroine:changed', onHeroineChanged);
+  state.handlers.push(['pointerdown', onDown], ['pointermove', onHover], ['pointerup', onUp], ['pointercancel', onUp], ['resize', onResize], ['heroine:changed', onHeroineChanged]);
+  const tabEl = document.getElementById('tab-story');
+  if (tabEl) {
+    state.tabObserver = new MutationObserver(() => requestAnimationFrame(reanchorFace));
+    state.tabObserver.observe(tabEl, { attributes: true, attributeFilter: ['class'] });
+  }
 }
 
 function stop() {
   state.running = false;
   cancelAnimationFrame(state.raf);
   state.observer?.disconnect(); state.observer = null;
+  state.tabObserver?.disconnect(); state.tabObserver = null;
   for (const [type, handler] of state.handlers) window.removeEventListener(type, handler);
   state.handlers = [];
   setTouchable(null);
@@ -1341,6 +1429,7 @@ window.__portraitAnim = {
   touchAt(index, u, v, time) { const a = state.animators[index]; if (a) a.touch(u, v, time); },
   renderAt(index, time, overrides) { const a = state.animators[index]; if (a) { state.running = false; a.visible = true; a.draw(time, overrides); } },
   setStoryEmotion,
+  reanchorFace,
   affinityTier,
   affinityFaceFor,
 };

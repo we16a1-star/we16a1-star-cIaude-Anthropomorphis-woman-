@@ -15,6 +15,7 @@ import {STORY_EMOTIONS,normalizeStoryEmotion,normalizeStoryEmotionIntensity} fro
 import {normalizeStoryEventFlag,normalizeSeenStoryEventFlags} from '../www/story-events.js';
 import {splitThinkingText} from '../www/thinking-splitter.js';
 import {normalizeSpokenEnList} from '../www/voice-tts.js';
+import {buildPollinationsUrl,extractFirstPngFromZip,normalizeNovelAiSize,parseImageSize,parseReferenceImageDataUrl} from './image-providers-helper.mjs';
 const app=express();
 let desktopToken='';
 // CORS：本機 AI 服務只放行本 App 自己的畫面（file:// 的 Origin 是字串 "null"）與本機開發伺服器
@@ -22,7 +23,7 @@ let desktopToken='';
 // 這個埠，瀏覽器端也拿不到任何回應標頭；不透明來源（null／file://）另須有桌面 token。
 const LOCAL_CORS_ORIGIN=/^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/;
 app.use(cors({origin(origin,callback){const opaqueOrigin=origin==='null'||origin==='file://';callback(null,!origin||(opaqueOrigin?Boolean(desktopToken):LOCAL_CORS_ORIGIN.test(origin)));}}));
-app.use(express.json({limit:'1mb'}));
+app.use(express.json({limit:'4mb'}));
 const isDirectRun=process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url);
 if(isDirectRun) dotenv.config({path:path.resolve(process.cwd(),'.env')});
 const PORT=Number(process.env.PORT)||8787;
@@ -169,7 +170,7 @@ function buildPrompt(body={},compact=false){
     ...(isOpening&&openingIdea?['玩家自訂序章靈感（故事設定參考，仍遵守角色、世界與玩家自主規則）：'+openingIdea]:[]),
     '玩家行動：'+action,
     ...authorNoteLines(body.authorNote,body.language),
-    ...(Array.isArray(body.pluginDirectives)?body.pluginDirectives.filter(x=>typeof x==='string'&&x.trim()).slice(0,12).map(x=>x.trim().slice(0,600)):[]),
+    ...(Array.isArray(body.pluginDirectives)?body.pluginDirectives.filter(x=>typeof x==='string'&&x.trim()).slice(0,16).map(x=>x.trim().slice(0,1000)):[]),
     compact
       ?size+' 正文先寫場景與角色反應，直接承接玩家行動。'
       :size+' 正文先描寫場景和角色反應再推進行動；不重述既有設定或抄錄台詞。'+endingRule+' '+outputTargetLines(body.language).length+' '+outputTargetLines(body.language).memory+' choices恰好7個彼此明顯不同。'
@@ -303,8 +304,11 @@ async function generateImage(body={}){
   const provider=String(body.provider||'gemini').trim().toLowerCase();
   const promptText=String(body.prompt||'').trim().slice(0,4000);
   if(!promptText){const e=new Error('缺少圖片生成提示詞（prompt）');e.status=400;throw e;}
+  const negativePrompt=String(body.negativePrompt||'').trim().slice(0,1500);
   const size=String(body.size||'1536x1024').trim();
+  const {w:parsedW,h:parsedH,aspectRatio:parsedAspect}=parseImageSize(size);
   const profile=normalizeAccountProfile(body.accountProfile);
+  const refImg=parseReferenceImageDataUrl(body.referenceImage);
   const started=Date.now();
 
   if(provider==='gemini'){
@@ -313,18 +317,63 @@ async function generateImage(body={}){
     const model=String(body.model||'gemini-2.5-flash-image').trim();
     const ai=new GoogleGenAI({apiKey,httpOptions:{baseUrl,timeout:IMAGE_REQUEST_TIMEOUT_MS,retryOptions:{attempts:1}}});
     if(/^imagen-/i.test(model)){
-      const aspect=size==='1024x1024'?'1:1':(size==='1024x1536'?'3:4':'16:9');
+      const aspect=size==='1024x1024'?'1:1':(size==='1024x1536'?'3:4':(size==='1536x864'||size==='1536x1024'?'16:9':parsedAspect));
       const r=await ai.models.generateImages({model,prompt:promptText,config:{numberOfImages:1,aspectRatio:aspect}});
       const b64=r?.generatedImages?.[0]?.image?.imageBytes||'';
       if(!b64)throw Error('Imagen 未回傳圖片資料');
       return {ok:true,provider,model,mime:'image/png',dataUrl:`data:image/png;base64,${b64}`,latencyMs:Date.now()-started};
     }
-    const r=await ai.models.generateContent({model,contents:promptText,config:{responseModalities:['IMAGE','TEXT']}});
+    const contents=refImg
+      ? [
+          {inlineData:{mimeType:refImg.mimeType,data:refImg.data}},
+          `Use the attached character portrait as the visual reference for the main heroine's face, hairstyle, accessories, and outfit.\n${promptText}`
+        ]
+      : promptText;
+    const r=await ai.models.generateContent({model,contents,config:{responseModalities:['IMAGE','TEXT']}});
     const parts=r?.candidates?.[0]?.content?.parts||[];
     const imgPart=parts.find(p=>p?.inlineData?.data);
     if(!imgPart)throw Error('Gemini 生圖模型未回傳圖片內容（請確認所選模型支援影像輸出）');
     const mime=imgPart.inlineData.mimeType||'image/png';
     return {ok:true,provider,model,mime,dataUrl:`data:${mime};base64,${imgPart.inlineData.data}`,latencyMs:Date.now()-started};
+  }
+
+  if(provider==='pollinations'){
+    const model=String(body.model||'flux').trim();
+    const url=buildPollinationsUrl({prompt:promptText,width:parsedW,height:parsedH,model,negativePrompt});
+    const r=await fetchWithTimeout(url,{method:'GET'});
+    if(!r.ok)await throwProviderError(r);
+    const contentType=String(r.headers.get('content-type')||'image/jpeg').split(';')[0].trim()||'image/jpeg';
+    const mime=contentType.startsWith('image/')?contentType:'image/jpeg';
+    const b64=Buffer.from(await r.arrayBuffer()).toString('base64');
+    if(!b64)throw Error('Pollinations 未回傳圖片資料');
+    return {ok:true,provider,model,mime,dataUrl:`data:${mime};base64,${b64}`,latencyMs:Date.now()-started};
+  }
+
+  if(provider==='novelai'){
+    const apiKey=String(body.apiKey||process.env[`NOVELAI_API_KEY${profile?'_'+profile:''}`]||process.env.NOVELAI_API_KEY||'').trim();
+    if(!apiKey){const e=new Error('請先於環境變數 NOVELAI_API_KEY 設定 NovelAI 金鑰');e.status=400;throw e;}
+    const model=String(body.model||'nai-diffusion-4-curated-preview').trim();
+    const {width:naiW,height:naiH}=normalizeNovelAiSize(parsedW,parsedH);
+    const payload={
+      input:promptText,
+      model,
+      action:'generate',
+      parameters:{
+        width:naiW,
+        height:naiH,
+        scale:5,
+        sampler:'k_euler_ancestral',
+        steps:28,
+        n_samples:1,
+        ucPreset:0,
+        qualityToggle:true,
+        ...(negativePrompt?{negative_prompt:negativePrompt}:{})
+      }
+    };
+    const r=await fetchWithTimeout('https://image.novelai.net/ai/generate-image',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${apiKey}`},body:JSON.stringify(payload)});
+    if(!r.ok)await throwProviderError(r);
+    const pngBuf=extractFirstPngFromZip(Buffer.from(await r.arrayBuffer()));
+    return {ok:true,provider,model,mime:'image/png',dataUrl:`data:image/png;base64,${pngBuf.toString('base64')}`,latencyMs:Date.now()-started};
   }
 
   if(provider==='openai'||provider==='compatible'){
@@ -341,8 +390,7 @@ async function generateImage(body={}){
 
     // 支援本機 Automatic1111 / Forge WebUI（/sdapi/v1/txt2img）
     if(isCustom&&/\/sdapi\/v1\/txt2img$/i.test(base)){
-      const [w,h]=size.split('x').map(n=>Math.max(512,Math.min(1536,Number(n)||1024)));
-      const r=await fetchWithTimeout(base,{method:'POST',headers,body:JSON.stringify({prompt:promptText,width:w,height:h,steps:24})});
+      const r=await fetchWithTimeout(base,{method:'POST',headers,body:JSON.stringify({prompt:promptText,width:parsedW,height:parsedH,steps:24,...(negativePrompt?{negative_prompt:negativePrompt}:{})})});
       if(!r.ok)await throwProviderError(r);
       const j=await r.json();
       const b64=j?.images?.[0]||'';
@@ -351,7 +399,40 @@ async function generateImage(body={}){
     }
 
     const endpoint=/\/images\/generations$/i.test(base)?base:`${base}/images/generations`;
-    const payload={model,prompt:promptText,n:1,size:size==='1536x1024'&&model==='dall-e-3'?'1792x1024':size};
+    const openAiSize=model==='dall-e-3'&&(size==='1536x1024'||size==='1536x864')?'1792x1024':(provider==='openai'&&size==='1536x864'?'1536x1024':size);
+    // 若使用者開啟參考立繪且為官方 OpenAI GPT-Image 系列，先嘗試 /images/edits 多模態參照；失敗時靜默退回純文生圖
+    if(!isCustom&&refImg&&/^gpt-image-/i.test(model)&&typeof FormData==='function'&&typeof Blob==='function'){
+      try{
+        const ext=refImg.mimeType.includes('png')?'png':(refImg.mimeType.includes('webp')?'webp':'jpg');
+        const fd=new FormData();
+        fd.append('image',new Blob([Buffer.from(refImg.data,'base64')],{type:refImg.mimeType}),`heroine-ref.${ext}`);
+        fd.append('model',model);
+        fd.append('prompt',`Use the attached character portrait as the visual reference for the main heroine's face, hairstyle, accessories, and outfit.\n${promptText}`);
+        fd.append('n','1');
+        fd.append('size',openAiSize);
+        const editRes=await fetchWithTimeout(`${base}/images/edits`,{
+          method:'POST',
+          headers:apiKey?{Authorization:`Bearer ${apiKey}`}:{},
+          body:fd
+        });
+        if(editRes.ok){
+          const ej=await editRes.json().catch(()=>({}));
+          const eFirst=ej?.data?.[0];
+          if(eFirst?.b64_json){
+            return {ok:true,provider,model,mime:'image/png',dataUrl:`data:image/png;base64,${eFirst.b64_json}`,latencyMs:Date.now()-started};
+          }
+          if(eFirst?.url&&/^https:\/\//i.test(eFirst.url)){
+            const imgRes=await fetchWithTimeout(eFirst.url,{method:'GET'});
+            if(imgRes.ok){
+              const mime=imgRes.headers.get('content-type')||'image/png';
+              const b64=Buffer.from(await imgRes.arrayBuffer()).toString('base64');
+              return {ok:true,provider,model,mime,dataUrl:`data:${mime};base64,${b64}`,latencyMs:Date.now()-started};
+            }
+          }
+        }
+      }catch{}
+    }
+    const payload={model,prompt:promptText,n:1,size:openAiSize};
     if(!/^gpt-image-/i.test(model))payload.response_format='b64_json';
     const r=await fetchWithTimeout(endpoint,{method:'POST',headers,body:JSON.stringify(payload)});
     if(!r.ok)await throwProviderError(r);
@@ -370,7 +451,7 @@ async function generateImage(body={}){
     throw Error('生圖 API 未回傳有效圖片資料');
   }
 
-  const e=new Error(`不支援的圖片生成供應商：${provider}（僅支援 gemini、openai、compatible）`);
+  const e=new Error(`不支援的圖片生成供應商：${provider}（僅支援 gemini、openai、pollinations、novelai、compatible）`);
   e.status=400;throw e;
 }
 const SERVER_DIR=path.dirname(fileURLToPath(import.meta.url));

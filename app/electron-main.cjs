@@ -578,25 +578,6 @@ function parseAutomationProcesses(output, profileDir) {
 }
 // 只找「命令列明確使用這個自動化設定檔」的 Chrome／Edge 程序。重新啟動時只終止這些
 // 程序，絕不會動到使用者平常的瀏覽器。回傳 pid 供 taskkill 使用。
-function parseAutomationProcesses(output, profileDir) {
-  const wanted = path.resolve(profileDir).toLowerCase().replace(/[\\/]+$/, '');
-  const processes = [];
-  for (const rawLine of String(output || '').split(/\r?\n/)) {
-    const line = rawLine.replace(/^\uFEFF/, '').trim();
-    const divider = line.indexOf('|');
-    if (divider < 1) continue;
-    const pid = Number(line.slice(0, divider));
-    const commandLine = line.slice(divider + 1);
-    if (!Number.isInteger(pid) || pid <= 0) continue;
-    const dirMatch = commandLine.match(/--user-data-dir=(?:"([^"]+)"|(\S+))/i);
-    if (!dirMatch) continue;
-    const runningDir = path.resolve(String(dirMatch[1] || dirMatch[2] || '').replace(/^"+|"+$/g, '')).toLowerCase().replace(/[\\/]+$/, '');
-    if (runningDir === wanted) processes.push({pid, commandLine});
-  }
-  return processes;
-}
-// 只找「命令列明確使用這個自動化設定檔」的 Chrome／Edge 程序。重新啟動時只終止這些
-// 程序，絕不會動到使用者平常的瀏覽器。回傳 pid 供 taskkill 使用。
 function automationProcessesForProfile(profileDir) {
   const script = `Get-CimInstance Win32_Process -Filter "Name='chrome.exe' OR Name='msedge.exe'" | ForEach-Object { "$($_.ProcessId)|$($_.CommandLine)" }`;
   try {
@@ -605,27 +586,6 @@ function automationProcessesForProfile(profileDir) {
     }));
     return parseAutomationProcesses(output, profileDir);
   } catch { return []; }
-}
-// 非阻塞版本：供「聚焦 AI 登入瀏覽器」使用，避免卡住主程序。
-function automationProcessesForProfileAsync(profileDir) {
-  return new Promise(resolve => {
-    const script = `Get-CimInstance Win32_Process -Filter "Name='chrome.exe' OR Name='msedge.exe'" | ForEach-Object { "$($_.ProcessId)|$($_.CommandLine)" }`;
-    execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
-      encoding: 'utf8', timeout: 6000, windowsHide: true, maxBuffer: 1024 * 1024
-    }, (error, stdout) => {
-      if (error) { resolve([]); return; }
-      resolve(parseAutomationProcesses(stdout, profileDir));
-    });
-  });
-}
-async function focusAutomationBrowser(payload = {}) {
-  if (!desktopHelperEnabled) return {ok: false, error: '桌面輔助尚未開啟。'};
-  const provider = String(payload.provider || 'gemini').toLowerCase();
-  if (!AI_WEBSITE_URLS[provider]) return {ok: false, error: '不支援的 AI 網頁。'};
-  const profileDir = automationBrowserProfileDir(provider);
-  const processes = await automationProcessesForProfileAsync(profileDir);
-  if (!processes.length) return {ok: false, error: '找不到本 App 啟動的 Chrome／Edge；請先按「開啟官網並登入」。'};
-  return agentDesktopBridge.focusFirstWindow(processes.map(item => item.pid));
 }
 // 非阻塞版本：供「聚焦 AI 登入瀏覽器」使用，避免卡住主程序。
 function automationProcessesForProfileAsync(profileDir) {
@@ -1682,18 +1642,32 @@ async function activateWebAutoFlow(payload) {
 // 自動化健康檢查（追加十 D）：只讀不點擊，回報輸入框／送出鈕／回覆區／登入頁線索。
 // 不呼叫 runner.ready()（避免官網沒開時卡 30 秒）：視窗或分頁不在就快速回報白話原因。
 async function webAutoHealth(payload) {
-  const provider = String((payload && payload.provider) || '');
+  const provider = String((payload && payload.provider) || '').toLowerCase();
   const mode = payload && payload.mode === 'external' ? 'external' : 'embedded';
   const url = AI_WEBSITE_URLS[provider];
   if (!url) return {ok: false, error: '不支援的 AI 網頁。'};
   try {
+    if (mode === 'external') {
+      const profileDir = automationBrowserProfileDir(provider);
+      const existingPort = await automationDebugPortFromProfile(profileDir);
+      if (existingPort) {
+        automationPort = existingPort;
+      } else {
+        const runningPort = automationPortFromRunningChrome(profileDir);
+        if (runningPort && await automationBrowserAliveAt(runningPort)) {
+          automationPort = runningPort;
+        } else {
+          automationPort = automationProviderPortBase(provider);
+        }
+      }
+    }
     const runner = createWebAutoRunner(mode, provider, url);
     const report = await runner.evaluate(aiWebFlow.buildHealthScript());
     let tab = null;
     if (mode === 'external') {
       try {
         const tabs = await listAutomationTabs();
-        const hit = findAutomationProviderTab(tabs, url, preferredAutomationTabId(provider));
+        const hit = findAutomationProviderTab(tabs, url, preferredAutomationTabId(provider), provider);
         if (hit) tab = {id: hit.id, url: hit.url, title: hit.title || ''};
       } catch {}
     }

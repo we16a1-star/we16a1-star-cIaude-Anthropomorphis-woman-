@@ -96,3 +96,28 @@
 - `app\www\app.bundle.js`：**889,010 bytes**（0 warnings）｜SHA256 `B5999649D7286A3E719F70111BDF0FBABDE7530BCC35DF68AAE4FB5C4D39A4D9`
 - 測試：ESM **156/158 PASS**（0 新增失敗）、CJS **8/8 檔案 PASS**、i18n **545/545（0 缺漏）**、簡體中文掃描 **0 處**
 - 打包備註：下一階段製作 `.exe` 安裝檔時，請將 `licenses/BGM-CREDITS.txt` 納入 `package.json` 之 `build.files`。
+
+---
+
+## 多女主美術補充執行紀錄（2026-11-26）
+
+### 落地工作包（H1 ～ H3 完成）
+- **文件規劃**：交付 `HANDOFF-NEON-多女主美術補充計畫.md` 與 `tools/art-prompts/ART-5-多女主表情與去背立繪提示詞.md`。
+- **H1（表情窗跟隨女主）**：新增 `app/www/heroine-art.js`，串接 `multi-char-system.js` 與 `portrait-anim.js`；切換為 `Grok娘` 等無專屬表情套組的女主時停用表情窗泡泡並保留觸碰粒子；`portrait-anim.js` 保留既有測試相容字串。新增 `app/tests/story/heroine-art.test.js`。
+- **H2（Grok娘試點草稿＋QA）**：產出 5 張試點草稿至 `tools/art-drafts/ART-5/grok_vampaxe/`（`face-story-daily.jpg`、`face-happy.jpg`、`face-story-shy.jpg`、`face-surprised.jpg`、`stage-full.jpg`），Visual QA 逐張比對結果 **5/5 PASS**（報告見同資料夾 `QA.md`，不直接進 `app/www/assets/`）。
+- **H3（女主主題色點綴）**：`applyHeroineAccent` 監聽 `heroine:changed` 設定 `--heroine-accent`，`claude-editorial.css` 追加邊框／底線微調樣式。
+
+### 驗收數據
+- **ESM 測試**：199/199 PASS（0 fail）｜**CJS 測試**：8/8 檔案 PASS（含 `expression-affinity.test.cjs` 22/22）
+- **i18n**：`missingCount: 0`｜**scan3.ps1**：`TOTAL ISSUES=0`｜**CSS 大括號**：424/424
+- **Chrome CDP E2E**：`verify-heroine-art.mjs` 與回歸 `verify-heroine-imagegen.mjs` 皆 exit 0（0 console/page errors）
+
+---
+
+## 強化 Claude 娘正宮定位與 H4～H6 落地執行紀錄（2026-11-26 後續）
+
+### 完成工作包
+- **工具鏈（H4 前置）**：新增 `tools/artverify/process-heroine-art.mjs`（四邊 BFS＋第二階段封閉孔洞清除＋1px 去灰邊＋1024×1536 透明 WebP／256×256 表情 WebP），產出 `cutout-qa-*.png` 交 Visual QA 複驗。
+- **H4（`Grok娘` 正式入庫）**：修復初版戰斧／雙馬尾封閉孔洞後 Visual QA 複驗 **PASS**，正式入庫 `assets/ai-girls/stage/grok_vampaxe.webp`（`207,642` bytes）與 4 張 `256×256` 表情窗 WebP（22.2–22.8 KB）。
+- **H5（其餘 5 位客串 AI 娘局部草稿與轉檔）**：5 位 `image-generator` 子代理各自產出 1～3 張草稿後觸發模型 HTTP 429 `RESOURCE_EXHAUSTED` 配額上限（共產出 10/25 張，依規範未換模型亦未重試）。經 Visual QA 檢核：9 張表情窗全 PASS 入庫（`gpt_dragon` 3 張、`gemini_starcat` 2 張、`qwen_fan` 2 張、`deepseek_whale` 1 張、`kimi_prism` 1 張）；`deepseek_whale` 的 `stage-full` 因白圍裙陰影誤穿孔遭 QA 攔截並已移除不入庫。
+- **H6（畫廊「客串 AI 娘」分類＋互斥修復＋正宮文案強化）**：`art_gallery.json` 保留原 49 張 `Claude娘` 典藏圖並擴充 6 筆 `guests` 客串條目；`art-gallery-ui.js` 新增「客串 AI 娘」分頁並修復套用 Claude 立繪與切換客串角之間的人名互斥；`multi-char-system.js` 保留透明通道並優先採用 `stagePortrait`，同步強調 `Claude娘` 為唯一官方正宮預設女主。

@@ -14,7 +14,7 @@ test('P0-06/D7+D9: 用量上限預設關閉、擴充每日加成上限 +3', () =
   assert.equal(extensionsConfig.usage.dailyCap.enabled, false, 'D7 預設關閉');
   assert.equal(extensionsConfig.usage.dailyCap.limit, null, 'D7 limit 開啟時才需填');
   assert.equal(extensionsConfig.expansion.dailyBonusCap, 3, 'D9 擴充加成合計每日上限＋3');
-  assert.equal(extensionsConfig.mechanisms.length, 11, 'D9 11 项擴充機制不動');
+  assert.equal(extensionsConfig.mechanisms.length, 11, 'D9 11 \u9879擴充機制不動');
   assert.ok(!('dailyAffectionGainTotalCap' in extensionsConfig.rules), '舊 key 已依 D9 命名改寫為 expansion.dailyBonusCap');
 });
 

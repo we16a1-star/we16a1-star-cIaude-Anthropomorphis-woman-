@@ -1,0 +1,208 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Claude 娘 Galgame & CLAUDE-DESK OS Architecture",
+    "output": ".archify/architecture-galgame-os/galgame-os-architecture-v2.html",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "vn-stage",
+      "type": "frontend",
+      "label": "Galgame Stage UI",
+      "sublabel": "index.html / story-art.js",
+      "tag": "Core Viewport"
+    },
+    {
+      "id": "app-bundle",
+      "type": "backend",
+      "label": "Core Turn Engine",
+      "sublabel": "app.bundle.js (Frozen)",
+      "tag": "Live AI Turn"
+    },
+    {
+      "id": "plugin-bus",
+      "type": "messagebus",
+      "label": "Plugin & Event Bus",
+      "sublabel": "plugin-registry.js / event-bus.js",
+      "tag": "onPrompt / onTurn / onLine"
+    },
+    {
+      "id": "multi-char",
+      "type": "frontend",
+      "label": "Multi-Char Studio",
+      "sublabel": "multi-char-system.js (5 AI Girls)",
+      "tag": "Hotkey C"
+    },
+    {
+      "id": "stage-cast",
+      "type": "frontend",
+      "label": "Co-Stage Portraits",
+      "sublabel": "stage-cast-overlay.js",
+      "tag": "Speaker Spotlight"
+    },
+    {
+      "id": "desktop-os",
+      "type": "frontend",
+      "label": "CLAUDE-DESK OS v3.0",
+      "sublabel": "pc-gadgets-minigames.js + chess-engine.js",
+      "tag": "Desktop App / Chess"
+    },
+    {
+      "id": "phone-system",
+      "type": "frontend",
+      "label": "Optional Phone",
+      "sublabel": "steins-phone.js (Schema v2)",
+      "tag": "Action-Driven (P)"
+    },
+    {
+      "id": "live-atlas",
+      "type": "backend",
+      "label": "Live Story Atlas",
+      "sublabel": "live-story-atlas.js",
+      "tag": "Real-Time Fork (T)"
+    },
+    {
+      "id": "local-storage",
+      "type": "database",
+      "label": "Browser localStorage",
+      "sublabel": "Affinity / Phone / Atlas Stores",
+      "tag": "Persistent State"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Browser Galgame Runtime (app/www)",
+      "wraps": [
+        "vn-stage",
+        "app-bundle",
+        "plugin-bus",
+        "multi-char",
+        "stage-cast",
+        "desktop-os",
+        "phone-system",
+        "live-atlas"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "Modular Extension Layer (Zero app.bundle Edits)",
+      "wraps": [
+        "multi-char",
+        "stage-cast",
+        "desktop-os",
+        "phone-system",
+        "live-atlas"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "stage-to-engine",
+      "from": "vn-stage",
+      "to": "app-bundle",
+      "label": "Player action",
+      "variant": "emphasis"
+    },
+    {
+      "id": "engine-to-bus",
+      "from": "app-bundle",
+      "to": "plugin-bus",
+      "label": "onPrompt / onLine / onTurn",
+      "variant": "emphasis"
+    },
+    {
+      "id": "bus-to-multichar",
+      "from": "plugin-bus",
+      "to": "multi-char",
+      "label": "Inject co-cast prompts"
+    },
+    {
+      "id": "multichar-to-cast",
+      "from": "multi-char",
+      "to": "stage-cast",
+      "label": "multi-char:cast-changed"
+    },
+    {
+      "id": "cast-to-stage",
+      "from": "stage-cast",
+      "to": "vn-stage",
+      "label": "Render side portraits"
+    },
+    {
+      "id": "phone-to-multichar",
+      "from": "phone-system",
+      "to": "multi-char",
+      "label": "phone:action-impact"
+    },
+    {
+      "id": "phone-to-bus",
+      "from": "phone-system",
+      "to": "plugin-bus",
+      "label": "Optional reply / call hint",
+      "variant": "dashed"
+    },
+    {
+      "id": "desktop-to-atlas",
+      "from": "desktop-os",
+      "to": "live-atlas",
+      "label": "pc-device:activity"
+    },
+    {
+      "id": "phone-to-atlas",
+      "from": "phone-system",
+      "to": "live-atlas",
+      "label": "phone:action-impact",
+      "variant": "dashed"
+    },
+    {
+      "id": "bus-to-atlas",
+      "from": "plugin-bus",
+      "to": "live-atlas",
+      "label": "Capture live turns & fork"
+    },
+    {
+      "id": "atlas-to-storage",
+      "from": "live-atlas",
+      "to": "local-storage",
+      "label": "Persist nodes & milestones"
+    },
+    {
+      "id": "desktop-to-storage",
+      "from": "desktop-os",
+      "to": "local-storage",
+      "label": "Persist scores & memos"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Zero-Core Extension",
+      "items": [
+        "All new features hook into plugin-registry.js and DOM observers",
+        "app.bundle.js and legacy base files remain untouched"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Live AI Story Divergence",
+      "items": [
+        "live-story-atlas.js logs real turns, phone ripples, and desktop events",
+        "Branching injects live AI divergence prompts instead of static trees"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Desktop App OS & Stage",
+      "items": [
+        "CLAUDE-DESK OS v3.0 integrates Launcher, Dock, Chess, Relations, and Music",
+        "stage-cast-overlay.js flanks active speaker without overlapping HUD"
+      ]
+    }
+  ]
+}
