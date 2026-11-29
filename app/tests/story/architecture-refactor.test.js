@@ -105,7 +105,7 @@ test('架構優化 3: turn-reply-parser 純函式解析（剝離思考塊、7 �
 {
   "narration": "（她把紅茶推過來）「趁熱喝吧，別著涼了。」",
   "memory": "一起喝紅茶",
-  "choices": ["道謝接過", "稱讚茶香", "問書頁進度", "遞上餅乾", "聊起雨聲", "翻開未竟錄", "安靜陪伴"],
+  "choices": ["道謝接過", "稱讚茶香", "問書頁進度", "遞上餅乾", "安靜陪伴"],
   "emotion": "warm",
   "intensity": 5,
   "affectionDelta": 99,
@@ -116,7 +116,7 @@ test('架構優化 3: turn-reply-parser 純函式解析（剝離思考塊、7 �
 \`\`\``;
 
   const parsed = parseStoryTurnReply(raw);
-  assert.equal(parsed.choices.length, 7);
+  assert.equal(parsed.choices.length, 5);
   assert.equal(parsed.emotion, 'tender', 'warm 收斂為正式情緒 tender');
   assert.equal(parsed.intensity, 3, 'intensity 上限 clamp 至 3');
   assert.equal(parsed.affectionDelta, 5, 'affectionDelta 上限 clamp 至 5');

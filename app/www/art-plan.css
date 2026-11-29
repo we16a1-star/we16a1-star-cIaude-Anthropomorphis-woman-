@@ -9,238 +9,770 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 
 :root {
-  /* A. 設計 Token */
+  /* A. 全介面 Galgame 設計 Token（暖色古籍羊皮紙 × 暖金雕花 × 深胡桃木半透明磨砂） */
   --ap-ink: #F3EADB;
   --ap-ink-soft: #CDBFA6;
   --ap-gold: #D9A441;
   --ap-gold-bright: #E6C77F;
-  --ap-gold-line: rgba(212, 185, 117, .45);
+  --ap-gold-line: rgba(212, 185, 117, .52);
   --ap-wood: #2A1F16;
   --ap-wood-deep: #1F1710;
   --ap-paper: #FBF3E2;
   --ap-ink-dark: #2B2118;
 
-  /* 1264×781 基準：左欄 520、HUD 72、八項 394、對話框 150–220、狀態列 28。 */
-  --ap-col: clamp(520px, 41vw, 560px);
-  --ap-gutter: clamp(16px, 2.2vw, 28px);
-  --ap-hud-h: 72px;
+  /* 全域舞臺居中框寬度、對話框高、間距與安全底邊（移除舊版左欄 --ap-col 佔位） */
+  --ap-stage-w: min(920px, 84vw);
+  --ap-gutter: clamp(14px, 1.8vw, 24px);
+  --ap-bottom-safe: 16px;
+  --ap-hud-h: 34px;
   --ap-gap: 12px;
-  --ap-choice-h: 44px;
+  --ap-choice-h: 42px;
   --ap-choice-gap: 6px;
-  --ap-dialog-h: clamp(150px, 24dvh, 220px);
-  --ap-status-h: 28px;
-  --ap-face-size: 68px;
-  --ap-radius: 12px;
-  --ap-radius-panel: 18px;
+  --ap-dialog-h: 162px;
+  --ap-status-h: 30px;
+  --ap-face-size: 64px;
+  --ap-face-guard-pct: 50.2%;
+  --ap-radius: 6px;
+  --ap-radius-panel: 14px;
   --ap-serif: var(--serif, "Noto Serif TC", serif);
 }
 
-/* 1024×768：左欄 min(46vw − gutter, 480px)、HUD 64、選項 42/4、對話框 150–190。
-   扣掉 gutter 後對話框右緣剛好落在 x 46%，不侵入臉部保護矩形。 */
-@media (min-width:1000px) and (max-width:1199px) {
+/* 1920×1080 等寬螢幕：對話框加高至 180px（仍嚴守 148–186px）讓 4 行 20px 字級寬鬆顯示 */
+@media (min-width:1600px) {
   :root {
-    --ap-col: min(calc(46vw - var(--ap-gutter)), 480px);
-    --ap-hud-h: 64px;
-    --ap-choice-h: 42px;
-    --ap-choice-gap: 4px;
-    --ap-dialog-h: clamp(150px, 22dvh, 190px);
-    --ap-status-h: 26px;
-    --ap-face-size: 64px;
+    --ap-bottom-safe: 20px;
+    --ap-dialog-h: 180px;
+    --ap-choice-h: 44px;
+    --ap-choice-gap: 8px;
+    --ap-face-size: 68px;
   }
 }
 
-/* 800×600：左欄 min(55vw,440px)、HUD 52 單列、選項 40/4、對話框 120–140。 */
+/* 1024×768：緊湊單列 HUD（≤ 36px）、兩欄選項與 152px 對話框 */
+@media (min-width:1000px) and (max-width:1199px) {
+  :root {
+    --ap-hud-h: 34px;
+    --ap-choice-h: 41px;
+    --ap-choice-gap: 5px;
+    --ap-dialog-h: 152px;
+    --ap-status-h: 28px;
+    --ap-face-size: 60px;
+  }
+}
+
+/* 800×600：單欄選項、最小有效高 40px、對話框 148px 貼近規範下限 */
 @media (min-width:760px) and (max-width:999px) {
   :root {
-    --ap-col: min(55vw, 440px);
-    --ap-gutter: 16px;
-    --ap-hud-h: 52px;
+    --ap-gutter: 12px;
+    --ap-bottom-safe: 16px;
+    --ap-hud-h: 32px;
+    --ap-gap: 12px;
+    --ap-choice-h: 40px;
+    --ap-choice-gap: 4px;
+    --ap-dialog-h: 148px;
+    --ap-status-h: 28px;
+    --ap-face-size: 56px;
+  }
+}
+
+/* 480px–759px（Electron 最小視窗寬 500px 起）：保留全幅舞台、單欄選項與底部置中對話框，絕不退回 style.css 左側裁切 */
+@media (min-width:480px) and (max-width:759px) {
+  :root {
+    --ap-stage-w: min(94vw, 680px);
+    --ap-gutter: 10px;
+    --ap-bottom-safe: 16px;
+    --ap-hud-h: 32px;
     --ap-gap: 10px;
     --ap-choice-h: 40px;
     --ap-choice-gap: 4px;
-    --ap-dialog-h: clamp(120px, 20dvh, 140px);
-    --ap-status-h: 24px;
-    --ap-face-size: 58px;
+    --ap-dialog-h: 148px;
+    --ap-status-h: 28px;
+    --ap-face-size: 52px;
   }
 }
 
-@media (min-width:760px) {
+@media (min-width:480px) {
 
-  /* ── B. 版面骨架 ─────────────────────────────────────────────────────── */
+  /* ── B. 舞臺層與四時段人物構圖校準 ────────────────────────────────────── */
+  /* 消除 1920 等寬視窗在 body zoom 下出現的右側多餘捲軸 */
+  html:has(#tab-story.active),
+  body:has(#tab-story.active) {
+    overflow: hidden;
+  }
+
   #app #tab-story .game-screen {
+    position: fixed;
+    inset: 0;
     padding: 0;
     overflow: hidden;
   }
 
+  /* 抵銷 app.js 在 body 上套用的等比 zoom (0.7～1.6，每階 0.05)，維持故事主畫面 1:1 精準像素尺寸 */
+  body[style*="zoom: 0.7;"] #app #tab-story .game-screen { zoom: 1.4285714; }
+  body[style*="zoom: 0.75;"] #app #tab-story .game-screen { zoom: 1.3333333; }
+  body[style*="zoom: 0.8;"] #app #tab-story .game-screen { zoom: 1.25; }
+  body[style*="zoom: 0.85;"] #app #tab-story .game-screen { zoom: 1.1764706; }
+  body[style*="zoom: 0.9;"] #app #tab-story .game-screen { zoom: 1.1111111; }
+  body[style*="zoom: 0.95;"] #app #tab-story .game-screen { zoom: 1.0526316; }
+  body[style*="zoom: 1.05;"] #app #tab-story .game-screen { zoom: 0.952381; }
+  body[style*="zoom: 1.1;"] #app #tab-story .game-screen { zoom: 0.9090909; }
+  body[style*="zoom: 1.15;"] #app #tab-story .game-screen { zoom: 0.8695652; }
+  body[style*="zoom: 1.2;"] #app #tab-story .game-screen { zoom: 0.8333333; }
+  body[style*="zoom: 1.25;"] #app #tab-story .game-screen { zoom: 0.8; }
+  body[style*="zoom: 1.3;"] #app #tab-story .game-screen { zoom: 0.7692308; }
+  body[style*="zoom: 1.35;"] #app #tab-story .game-screen { zoom: 0.7407407; }
+  body[style*="zoom: 1.4;"] #app #tab-story .game-screen { zoom: 0.7142857; }
+  body[style*="zoom: 1.45;"] #app #tab-story .game-screen { zoom: 0.6896552; }
+  body[style*="zoom: 1.5;"] #app #tab-story .game-screen { zoom: 0.6666667; }
+  body[style*="zoom: 1.55;"] #app #tab-story .game-screen { zoom: 0.6451613; }
+  body[style*="zoom: 1.6;"] #app #tab-story .game-screen { zoom: 0.625; }
+
+  /* 各時段依 measure-after.json 實測值設定臉部保護線，確保選項層與點唱機絕不越過下巴線 */
+  #app #tab-story .game-screen:has(.vn-stage[data-scene-key="default"]) {
+    --ap-face-guard-pct: 50.2%;
+  }
+
+  #app #tab-story .game-screen:has(.vn-stage[data-scene-key="soft-morning"]) {
+    --ap-face-guard-pct: 72.2%;
+  }
+
+  #app #tab-story .game-screen:has(.vn-stage[data-scene-key="evening-reading"]) {
+    --ap-face-guard-pct: 59.2%;
+  }
+
+  #app #tab-story .game-screen:has(.vn-stage[data-scene-key="night"]),
+  #app #tab-story .game-screen:has(.vn-stage[data-scene-key="rainy-night"]) {
+    --ap-face-guard-pct: 37.5%;
+  }
+
+  /* 場景圖滿版 cover + 依四張 1536×864 潔淨原圖實測計算之 zero-crop object-position */
+  #app #tab-story .story-default-art {
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    object-position: 100% 50% !important;
+  }
+
+  #app #tab-story .story-default-art[data-art="default"] {
+    object-position: 100% 50% !important;
+  }
+
+  #app #tab-story .story-default-art[data-art="soft-morning"] {
+    object-position: 50% 50% !important;
+  }
+
+  #app #tab-story .story-default-art[data-art="evening-reading"] {
+    object-position: 50% 50% !important;
+  }
+
+  #app #tab-story .story-default-art[data-art="night"] {
+    object-position: 50% 50% !important;
+  }
+
+  #app #tab-story .story-default-art[data-art="rainy-night"] {
+    object-position: 60% 50% !important;
+  }
+
+  /* 中等寬度（760–1199px）：default 圖的水平溢出較大，100% 會把臉推太左，改用 76% */
+  @media (min-width: 760px) and (max-width: 1199px) {
+    #app #tab-story .story-default-art[data-art="default"] {
+      object-position: 76% 50% !important;
+    }
+  }
+
+  /* 極窄／近正方視窗（寬高比 ≤ 6:5，例如 900×820、700×760）：溫和收束避免側緣切到臉或耳廓 */
+  @media (max-aspect-ratio: 6/5) {
+    #app #tab-story .story-default-art[data-art="default"] {
+      object-position: 80% 0% !important;
+    }
+    #app #tab-story .story-default-art[data-art="soft-morning"] {
+      object-position: 38% 0% !important;
+    }
+    #app #tab-story .story-default-art[data-art="evening-reading"] {
+      object-position: 50% 0% !important;
+    }
+    #app #tab-story .story-default-art[data-art="night"] {
+      object-position: 54% 0% !important;
+    }
+  }
+
+  /* 開場首回合 (.g43-story-opening) 與故事一致維持場景圖，不跳回條紋底板＋立繪以免人物裁切斷層 */
+  #app #tab-story.g43-story-opening:not(.has-custom-portrait):not(.text-only):not(.has-scene-image):not(.has-bundled-cg) .story-default-art {
+    display: block !important;
+    opacity: 1 !important;
+  }
+
+  #app #tab-story.g43-story-opening:not(.has-custom-portrait):not(.text-only):not(.has-scene-image):not(.has-bundled-cg) .start-character-art,
+  #app #tab-story.g43-story-opening:not(.has-custom-portrait):not(.text-only):not(.has-scene-image):not(.has-bundled-cg) .start-scene-art {
+    display: none !important;
+  }
+
+  /* 網頁 AI 等待／貼上回合 (.has-web-pending)：嚴格覆寫 style.css 左右分欄與窄條規則，舞台保持全幅零裁切 */
+  #app #tab-story.has-web-pending .game-screen {
+    display: block !important;
+    position: fixed !important;
+    inset: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+
+  #app #tab-story.has-web-pending:not(.text-only) .vn-stage {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    flex: none !important;
+    grid-column: auto !important;
+    grid-row: auto !important;
+  }
+
+  #app #tab-story.has-web-pending:not(.story-empty):not(.has-custom-portrait):not(.text-only):not(.has-scene-image):not(.has-bundled-cg) .vn-stage .story-default-art {
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+  }
+
+  #app #tab-story.has-web-pending:not(.text-only) .vn-dialogue-window {
+    position: absolute !important;
+    left: 50% !important;
+    right: auto !important;
+    bottom: var(--ap-bottom-safe) !important;
+    transform: translateX(-50%) !important;
+    width: var(--ap-stage-w) !important;
+    max-width: var(--ap-stage-w) !important;
+    margin: 0 !important;
+    grid-column: auto !important;
+    grid-row: auto !important;
+  }
+
+  #app #tab-story.has-web-pending:not(.text-only) .vn-dialogue-text {
+    font-size: clamp(16px, 1.5vw, 20px) !important;
+    line-height: 1.7 !important;
+    max-height: calc(1.7em * 4) !important;
+  }
+
+  #app #tab-story.has-web-pending:not(.text-only) .story-tool-status {
+    position: absolute !important;
+    left: calc(50% - var(--ap-stage-w) / 2 + 22px) !important;
+    bottom: calc(var(--ap-bottom-safe) + 4px) !important;
+    width: calc(var(--ap-stage-w) - 300px) !important;
+    margin: 0 !important;
+    grid-column: auto !important;
+    grid-row: auto !important;
+  }
+
+  @media (min-width:760px) {
+    #app #tab-story.has-web-pending #choices {
+      position: absolute !important;
+      left: var(--ap-gutter) !important;
+      right: auto !important;
+      top: calc(var(--ap-hud-h) + 12px) !important;
+      bottom: auto !important;
+      height: auto !important;
+      transform: none !important;
+      grid-column: auto !important;
+      grid-row: auto !important;
+      width: clamp(260px, 24vw, 350px) !important;
+      max-height: calc(100% - var(--ap-hud-h) - var(--ap-bottom-safe) - var(--ap-dialog-h) - var(--ap-gap) - 18px) !important;
+      margin: 0 !important;
+      padding: 10px 12px !important;
+      overflow-x: hidden !important;
+      overflow-y: auto !important;
+      border: 1px solid rgba(217, 164, 65, .58);
+      border-radius: var(--ap-radius-panel);
+      background: linear-gradient(165deg, rgba(32, 23, 16, .90), rgba(20, 14, 9, .94));
+      backdrop-filter: blur(10px);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, .5);
+    }
+  }
+
+  @media (min-width:480px) and (max-width:759px) {
+    #app #tab-story.has-web-pending #choices {
+      position: absolute !important;
+      left: 50% !important;
+      right: auto !important;
+      top: auto !important;
+      bottom: calc(var(--ap-bottom-safe) + var(--ap-dialog-h) + var(--ap-gap)) !important;
+      transform: translateX(-50%) !important;
+      width: var(--ap-stage-w) !important;
+      max-height: calc(100% - var(--ap-bottom-safe) - var(--ap-dialog-h) - var(--ap-gap) - var(--ap-face-guard-pct)) !important;
+      margin: 0 !important;
+      padding: 8px 10px !important;
+      overflow-x: hidden !important;
+      overflow-y: auto !important;
+      border: 1px solid rgba(217, 164, 65, .58);
+      border-radius: var(--ap-radius-panel);
+      background: linear-gradient(165deg, rgba(32, 23, 16, .90), rgba(20, 14, 9, .94));
+      backdrop-filter: blur(10px);
+    }
+  }
+
+  /* 修復劇情 CG 繼承 style.css inset: -2% 造成頂端 2% 裁切問題；橫式 3:2 採 50% 0% 保頭頂 */
+  #app #tab-story .bundled-story-cg {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: none;
+  }
+
+  #app #tab-story .bundled-story-cg:not([data-ratio="portrait"]) {
+    object-fit: cover;
+    object-position: 50% 0%;
+  }
+
+  /* 開場插圖與 AI 生圖維持自然滿版（不鎖死 transform/animation 以免影響場景呼吸轉場） */
+  #app #tab-story .scene-generated-image,
+  #app #tab-story .start-scene-art {
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+  }
+
+  /* 純 CSS 底部漸層與四角微暗角（無實心黑條、pointer-events: none） */
+  #app #tab-story:not(.text-only):not(.story-empty) .vn-stage::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 92% 84% at 52% 44%, transparent 56%, rgba(12, 8, 5, .36) 100%),
+      linear-gradient(180deg, rgba(14, 10, 7, .22) 0%, transparent 18%, transparent 58%, rgba(12, 8, 5, .72) 100%);
+  }
+
+  /* 選擇模式背景整體壓暗（約 24%，介於 18%–28% 之間），襯托中央選項 */
+  #app #tab-story:not(.text-only):not(.story-empty):has(#choices > .choices-list, #choices > #freeActionPanel:not([hidden]), #choices > .choice-btn) .vn-stage::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 4;
+    pointer-events: none;
+    background: rgba(8, 6, 4, .24);
+    transition: opacity .22s ease;
+  }
+
+  /* 對話模式覆寫 style.css @media(max-width:759px) 的 .vn-stage::after 橢圓亮斑 */
+  #app #tab-story:not(.text-only):not(.story-empty):not(:has(#choices > .choices-list, #choices > #freeActionPanel:not([hidden]), #choices > .choice-btn, .pending-turn)) .vn-stage::after {
+    content: none;
+    display: none;
+  }
+
+  /* ── C. 頂部 HUD（單排 ≤ 36px，無實心底板，25%–78% 中央區完全淨空） ──────── */
   #app #tab-story .game-hud {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 8;
     height: var(--ap-hud-h);
     min-height: var(--ap-hud-h);
     max-height: var(--ap-hud-h);
     box-sizing: border-box;
-    align-items: flex-start;
-    padding: 8px var(--ap-gutter) 0;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px var(--ap-gutter) 0;
     background: transparent;
     border-bottom: 0;
     box-shadow: none;
     pointer-events: none;
   }
 
-  /* 9.9：暗底只留左段 x 0–46%（品牌與標籤），右緣柔順淡出融入書庫背景，不壓暗角色頭頂。 */
+  /* 移除舊版橫幅實心背景條 */
   #app #tab-story .game-hud::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    width: 48%;
-    border-radius: 0 0 22px 0;
-    border-bottom: 1px solid rgba(212, 185, 117, .14);
-    background: linear-gradient(95deg, rgba(16, 11, 7, .88) 0%, rgba(16, 11, 7, .74) 72%, rgba(16, 11, 7, 0) 100%);
-    backdrop-filter: blur(6px);
-    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 78%, transparent 100%);
-    mask-image: linear-gradient(90deg, #000 0%, #000 78%, transparent 100%);
-    pointer-events: none;
+    content: none;
+    display: none;
   }
 
   #app #tab-story .game-hud-main {
     position: relative;
     z-index: 1;
-    gap: 4px;
-    max-width: 46%;
-    overflow: hidden;
-  }
-
-  #app #tab-story .game-hud .account-bar {
-    position: relative;
-    z-index: 1;
-    /* 扣掉右側留白後，左緣剛好落在 x 82%。 */
-    max-width: calc(18vw - var(--ap-gutter));
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    align-content: flex-start;
-    gap: 4px;
-    padding: 3px 5px;
-    border: 1px solid rgba(212, 185, 117, .20);
-    border-radius: 999px;
-    background: linear-gradient(180deg, rgba(22, 15, 10, .72), rgba(18, 12, 8, .58));
-    box-shadow: 0 4px 16px rgba(0, 0, 0, .28);
-    backdrop-filter: blur(8px) saturate(1.1);
-    overflow: hidden;
-  }
-
-  /* 9.9：工具列整組收在 x ≥ 82%，不進入中央 46%–82% 的頭部安全帶。
-     AI 選擇鈕獨佔第一列，其餘圖示在第二列；A−／A＋ 在選單內有同一組控制。 */
-  #app #tab-story .game-hud .hud-story-text-size {
-    display: none
-  }
-
-  #app #tab-story .game-hud .account-bar .ai-picker-btn {
-    flex: 0 0 100%;
-    max-width: none;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    max-width: 11vw;
     min-width: 0;
-    padding: 5px 8px;
-    font-size: calc(11px * var(--story-font-scale, 1));
+    overflow: hidden;
+    white-space: nowrap;
   }
 
   #app #tab-story .game-hud .brand {
-    font-size: calc(15px * var(--story-font-scale, 1));
-    line-height: 1.35;
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: calc(12.5px * var(--story-font-scale, 1));
+    line-height: 1.25;
     color: var(--ap-ink);
+    text-shadow: 0 1px 6px rgba(0, 0, 0, .85), 0 0 12px rgba(0, 0, 0, .55);
   }
 
   #app #tab-story .game-hud .story-head {
+    flex: 0 1 auto;
+    min-width: 0;
     flex-direction: row;
     align-items: center;
-    gap: 10px;
-    min-height: 22px;
-    font-size: calc(11.5px * var(--story-font-scale, 1));
+    gap: 6px;
+    min-height: 0;
+    font-size: calc(11px * var(--story-font-scale, 1));
     color: var(--ap-ink-soft);
   }
 
-  #app #tab-story .game-hud .story-head .scene-heading {
-    flex-wrap: nowrap;
-    align-items: baseline;
-    gap: 8px;
-    white-space: nowrap;
-    overflow: hidden;
-  }
-
-  #app #tab-story .game-hud .story-head .scene-heading small,
-  #app #tab-story .game-hud .story-head .scene-heading b {
-    overflow: hidden;
-    text-overflow: ellipsis;
+  #app #tab-story .game-hud .story-head .scene-heading,
+  #app #tab-story .game-hud .story-local-label {
+    display: none;
   }
 
   #app #tab-story .game-hud .story-head .story-clock {
     font-size: calc(11px * var(--story-font-scale, 1));
+    line-height: 1.2;
     padding: 2px 8px;
+    border: 1px solid rgba(212, 185, 117, .36);
+    border-radius: 999px;
+    background: rgba(20, 14, 9, .58);
+    color: var(--ap-gold-bright);
+    white-space: nowrap;
+    backdrop-filter: blur(6px);
+  }
+
+  /* 場景標籤緊隨左上書名／時間旁（嚴格限制於 0–24.5vw 內，單排高度 ≤ 36px） */
+  #app #tab-story .stage-scene-label {
+    position: absolute;
+    top: 5px;
+    left: calc(var(--ap-gutter) + 11.4vw);
+    right: auto;
+    transform: none;
+    z-index: 8;
+    max-width: calc(24.4vw - var(--ap-gutter) - 11.4vw);
+    height: 24px;
+    line-height: 22px;
+    padding: 0 9px;
+    border: 1px solid rgba(212, 185, 117, .34);
+    border-radius: 999px;
+    background: rgba(20, 14, 9, .58);
+    color: var(--ap-ink);
+    font-size: calc(10.5px * var(--story-font-scale, 1));
+    letter-spacing: .06em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .35);
+    pointer-events: none;
+  }
+
+  #app #tab-story.story-empty .stage-scene-label {
+    display: none;
+  }
+
+  /* 右上膠囊工具列（嚴格限於 x ≥ 78% 區間，單排輕盈膠囊） */
+  #app #tab-story .game-hud .account-bar {
+    position: relative;
+    z-index: 1;
+    max-width: calc(21.8vw - var(--ap-gutter));
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    padding: 2px 5px;
+    border: 1px solid rgba(212, 185, 117, .28);
+    border-radius: 999px;
+    background: rgba(20, 14, 9, .58);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, .32);
+    backdrop-filter: blur(8px);
+    overflow: hidden;
+  }
+
+  #app #tab-story .game-hud .hud-story-text-size {
+    display: none;
+  }
+
+  #app #tab-story .game-hud .account-bar button {
+    flex: 0 0 auto;
+    height: 24px;
+    line-height: 1;
+    padding: 3px 8px;
+    border: 1px solid rgba(212, 185, 117, .30);
+    border-radius: 999px;
+    background: rgba(34, 24, 16, .66);
+    color: var(--ap-ink);
+    font-size: calc(11px * var(--story-font-scale, 1));
     white-space: nowrap;
   }
 
-  /* 好感度預設隱藏；開啟時是第二列右側的 28 px 膠囊，不撐高 HUD。 */
+  #app #tab-story .game-hud .account-bar .ai-picker-btn {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 128px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  #app #tab-story .game-hud .account-bar .game-menu-btn {
+    padding: 3px 9px;
+    font-size: calc(13px * var(--story-font-scale, 1));
+  }
+
+  @media (min-width:1600px) {
+    #app #tab-story .game-hud-main {
+      max-width: 9.2vw;
+    }
+
+    #app #tab-story .stage-scene-label {
+      left: calc(var(--ap-gutter) + 9.5vw);
+      max-width: calc(24.4vw - var(--ap-gutter) - 9.5vw);
+    }
+
+    #app #tab-story .game-hud .account-bar .ai-picker-btn {
+      max-width: 196px;
+    }
+  }
+
+  @media (min-width:1000px) and (max-width:1199px) {
+    #app #tab-story .game-hud-main {
+      max-width: 14.8vw;
+      gap: 4px;
+    }
+
+    #app #tab-story .game-hud .brand {
+      font-size: calc(11.5px * var(--story-font-scale, 1));
+    }
+
+    #app #tab-story .game-hud .story-head .story-clock {
+      padding: 2px 6px;
+      font-size: calc(10px * var(--story-font-scale, 1));
+    }
+
+    #app #tab-story .stage-scene-label {
+      left: calc(var(--ap-gutter) + 15vw);
+      max-width: calc(24.4vw - var(--ap-gutter) - 15vw);
+      font-size: calc(10px * var(--story-font-scale, 1));
+    }
+
+    #app #tab-story .game-hud .account-bar {
+      gap: 3px;
+      padding: 2px 4px;
+    }
+
+    #app #tab-story .game-hud .account-bar button {
+      padding: 2px 6px;
+      font-size: calc(10.5px * var(--story-font-scale, 1));
+    }
+
+    #app #tab-story .game-hud .account-bar .ai-picker-btn {
+      max-width: 88px;
+    }
+  }
+
+  @media (min-width:480px) and (max-width:999px) {
+    #app #tab-story .game-hud-main {
+      max-width: 14vw;
+      gap: 4px;
+    }
+
+    #app #tab-story .game-hud .brand {
+      font-size: calc(11px * var(--story-font-scale, 1));
+    }
+
+    #app #tab-story .game-hud .story-head .story-clock {
+      padding: 2px 5px;
+      font-size: calc(9.5px * var(--story-font-scale, 1));
+    }
+
+    #app #tab-story .stage-scene-label {
+      top: 4px;
+      left: calc(var(--ap-gutter) + 14.2vw);
+      max-width: calc(24.4vw - var(--ap-gutter) - 14.2vw);
+      height: 22px;
+      line-height: 20px;
+      padding: 0 6px;
+      font-size: calc(9.5px * var(--story-font-scale, 1));
+    }
+
+    #app #tab-story .game-hud .account-bar {
+      max-width: calc(21.8vw - var(--ap-gutter));
+      gap: 2px;
+      padding: 2px 3px;
+    }
+
+    #app #tab-story .game-hud .account-bar button,
+    #app #tab-story .game-hud .account-bar button.story-hud-btn {
+      height: 22px;
+      min-width: 0;
+      padding: 2px 4px;
+      font-size: calc(9.5px * var(--story-font-scale, 1));
+    }
+
+    #app #tab-story .game-hud .account-bar .ai-picker-btn {
+      min-width: 44px;
+      max-width: 64px;
+      padding: 2px 6px;
+    }
+
+    #app #tab-story .game-hud .account-bar .game-menu-btn {
+      padding: 2px 5px;
+      font-size: calc(10.5px * var(--story-font-scale, 1));
+    }
+  }
+
+  /* 好感度膠囊收在右上 HUD 下緣、維持 x ≥ 78% 不越過淨空區 */
   #app #tab-story .game-hud .affection-box {
     position: absolute;
-    top: 44px;
+    top: calc(var(--ap-hud-h) + 4px);
     right: var(--ap-gutter);
-    height: 28px;
-    padding: 0 10px;
-    font-size: calc(11px * var(--story-font-scale, 1));
-    background: rgba(22, 15, 10, .72);
+    height: 24px;
+    padding: 0 9px;
+    font-size: calc(10.5px * var(--story-font-scale, 1));
+    background: rgba(20, 14, 9, .62);
     border-color: rgba(212, 185, 117, .32);
+    backdrop-filter: blur(6px);
   }
 
   #app #tab-story .game-hud .affection-box progress {
-    width: 72px;
-    height: 6px
+    width: 64px;
+    height: 5px;
   }
 
-  #app #tab-story .game-hud .story-local-label {
-    display: none
-  }
-
-  /* 場景標籤移到 HUD 之下、左欄右側的緩衝帶；開始畫面由 JS/CSS 隱藏。 */
-  #app #tab-story .stage-scene-label {
-    top: calc(var(--ap-hud-h) + 10px);
-    left: calc(var(--ap-gutter) + var(--ap-col) + 24px);
-    transform: none;
-    z-index: 3;
-    padding: 6px 12px;
-    border: 1px solid rgba(212, 185, 117, .32);
-    border-radius: 999px;
-    background: rgba(24, 17, 12, .72);
-    color: #E8D9BD;
-    font-size: calc(11px * var(--story-font-scale, 1));
-    letter-spacing: .12em;
-    backdrop-filter: blur(8px) saturate(1.15);
-  }
-
-  #app #tab-story.story-empty .stage-scene-label,
-  #app #tab-story.g43-story-opening .stage-scene-label {
-    display: none
-  }
-
-  /* 左欄：選項在上、對話框在中、狀態列在下，全部對齊 520 px 欄寬。 */
+  /* ── D. 選擇模式（底部對話框正上方 12px、等寬居中、兩欄格狀 / 單欄） ──── */
   #app #tab-story #choices {
-    width: var(--ap-col);
-    margin: calc(var(--ap-hud-h) + var(--ap-gap)) auto var(--ap-gap) var(--ap-gutter);
+    position: absolute;
+    left: 50%;
+    right: auto;
+    bottom: calc(var(--ap-bottom-safe) + var(--ap-dialog-h) + var(--ap-gap));
+    transform: translateX(-50%);
+    z-index: 7;
+    width: var(--ap-stage-w);
+    max-height: max(46px, calc(100% - var(--ap-bottom-safe) - var(--ap-dialog-h) - var(--ap-gap) - var(--ap-face-guard-pct)));
+    margin: 0;
     padding: 0;
     gap: var(--ap-choice-gap);
-    max-height: min(424px, calc(100dvh - var(--ap-hud-h) - var(--ap-gap) - var(--ap-gap) - var(--ap-dialog-h) - 8px - var(--ap-status-h) - var(--ap-gap)));
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
-    scrollbar-color: rgba(212, 185, 117, .5) transparent;
+    scrollbar-color: rgba(212, 185, 117, .55) transparent;
   }
 
-  /* T3：一般 7+1 選項狀態採雙層 Flex 分區，1–7 項在 .choices-list 內獨立捲動，
-     第 8 項獨立釘在底部，徹底消除 position:sticky 遮擋上方選項的問題。 */
+  /* 四場景依人物實測位置改採「空景側單欄懸浮」：日間／夜間／傍晚置左，晨光置右，徹底避開臉、胸、雙肩、雙手與書本 */
+  #app #tab-story:has(.vn-stage[data-scene-key="default"], .story-default-art[data-art="default"]) #choices:has(> .choices-list, > #freeActionPanel:not([hidden])),
+  #app #tab-story:has(.vn-stage[data-scene-key="night"], .story-default-art[data-art="night"]) #choices:has(> .choices-list, > #freeActionPanel:not([hidden])),
+  #app #tab-story:has(.vn-stage[data-scene-key="evening-reading"], .story-default-art[data-art="evening-reading"]) #choices:has(> .choices-list, > #freeActionPanel:not([hidden])) {
+    left: var(--ap-gutter);
+    right: auto;
+    transform: none;
+    max-height: calc(100% - var(--ap-hud-h) - var(--ap-bottom-safe) - var(--ap-dialog-h) - var(--ap-gap) - 18px);
+  }
+
+  #app #tab-story:has(.vn-stage[data-scene-key="soft-morning"], .story-default-art[data-art="soft-morning"]) #choices:has(> .choices-list, > #freeActionPanel:not([hidden])) {
+    left: auto;
+    right: var(--ap-gutter);
+    transform: none;
+    max-height: calc(100% - var(--ap-hud-h) - var(--ap-bottom-safe) - var(--ap-dialog-h) - var(--ap-gap) - 18px);
+  }
+
+  #app #tab-story:has(.vn-stage[data-scene-key="default"], .story-default-art[data-art="default"]) #choices:has(> .choices-list) > .choices-list,
+  #app #tab-story:has(.vn-stage[data-scene-key="night"], .story-default-art[data-art="night"]) #choices:has(> .choices-list) > .choices-list,
+  #app #tab-story:has(.vn-stage[data-scene-key="evening-reading"], .story-default-art[data-art="evening-reading"]) #choices:has(> .choices-list) > .choices-list,
+  #app #tab-story:has(.vn-stage[data-scene-key="soft-morning"], .story-default-art[data-art="soft-morning"]) #choices:has(> .choices-list) > .choices-list {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(var(--ap-choice-h) * 4 + var(--ap-choice-gap) * 3);
+    scroll-padding-bottom: 4px;
+  }
+
+  @media (min-width:1200px) {
+    #app #tab-story:has(.vn-stage[data-scene-key="default"], .story-default-art[data-art="default"]) #choices:has(> .choices-list, > #freeActionPanel:not([hidden])) {
+      width: clamp(300px, 31vw, 400px);
+    }
+    #app #tab-story:has(.vn-stage[data-scene-key="night"], .story-default-art[data-art="night"]) #choices:has(> .choices-list, > #freeActionPanel:not([hidden])) {
+      width: clamp(280px, 27.5vw, 370px);
+    }
+    #app #tab-story:has(.vn-stage[data-scene-key="evening-reading"], .story-default-art[data-art="evening-reading"]) #choices:has(> .choices-list, > #freeActionPanel:not([hidden])) {
+      width: clamp(270px, 25.5vw, 350px);
+    }
+    #app #tab-story:has(.vn-stage[data-scene-key="soft-morning"], .story-default-art[data-art="soft-morning"]) #choices:has(> .choices-list, > #freeActionPanel:not([hidden])) {
+      width: clamp(310px, 31vw, 420px);
+    }
+  }
+
+  @media (min-width:1024px) and (max-width:1199px) {
+    #app #tab-story:has(.vn-stage[data-scene-key="default"], .story-default-art[data-art="default"]) #choices:has(> .choices-list, > #freeActionPanel:not([hidden])) {
+      width: clamp(246px, 25.5vw, 286px);
+    }
+    #app #tab-story:has(.vn-stage[data-scene-key="night"], .story-default-art[data-art="night"]) #choices:has(> .choices-list, > #freeActionPanel:not([hidden])) {
+      width: clamp(228px, 23.8vw, 266px);
+    }
+    #app #tab-story:has(.vn-stage[data-scene-key="evening-reading"], .story-default-art[data-art="evening-reading"]) #choices:has(> .choices-list, > #freeActionPanel:not([hidden])) {
+      width: clamp(222px, 22.8vw, 254px);
+    }
+    #app #tab-story:has(.vn-stage[data-scene-key="soft-morning"], .story-default-art[data-art="soft-morning"]) #choices:has(> .choices-list, > #freeActionPanel:not([hidden])) {
+      width: clamp(268px, 26.5vw, 310px);
+    }
+  }
+
+  @media (min-width:480px) and (max-width:1023px) {
+    #app #tab-story:has(.vn-stage[data-scene-key="default"], .story-default-art[data-art="default"]) #choices:has(> .choices-list, > #freeActionPanel:not([hidden])) {
+      left: 12px;
+      width: clamp(186px, 24vw, 230px);
+    }
+    #app #tab-story:has(.vn-stage[data-scene-key="night"], .story-default-art[data-art="night"]) #choices:has(> .choices-list, > #freeActionPanel:not([hidden])),
+    #app #tab-story:has(.vn-stage[data-scene-key="evening-reading"], .story-default-art[data-art="evening-reading"]) #choices:has(> .choices-list, > #freeActionPanel:not([hidden])) {
+      left: 12px;
+      width: clamp(178px, 22.5vw, 212px);
+    }
+    #app #tab-story:has(.vn-stage[data-scene-key="soft-morning"], .story-default-art[data-art="soft-morning"]) #choices:has(> .choices-list, > #freeActionPanel:not([hidden])) {
+      width: clamp(236px, 30vw, 290px);
+    }
+  }
+
+  @media (min-width:480px) and (max-width:899px) {
+    #app #tab-story:has(.vn-stage[data-scene-key="soft-morning"], .story-default-art[data-art="soft-morning"]) #choices:has(> .choices-list, > #freeActionPanel:not([hidden])) {
+      right: 12px;
+      width: clamp(180px, 23.5vw, 224px);
+    }
+  }
+
+  /* 矮螢幕（如 800×600）緊湊選項內距與三列高度上限，避免文字折行撐高或遭容器切半 */
+  @media (max-height:700px) {
+    #app #tab-story:has(.vn-stage[data-scene-key="default"], .story-default-art[data-art="default"]) #choices:has(> .choices-list) > .choices-list,
+    #app #tab-story:has(.vn-stage[data-scene-key="night"], .story-default-art[data-art="night"]) #choices:has(> .choices-list) > .choices-list,
+    #app #tab-story:has(.vn-stage[data-scene-key="evening-reading"], .story-default-art[data-art="evening-reading"]) #choices:has(> .choices-list) > .choices-list,
+    #app #tab-story:has(.vn-stage[data-scene-key="soft-morning"], .story-default-art[data-art="soft-morning"]) #choices:has(> .choices-list) > .choices-list {
+      max-height: calc(var(--ap-choice-h) * 3 + var(--ap-choice-gap) * 2);
+      scroll-padding-bottom: 4px;
+    }
+
+    #app #tab-story #choices .choices-list > .choice-btn[data-i] {
+      padding: 4px 8px 4px 7px;
+      font-size: calc(11.5px * var(--story-font-scale, 1));
+      line-height: 1.25;
+      gap: 6px;
+    }
+
+    #app #tab-story #choices .choices-list > .choice-btn[data-i] .choice-num {
+      width: 19px;
+      height: 19px;
+      font-size: calc(10.5px * var(--story-font-scale, 1));
+    }
+  }
+
   #app #tab-story #choices:has(> .choices-list):not(:has(> .pending-turn)):not(:has(> .gift-conversation)):not(:has(#freeActionPanel:not([hidden]))) {
     display: flex;
     flex-direction: column;
     overflow: hidden;
   }
 
+  /* 寬度 ≥ 1024px 採兩欄格狀（最多顯示 4 列），< 1024px 自動單欄；#freeChoiceToggle 固定於底部 */
   #app #tab-story #choices>.choices-list {
     display: flex;
     flex-direction: column;
@@ -248,12 +780,23 @@
     flex: 1 1 auto;
     min-height: 0;
     width: 100%;
+    max-height: calc(var(--ap-choice-h) * 4 + var(--ap-choice-gap) * 3);
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding-right: 2px;
+    padding: 2px;
     scrollbar-width: thin;
-    scrollbar-color: rgba(212, 185, 117, .5) transparent;
+    scrollbar-color: rgba(212, 185, 117, .55) transparent;
+  }
+
+  @media (min-width:1024px) {
+    #app #tab-story #choices>.choices-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-auto-rows: minmax(var(--ap-choice-h), auto);
+      align-items: stretch;
+      gap: var(--ap-choice-gap);
+    }
   }
 
   #app #tab-story #choices:has(> .pending-turn)>.choices-list,
@@ -261,66 +804,128 @@
   #app #tab-story #choices:has(#freeActionPanel:not([hidden]))>.choices-list {
     flex: 0 0 auto;
     overflow: visible;
-    padding-right: 0;
+    padding: 0;
   }
 
   #app #tab-story #choices::-webkit-scrollbar,
   #app #tab-story #choices>.choices-list::-webkit-scrollbar {
-    width: 6px
+    width: 6px;
   }
 
   #app #tab-story #choices::-webkit-scrollbar-thumb,
   #app #tab-story #choices>.choices-list::-webkit-scrollbar-thumb {
-    background: rgba(212, 185, 117, .5);
-    border-radius: 6px
+    background: rgba(212, 185, 117, .55);
+    border-radius: 6px;
   }
 
   #app #tab-story #choices::-webkit-scrollbar-track,
   #app #tab-story #choices>.choices-list::-webkit-scrollbar-track {
-    background: transparent
+    background: transparent;
   }
 
-  /* 9.7：對話框貼底，選項留在 HUD 之下；中間留白由場景圖承接。 */
+  /* ── E. Galgame 底部居中對話框（深木磨砂 + 暖金外框／內線／CSS 雕花角飾 + 閃爍 ▼） ── */
   #app #tab-story:not(.text-only) .vn-dialogue-window {
-    width: var(--ap-col);
+    position: absolute;
+    left: 50%;
+    right: auto;
+    top: auto;
+    bottom: var(--ap-bottom-safe);
+    transform: translateX(-50%);
+    z-index: 6;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    width: var(--ap-stage-w);
     height: var(--ap-dialog-h);
-    min-height: 120px;
-    max-height: 220px;
-    margin: auto 0 8px var(--ap-gutter);
-    padding: 20px 20px 14px calc(var(--ap-face-size) + 32px);
-    border: 1px solid rgba(212, 185, 117, .5);
+    min-height: var(--ap-dialog-h);
+    max-height: var(--ap-dialog-h);
+    margin: 0;
+    padding: 18px 24px calc(var(--ap-status-h) + 12px) calc(var(--ap-face-size) + 36px);
+    box-sizing: border-box;
+    border: 1px solid rgba(217, 164, 65, .78);
     border-radius: var(--ap-radius-panel);
     background:
-      radial-gradient(circle at calc(12px + var(--ap-face-size) / 2) calc(12px + var(--ap-face-size) / 2), rgba(217, 164, 65, .16), transparent 68%),
-      linear-gradient(180deg, rgba(42, 31, 22, .95), rgba(30, 21, 14, .97));
-    box-shadow: 0 12px 34px rgba(0, 0, 0, .42), inset 0 1px 0 rgba(255, 236, 200, .08);
+      /* 四角暖金 CSS 雕花 L 形角飾 */
+      linear-gradient(90deg, rgba(230, 199, 127, .78) 0 100%) 9px 9px / 11px 1.5px no-repeat,
+      linear-gradient(180deg, rgba(230, 199, 127, .78) 0 100%) 9px 9px / 1.5px 11px no-repeat,
+      linear-gradient(90deg, rgba(230, 199, 127, .78) 0 100%) calc(100% - 9px) 9px / 11px 1.5px no-repeat,
+      linear-gradient(180deg, rgba(230, 199, 127, .78) 0 100%) calc(100% - 9px) 9px / 1.5px 11px no-repeat,
+      linear-gradient(90deg, rgba(230, 199, 127, .78) 0 100%) 9px calc(100% - 9px) / 11px 1.5px no-repeat,
+      linear-gradient(180deg, rgba(230, 199, 127, .78) 0 100%) 9px calc(100% - 9px) / 1.5px 11px no-repeat,
+      linear-gradient(90deg, rgba(230, 199, 127, .78) 0 100%) calc(100% - 9px) calc(100% - 9px) / 11px 1.5px no-repeat,
+      linear-gradient(180deg, rgba(230, 199, 127, .78) 0 100%) calc(100% - 9px) calc(100% - 9px) / 1.5px 11px no-repeat,
+      radial-gradient(circle at calc(12px + var(--ap-face-size) / 2) calc(12px + var(--ap-face-size) / 2), rgba(217, 164, 65, .15), transparent 64%),
+      linear-gradient(180deg, rgba(36, 25, 17, .82) 0%, rgba(25, 17, 11, .88) 74%, rgba(20, 14, 9, .93) 100%);
+    backdrop-filter: blur(12px) saturate(1.15);
+    box-shadow:
+      0 14px 36px rgba(0, 0, 0, .50),
+      inset 0 -34px 0 rgba(16, 11, 7, .32),
+      inset 0 1px 0 rgba(255, 236, 200, .10);
     color: var(--ap-ink);
+    overflow: visible;
   }
 
-  /* 表情窗固定在對話框左上，佔用左側留白；文字起點固定，表情出現時不重排。 */
+  /* 內緣細暖金線條 */
+  #app #tab-story:not(.text-only) .vn-dialogue-window::before {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border: 1px solid rgba(230, 199, 127, .26);
+    border-radius: calc(var(--ap-radius-panel) - 4px);
+    pointer-events: none;
+  }
+
+  /* 播完文字後於文字區右下角出現純 CSS ▼ 閃爍提示（零 DOM 文字、無障礙樹不可讀） */
+  #app #tab-story:not(.text-only):not(.story-empty):not(:has(.wait-interlude.is-visible)):not(:has(.vn-dialogue-text.is-line-playing)):not(:has(#vnQuickSkip:not([hidden]))) .vn-dialogue-window::after {
+    content: "";
+    position: absolute;
+    right: 16px;
+    bottom: calc(var(--ap-status-h) + 12px);
+    width: 10px;
+    height: 7px;
+    background: var(--ap-gold-bright);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    opacity: .9;
+    pointer-events: none;
+    animation: ap-caret-blink 1.15s ease-in-out infinite;
+  }
+
+  @keyframes ap-caret-blink {
+    0%, 100% {
+      opacity: .92;
+      transform: translateY(0);
+    }
+    50% {
+      opacity: .22;
+      transform: translateY(2px);
+    }
+  }
+
+  /* 表情窗固定在對話框左上內縮 12px（由 portrait-anim faceAnchor 定位），層級高於對話框 */
   #app #tab-story .pa-face {
-    z-index: 7;
+    z-index: 9;
   }
 
+  /* 名牌疊在對話框上緣、位於 .pa-face 右側（left ≥ faceSize + 36px，與 #freeChoiceToggle 保留明確空隙且兩者零重疊） */
   #app #tab-story:not(.text-only) .vn-speaker {
     position: absolute;
-    top: -12px;
-    left: calc(var(--ap-face-size) + 32px);
-    z-index: 2;
+    top: -10px;
+    left: calc(var(--ap-face-size) + 36px);
+    z-index: 4;
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    padding: 4px 12px 5px;
-    border: 1px solid rgba(212, 185, 117, .55);
-    border-bottom-color: rgba(42, 31, 22, .9);
+    padding: 3px 13px 4px;
+    border: 1px solid rgba(217, 164, 65, .78);
+    border-bottom-color: rgba(36, 25, 17, .92);
     border-radius: 8px 8px 0 0;
-    background: linear-gradient(180deg, #4A3422, #2A1F16);
+    background: linear-gradient(180deg, rgba(68, 47, 30, .96), rgba(36, 25, 17, .96));
     color: var(--ap-gold-bright);
     font-family: var(--ap-serif);
-    font-size: calc(16px * var(--story-font-scale, 1));
+    font-size: calc(14.5px * var(--story-font-scale, 1));
     font-weight: 600;
     letter-spacing: .06em;
-    box-shadow: 0 -2px 8px rgba(0, 0, 0, .25);
+    box-shadow: 0 -2px 10px rgba(0, 0, 0, .30), inset 0 1px 0 rgba(255, 236, 200, .14);
   }
 
   #app #tab-story:not(.text-only) .vn-speaker::before {
@@ -330,37 +935,54 @@
   }
 
   #app #tab-story:not(.text-only) .speaker-ornament {
-    display: none
+    display: none;
   }
 
+  /* 對話內文：clamp(16px, 1.5vw, 20px)、行高 1.7、最多顯示 4 行、超過內部捲動 */
   #app #tab-story:not(.text-only) .vn-dialogue-text {
     flex: 1 1 auto;
     min-height: 0;
-    max-height: none;
+    max-height: calc(1.7em * 4);
     overflow-y: auto;
-    padding-right: 4px;
+    padding-right: 12px;
     font-family: var(--ap-serif);
-    font-size: calc(15px * var(--story-font-scale, 1));
-    line-height: 1.85;
+    font-size: clamp(16px, 1.5vw, 20px);
+    line-height: 1.7;
     color: var(--ap-ink);
     scrollbar-width: thin;
-    scrollbar-color: rgba(212, 185, 117, .5) transparent;
+    scrollbar-color: rgba(212, 185, 117, .55) transparent;
   }
 
+  /* 對話框內底欄左側：BGM 膠囊與狀態列（對齊至對話框底部內側功能列，退讓左側雕花角飾） */
   #app #tab-story:not(.text-only) .story-tool-status {
-    width: var(--ap-col);
+    position: absolute;
+    left: calc(50% - var(--ap-stage-w) / 2 + 22px);
+    bottom: calc(var(--ap-bottom-safe) + 4px);
+    z-index: 8;
+    width: calc(var(--ap-stage-w) - 300px);
+    height: var(--ap-status-h);
     min-height: var(--ap-status-h);
     max-height: var(--ap-status-h);
-    margin: 0 0 var(--ap-gap) var(--ap-gutter);
+    margin: 0;
     padding: 0;
-    gap: 0 12px;
+    display: flex;
+    flex-direction: row;
     flex-wrap: nowrap;
     justify-content: flex-start;
     align-items: center;
+    gap: 0 8px;
     overflow: hidden;
     color: var(--ap-ink-soft);
-    font-size: calc(11.5px * var(--story-font-scale, 1));
-    text-shadow: 0 1px 4px rgba(0, 0, 0, .55);
+    font-size: calc(11px * var(--story-font-scale, 1));
+    text-shadow: 0 1px 4px rgba(0, 0, 0, .6);
+    pointer-events: none;
+  }
+
+  #app #tab-story:not(.text-only) .story-tool-status .vn-bgm-now-pill {
+    pointer-events: auto;
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 240px;
   }
 
   #app #tab-story .story-tool-status>span {
@@ -371,35 +993,33 @@
   }
 
   #app #tab-story .story-tool-status:has(.story-notice:not([hidden])) {
-    max-height: none;
-    flex-wrap: wrap;
-    padding: 2px 0;
-    white-space: normal;
+    max-height: var(--ap-status-h);
   }
 
-  /* ── C. 八個選項 ─────────────────────────────────────────────────────── */
+  /* ── F. 選項鈕樣式（40–44px 高、6px 圓角、深木半透明＋暖金微光、#freeChoiceToggle 固定於底部） ── */
   #app #tab-story #choices>.choice-btn,
   #app #tab-story #choices .choices-list>.choice-btn {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 9px;
     flex: 0 0 auto;
     width: 100%;
     min-height: var(--ap-choice-h);
     height: auto;
     overflow: visible;
-    padding: 8px 14px 8px 10px;
+    padding: 7px 12px 7px 9px;
     text-align: left;
     border: 1px solid var(--ap-gold-line);
     border-radius: var(--ap-radius);
-    background: linear-gradient(180deg, rgba(42, 31, 22, .94), rgba(34, 24, 17, .96));
+    background: linear-gradient(180deg, rgba(38, 27, 19, .88), rgba(28, 20, 14, .92));
+    backdrop-filter: blur(8px);
     color: var(--ap-ink);
-    font-size: calc(14px * var(--story-font-scale, 1));
+    font-size: calc(13.5px * var(--story-font-scale, 1));
     font-weight: 500;
-    line-height: 1.45;
+    line-height: 1.38;
     letter-spacing: .01em;
-    box-shadow: 0 3px 10px rgba(0, 0, 0, .28);
-    transition: transform .12s ease, border-color .12s ease, background-color .12s ease;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, .32);
+    transition: transform .12s ease, border-color .14s ease, box-shadow .14s ease, background-color .14s ease;
   }
 
   #app #tab-story #choices>.choice-btn[data-i] .choice-num,
@@ -408,16 +1028,16 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 24px;
-    height: 24px;
+    width: 22px;
+    height: 22px;
     border-radius: 50%;
     background: linear-gradient(180deg, var(--ap-gold-bright), var(--ap-gold));
     color: #2A1A0E;
     font-family: var(--sans);
-    font-size: calc(12px * var(--story-font-scale, 1));
-    font-weight: 600;
+    font-size: calc(11.5px * var(--story-font-scale, 1));
+    font-weight: 700;
     line-height: 1;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .38);
   }
 
   #app #tab-story #choices>.choice-btn[data-i] .choice-text,
@@ -428,16 +1048,19 @@
   }
 
   #app #tab-story #choices>.choice-btn[data-i]:hover:not(:disabled),
-  #app #tab-story #choices .choices-list>.choice-btn[data-i]:hover:not(:disabled) {
-    transform: translateX(2px);
+  #app #tab-story #choices .choices-list>.choice-btn[data-i]:hover:not(:disabled),
+  #app #tab-story #choices>.choice-btn[data-i]:focus-visible:not(:disabled),
+  #app #tab-story #choices .choices-list>.choice-btn[data-i]:focus-visible:not(:disabled) {
+    transform: translateY(-1px);
     border-color: var(--ap-gold-bright);
-    background: linear-gradient(180deg, rgba(54, 40, 27, .96), rgba(40, 28, 19, .98));
+    background: linear-gradient(180deg, rgba(54, 39, 27, .94), rgba(38, 27, 18, .96));
+    box-shadow: 0 0 14px rgba(230, 199, 127, .28), 0 4px 12px rgba(0, 0, 0, .36);
   }
 
   #app #tab-story #choices>.choice-btn[data-i]:active:not(:disabled),
   #app #tab-story #choices .choices-list>.choice-btn[data-i]:active:not(:disabled) {
-    transform: scale(.985);
-    background: linear-gradient(180deg, rgba(30, 22, 15, .98), rgba(24, 17, 12, .99));
+    transform: scale(.99);
+    background: linear-gradient(180deg, rgba(28, 20, 14, .97), rgba(22, 16, 11, .98));
   }
 
   #app #tab-story #choices>.choice-btn:disabled,
@@ -449,27 +1072,24 @@
     cursor: not-allowed;
   }
 
-  /* 第 8 項自由行動：搭配 .choices-list 時以獨立 Flex 底列固定，不再以 sticky 覆蓋上方選項。 */
+  /* 第 8 項 #freeChoiceToggle：虛線金框，獨立固定於選項區最下緣，不隨列表捲動亦不覆蓋 1–7 項 */
   #app #tab-story #choices>.free-choice-toggle {
-    position: sticky;
-    bottom: 0;
-    z-index: 3;
+    position: relative;
     flex: 0 0 auto;
     margin-top: 2px;
     min-height: var(--ap-choice-h);
-    padding: 8px 14px 8px 42px;
+    padding: 7px 14px 7px 40px;
     text-align: left;
-    border: 1px dashed rgba(212, 185, 117, .55);
+    border: 1px dashed rgba(230, 199, 127, .66);
     border-radius: var(--ap-radius);
-    background: linear-gradient(180deg, rgba(31, 23, 16, .99), rgba(25, 18, 12, .99));
+    background: linear-gradient(180deg, rgba(31, 22, 15, .94), rgba(23, 16, 11, .97));
     color: var(--ap-gold-bright);
     font-weight: 600;
-    box-shadow: 0 -16px 18px -16px rgba(0, 0, 0, .95);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, .32);
   }
 
   #app #tab-story #choices:has(> .choices-list)>.free-choice-toggle {
     position: relative;
-    box-shadow: 0 -8px 14px -10px rgba(0, 0, 0, .75);
   }
 
   #app #tab-story #choices>.free-choice-toggle::before {
@@ -479,25 +1099,47 @@
     top: 50%;
     transform: translateY(-50%);
     color: var(--ap-gold-bright);
-    font-size: calc(16px * var(--story-font-scale, 1));
+    font-size: calc(15px * var(--story-font-scale, 1));
     line-height: 1;
   }
 
-  #app #tab-story #choices>.free-choice-toggle:hover:not(:disabled) {
-    transform: none;
-    border-color: var(--ap-gold-bright);
-    background: linear-gradient(180deg, rgba(42, 31, 22, .99), rgba(31, 23, 16, .99));
+  @media (min-width:480px) and (max-width:999px) {
+    #app #tab-story #choices>.free-choice-toggle {
+      min-height: 36px;
+      padding: 5px 8px 5px 27px;
+      font-size: calc(11.5px * var(--story-font-scale, 1));
+      white-space: nowrap;
+    }
+
+    #app #tab-story #choices>.free-choice-toggle::before {
+      left: 9px;
+      font-size: calc(13px * var(--story-font-scale, 1));
+    }
   }
 
+  #app #tab-story #choices>.free-choice-toggle:hover:not(:disabled),
+  #app #tab-story #choices>.free-choice-toggle:focus-visible:not(:disabled) {
+    border-color: var(--ap-gold-bright);
+    background: linear-gradient(180deg, rgba(44, 32, 22, .96), rgba(32, 23, 16, .98));
+    box-shadow: 0 0 12px rgba(230, 199, 127, .24);
+  }
+
+  /* #freeActionPanel 展開時同寬同位取代選項區 */
+  #app #tab-story #choices:has(#freeActionPanel:not([hidden])) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  #app #tab-story #choices:has(#freeActionPanel:not([hidden]))>.choices-list,
   #app #tab-story #choices:has(#freeActionPanel:not([hidden]))>.free-choice-toggle {
-    position: relative;
-    box-shadow: none;
+    display: none;
   }
 
   #app #tab-story .free-action {
-    border: 1px solid var(--ap-gold-line);
-    border-radius: 14px;
-    background: linear-gradient(180deg, rgba(31, 23, 16, .97), rgba(25, 18, 12, .99));
+    border: 1px solid rgba(217, 164, 65, .66);
+    border-radius: var(--ap-radius-panel);
+    background: linear-gradient(180deg, rgba(32, 23, 16, .94), rgba(24, 17, 11, .97));
+    backdrop-filter: blur(10px);
     padding: 12px 14px;
   }
 
@@ -524,83 +1166,169 @@
   }
 
   #app #tab-story #choices>.keyboard-hint {
-    display: none
+    display: none;
   }
 
-  /* ── D. 開始面板：單一舞臺、左欄全高、開始鈕固定在底部 ──────────────── */
-  #app #tab-story #choices:has(> .start-panel) {
-    width: min(520px, calc(100vw - var(--ap-gutter) * 2));
-    height: calc(100dvh - var(--ap-hud-h) - 24px);
-    max-height: calc(100dvh - var(--ap-hud-h) - 24px);
-    margin: calc(var(--ap-hud-h) + var(--ap-gap)) auto var(--ap-gap) var(--ap-gutter);
+  /* ── G. 開始標題畫面（.story-empty：四時段場景圖為底略壓暗，右側暖金膠囊選單） ── */
+  #app #tab-story.story-empty .story-default-art {
+    display: block !important;
+    opacity: 1 !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+  }
+
+  #app #tab-story.story-empty .start-character-art,
+  #app #tab-story.story-empty .start-portrait,
+  #app #tab-story.story-empty .pa-face,
+  #app #tab-story.story-empty:has(.start-panel) .vn-dialogue-window,
+  #app #tab-story.story-empty:has(.start-panel) .story-tool-status {
+    display: none !important;
+  }
+
+  #app #tab-story.story-empty .vn-stage::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    background:
+      linear-gradient(90deg, rgba(12, 8, 5, .14) 0%, rgba(12, 8, 5, .26) 52%, rgba(12, 8, 5, .62) 100%),
+      linear-gradient(180deg, rgba(12, 8, 5, .22) 0%, transparent 20%, rgba(12, 8, 5, .36) 100%);
+  }
+
+  /* 白天／夜間／傍晚場景角色空景皆在左側：開始選單移至左側空景區並翻轉暗角漸層，避免遮擋肩臂與書本 */
+  #app #tab-story.story-empty:has(.vn-stage[data-scene-key="default"], .story-default-art[data-art="default"]) .vn-stage::before,
+  #app #tab-story.story-empty:has(.vn-stage[data-scene-key="night"], .story-default-art[data-art="night"]) .vn-stage::before,
+  #app #tab-story.story-empty:has(.vn-stage[data-scene-key="evening-reading"], .story-default-art[data-art="evening-reading"]) .vn-stage::before {
+    background:
+      linear-gradient(270deg, rgba(12, 8, 5, .14) 0%, rgba(12, 8, 5, .26) 52%, rgba(12, 8, 5, .62) 100%),
+      linear-gradient(180deg, rgba(12, 8, 5, .22) 0%, transparent 20%, rgba(12, 8, 5, .36) 100%);
+  }
+
+  #app #tab-story.story-empty #choices:has(> .start-panel) {
+    position: absolute;
+    top: calc(var(--ap-hud-h) + 12px);
+    right: var(--ap-gutter);
+    left: auto;
+    bottom: var(--ap-bottom-safe);
+    transform: none;
+    z-index: 7;
+    width: clamp(224px, 19.6vw, 300px);
+    height: auto;
+    max-height: calc(100% - var(--ap-hud-h) - var(--ap-bottom-safe) - 12px);
+    margin: 0 !important;
     padding: 0;
     gap: 0;
     overflow: hidden;
   }
 
-  #app #tab-story.story-empty:has(.start-panel) .vn-dialogue-window,
-  #app #tab-story.story-empty:has(.start-panel) .story-tool-status {
-    display: none
+  #app #tab-story.story-empty:has(.vn-stage[data-scene-key="default"], .story-default-art[data-art="default"]) #choices:has(> .start-panel),
+  #app #tab-story.story-empty:has(.vn-stage[data-scene-key="night"], .story-default-art[data-art="night"]) #choices:has(> .start-panel),
+  #app #tab-story.story-empty:has(.vn-stage[data-scene-key="evening-reading"], .story-default-art[data-art="evening-reading"]) #choices:has(> .start-panel) {
+    left: var(--ap-gutter) !important;
+    right: auto !important;
+  }
+
+  #app #tab-story.text-only .story-default-art,
+  #app #tab-story.text-only .story-art-underlay {
+    display: none !important;
+  }
+
+  #app #tab-story.text-only #choices {
+    position: relative;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    transform: none;
+    width: auto;
+    max-height: none;
   }
 
   #app #tab-story .start-panel {
-    border: 1px solid rgba(212, 185, 117, .34);
+    height: 100%;
+    border: 1px solid rgba(217, 164, 65, .64);
     border-radius: var(--ap-radius-panel);
     background:
-      radial-gradient(ellipse at 8% 0, rgba(230, 199, 127, .10), transparent 68%),
-      linear-gradient(148deg, rgba(48, 35, 24, .97), rgba(30, 21, 14, .99));
-    box-shadow: 0 22px 56px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 236, 200, .12);
+      radial-gradient(ellipse at 92% 0, rgba(230, 199, 127, .12), transparent 64%),
+      linear-gradient(156deg, rgba(38, 27, 18, .88), rgba(22, 15, 10, .94));
+    backdrop-filter: blur(12px) saturate(1.1);
+    box-shadow: 0 20px 52px rgba(0, 0, 0, .52), inset 0 0 0 1px rgba(230, 199, 127, .20);
   }
 
   #app #tab-story .start-panel .start-panel-scroll {
-    padding: 20px 20px 14px;
+    padding: 16px 16px 12px;
     scrollbar-width: thin;
-    scrollbar-color: rgba(212, 185, 117, .5) transparent;
+    scrollbar-color: rgba(212, 185, 117, .55) transparent;
+  }
+
+  #app #tab-story .start-panel .opening-clock-choices,
+  #app #tab-story .start-panel .start-ai-row {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  #app #tab-story .start-panel #openingAiPicker,
+  #app #tab-story .start-panel #openingContinueBtn,
+  #app #tab-story .start-panel #startStoryBtn {
+    width: 100%;
+    border: 1px solid rgba(217, 164, 65, .74);
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgba(56, 40, 27, .92), rgba(32, 23, 15, .96));
+    color: var(--ap-gold-bright);
+    box-shadow: 0 3px 12px rgba(0, 0, 0, .34), inset 0 1px 0 rgba(255, 236, 200, .14);
+  }
+
+  #app #tab-story .start-panel #openingAiPicker:hover,
+  #app #tab-story .start-panel #openingContinueBtn:hover,
+  #app #tab-story .start-panel #startStoryBtn:hover {
+    border-color: var(--ap-gold-bright);
+    box-shadow: 0 0 14px rgba(230, 199, 127, .28), 0 4px 12px rgba(0, 0, 0, .4);
   }
 
   #app #tab-story .start-panel .start-panel-footer {
-    padding: 10px 20px calc(12px + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px));
     border-top: 1px solid rgba(212, 185, 117, .28);
-    background: linear-gradient(180deg, rgba(32, 22, 15, .96), rgba(22, 15, 10, .99));
-    box-shadow: 0 -12px 24px rgba(0, 0, 0, .3);
+    background: linear-gradient(180deg, rgba(28, 20, 14, .92), rgba(20, 14, 9, .96));
   }
 
   #app #tab-story .start-panel #startStoryBtn {
-    min-height: 52px;
-    border-radius: var(--ap-radius);
-    font-size: calc(15px * var(--story-font-scale, 1));
+    min-height: 46px;
+    font-size: calc(14.5px * var(--story-font-scale, 1));
+    font-weight: 600;
+    letter-spacing: .08em;
   }
 
-  /* ── D1. 場景圖：整張完整顯示，人物不被裁切 ───────────────────────────── */
-  /* 四張場景圖都是 16:9。用 cover 時：
-       - 16:9 視窗（1264×781、1920×1080）會裁掉底部 16–86 px（裙襬）；
-       - 4:3／5:4 視窗（1024×768、800×600）會水平裁掉約 16%，
-         把人物右側的長髮直接切掉。
-     改用 contain：整張圖一定完整，多出來的地方由舞臺原本的暖色底補滿，
-     不是黑邊。不做比例判斷、不對個別檔案開特例。 */
-  #app #tab-story .story-default-art {
-    inset: 0 !important;
-    height: 100% !important;
-    transform: none !important;
-    animation: none !important;
-    object-fit: contain !important;
-    object-position: center center !important;
-  }
-
-  /* AI 生成的場景插圖與開場圖維持滿版；只有故事場景圖改成完整顯示。 */
-  #app #tab-story .scene-generated-image,
-  #app #tab-story .start-scene-art {
-    inset: 0 !important;
-    height: 100% !important;
-    transform: none !important;
-    animation: none !important;
+  /* 4:3／窄解析度開始畫面：日間／夜間／傍晚選單在左故人偏右、晨光選單在右故人偏左，並收束選單寬度確保零遮擋肩臂與書本 */
+  @media (min-width:480px) and (max-width:1199px) {
+    #app #tab-story.story-empty #choices:has(> .start-panel) {
+      width: clamp(198px, 19vw, 236px);
+    }
+    #app #tab-story.story-empty .story-default-art[data-art="default"] {
+      object-position: 100% 0% !important;
+    }
+    #app #tab-story.story-empty .story-default-art[data-art="soft-morning"] {
+      object-position: 50% 50% !important;
+    }
+    #app #tab-story.story-empty .story-default-art[data-art="evening-reading"] {
+      object-position: 62% 0% !important;
+    }
+    #app #tab-story.story-empty .story-default-art[data-art="night"] {
+      object-position: 62% 0% !important;
+    }
   }
 }
 
-/* ── D2. 等待畫面：只留 HUD 與左下字幕條 ────────────────────────────────── */
+/* ── D2. 等待畫面：只留 HUD 與底部置中字幕條 ──────────────────────────────── */
 #app #tab-story .vn-dialogue-window,
 #app #tab-story .story-tool-status {
-  transition: opacity .2s ease, visibility .2s ease
+  transition: opacity .2s ease, visibility .2s ease;
 }
 
 #app #tab-story:has(.wait-interlude.is-visible) .vn-dialogue-window,
@@ -616,21 +1344,23 @@
 }
 
 #app #tab-story .wait-interlude {
-  align-items: flex-end
+  align-items: flex-end;
+  justify-content: center;
 }
 
 #app #tab-story .wait-caption {
   position: relative;
-  width: var(--ap-col);
+  width: var(--ap-stage-w);
   max-width: calc(100% - var(--ap-gutter) * 2);
-  margin: 0 0 24px var(--ap-gutter);
-  padding: 14px 18px 16px;
-  border: 1px solid rgba(212, 185, 117, .28);
-  border-radius: 16px;
-  background: rgba(42, 31, 22, .88);
+  margin: 0 auto 20px;
+  padding: 14px 20px 16px;
+  border: 1px solid rgba(212, 185, 117, .38);
+  border-radius: 14px;
+  background: rgba(34, 24, 17, .88);
+  backdrop-filter: blur(10px);
   color: var(--ap-ink);
   text-shadow: none;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, .35);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .4);
   overflow: hidden;
 }
 
@@ -671,16 +1401,16 @@
 
 #app #tab-story .wait-hint {
   font-size: calc(12px * var(--story-font-scale, 1));
-  color: var(--ap-ink-soft)
+  color: var(--ap-ink-soft);
 }
 
 @keyframes ap-wait-write {
   from {
-    transform: scaleX(0)
+    transform: scaleX(0);
   }
 
   to {
-    transform: scaleX(1)
+    transform: scaleX(1);
   }
 }
 
@@ -791,7 +1521,20 @@
   background: rgba(42, 31, 22, .86)
 }
 
-/* ── D4. 自訂立繪：安全區約束（寬≤52%／高≤84%）、書頁金邊相框 vs 去背柔邊 ── */
+/* ── D4. 自訂立繪：隱藏人物底圖切換純無人物雨夜書庫 + 安全區約束（寬≤52%／高≤84%） ── */
+#app #tab-story.has-custom-portrait:not(.story-empty):not(.g43-story-opening) .story-default-art,
+#app #tab-story.has-custom-portrait:not(.story-empty):not(.g43-story-opening) .story-art-underlay {
+  display: none !important;
+}
+
+#app #tab-story.has-custom-portrait:not(.story-empty):not(.g43-story-opening):not(.text-only):not(.has-scene-image):not(.has-bundled-cg) .vn-stage {
+  background: url("assets/g43-story-rainy-night.jpg") center center / cover no-repeat !important;
+}
+
+#app #tab-story.has-custom-portrait:not(.story-empty):not(.g43-story-opening):not(.text-only):not(.has-scene-image):not(.has-bundled-cg) .stage-shelves {
+  opacity: 0 !important;
+}
+
 #app #tab-story.has-custom-portrait:not(.story-empty):not(.g43-story-opening) .story-portrait {
   right: 4%;
   bottom: 0;
@@ -861,81 +1604,10 @@
   display: none !important
 }
 
-/* 1200–1239：左欄變寬後場景標籤會碰到臉部保護矩形，直接隱藏。 */
-@media (min-width:760px) and (max-width:1239px) {
-  #app #tab-story .stage-scene-label {
-    display: none
-  }
-}
-
-/* ── E. 800×600／矮視窗：HUD 單列、場景標籤隱藏、開始面板 92vw ─────────── */
-@media (min-width:760px) and (max-width:980px),
-(min-width:760px) and (max-height:650px) {
-  #app #tab-story {
-    --ap-hud-h: 52px;
-    --ap-gutter: 16px;
-    --ap-col: min(55vw, 440px);
-  }
-
-  #app #tab-story .game-hud {
-    height: 52px;
-    min-height: 52px;
-    max-height: 52px;
-    padding: 6px 16px 0;
-  }
-
-  #app #tab-story .game-hud .story-head,
-  #app #tab-story .game-hud .story-local-label,
-  #app #tab-story .game-hud .hud-story-text-size,
-  #app #tab-story .game-hud .affection-box,
-  #app #tab-story .stage-scene-label {
-    display: none
-  }
-
-  #app #tab-story .game-hud .brand {
-    font-size: calc(14px * var(--story-font-scale, 1))
-  }
-
-  /* 9.9：800×600 的工具列也只留 ☰ 與全視窗，整組維持在 x ≥ 82%；
-     AI 選擇、存檔、暫停都在選單內，不在 HUD 佔寬。 */
-  #app #tab-story .game-hud .account-bar {
-    max-width: calc(18vw - var(--ap-gutter));
-    flex-wrap: nowrap;
-    gap: 3px;
-    padding: 2px 4px;
-  }
-
-  #app #tab-story .game-hud .account-bar .ai-picker-btn {
-    display: none
-  }
-
-  #app #tab-story .game-hud .account-bar button {
-    padding: 5px 7px
-  }
-
-  #app #tab-story #choices:has(> .start-panel) {
-    width: min(92vw, 520px);
-    height: calc(100dvh - var(--ap-hud-h) - 24px);
-    max-height: calc(100dvh - var(--ap-hud-h) - 24px);
-    margin: calc(var(--ap-hud-h) + var(--ap-gap)) auto var(--ap-gap);
-  }
-
-  #app #tab-story.story-empty:has(.start-panel) .vn-dialogue-window,
-  #app #tab-story.story-empty:has(.start-panel) .story-tool-status {
-    display: none
-  }
-
-  #app #tab-story.story-empty .start-character-art {
-    right: -4%;
-    left: auto;
-    height: 76%;
-    max-width: 58%;
-    opacity: .4;
-    z-index: 0;
-  }
-
-  #app #tab-story.story-empty .vn-stage::after {
-    opacity: .35
+/* ── E. 標題畫面防誤顯舊開場主圖（確保四時段場景圖作為唯一背景） ───────────── */
+@media (min-width:480px) {
+  #app #tab-story.story-empty .start-scene-art {
+    display: none !important;
   }
 }
 
@@ -946,11 +1618,15 @@
   #app #tab-story #choices .choices-list>.choice-btn,
   #app #tab-story .vn-dialogue-window,
   #app #tab-story .story-tool-status {
-    transition: none
+    transition: none;
   }
 
-  #app #tab-story .wait-caption::before {
-    animation: none
+  #app #tab-story .wait-caption::before,
+  #app #tab-story .vn-dialogue-window::after,
+  #app #tab-story .story-default-art,
+  #app #tab-story .scene-generated-image {
+    animation: none !important;
+    transform: none !important;
   }
 }
 
@@ -989,26 +1665,78 @@
   color: var(--ap-ink-soft, #D8CBB8);
 }
 
-/* ── H. AnimaVN 雙層無閃爍疊圖底墊與對話框微控制膠囊 ────────────────────── */
+/* ── H. 雙層無閃爍疊圖底墊與對話框內底欄右側微控制膠囊 ────────────────── */
 #app #tab-story .story-art-underlay {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  object-position: center center;
+  object-fit: cover;
+  object-position: 100% 0%;
   pointer-events: none;
   z-index: 0;
 }
 
+#app #tab-story .story-art-underlay[hidden] {
+  display: none !important;
+}
+
+#app #tab-story .story-art-underlay[data-art="default"] {
+  object-position: 100% 0%;
+}
+
+#app #tab-story .story-art-underlay[data-art="soft-morning"] {
+  object-position: 28% 0%;
+}
+
+#app #tab-story .story-art-underlay[data-art="evening-reading"] {
+  object-position: 38% 0%;
+}
+
+#app #tab-story .story-art-underlay[data-art="night"] {
+  object-position: 44% 0%;
+}
+
+#app #tab-story .story-art-underlay[data-art="rainy-night"] {
+  object-position: 60% 50%;
+}
+
+@media (max-aspect-ratio: 6/5) {
+  #app #tab-story .story-art-underlay[data-art="default"] {
+    object-position: 80% 0%;
+  }
+  #app #tab-story .story-art-underlay[data-art="soft-morning"] {
+    object-position: 38% 0%;
+  }
+  #app #tab-story .story-art-underlay[data-art="evening-reading"] {
+    object-position: 50% 0%;
+  }
+  #app #tab-story .story-art-underlay[data-art="night"] {
+    object-position: 54% 0%;
+  }
+}
+
 #app #tab-story .vn-quick-bar {
   position: absolute;
-  top: -12px;
-  right: 14px;
-  z-index: 4;
+  top: auto;
+  bottom: 5px;
+  right: 20px;
+  z-index: 9;
   display: inline-flex;
   align-items: center;
   gap: 5px;
+}
+
+@media (min-width:480px) and (max-width:999px) {
+  #app #tab-story .vn-quick-bar {
+    right: 20px;
+    gap: 3px;
+  }
+
+  #app #tab-story .vn-quick-btn {
+    padding: 0 7px;
+    font-size: calc(10.5px * var(--story-font-scale, 1));
+  }
 }
 
 #app #tab-story .vn-quick-btn {
@@ -1054,7 +1782,6 @@
 }
 
 #app #tab-story.story-empty .vn-quick-bar,
-#app #tab-story.g43-story-opening .vn-quick-bar,
 #app #tab-story:has(.wait-interlude.is-visible) .vn-quick-bar {
   display: none;
 }
@@ -1799,10 +2526,10 @@
 
 @keyframes bgKenBurnsBreath {
   0%, 100% {
-    scale: 1.028;
+    scale: 1.008;
   }
   50% {
-    scale: 1.048;
+    scale: 1.022;
   }
 }
 
@@ -1829,24 +2556,19 @@
   }
 }
 
-/* 電影感微呼吸景深＋阻尼滑鼠視差（不影響開始畫面與 CG） */
+/* 電影感微呼吸景深＋阻尼滑鼠視差（scale ≤ 1.03、transform-origin 取上緣以保頭頂留白 ≥ 8%） */
 #app #tab-story.bg-depth-motion:not(.story-empty):not(.g43-story-opening):not(.has-bundled-cg) .story-default-art,
 #app #tab-story.bg-depth-motion:not(.story-empty):not(.g43-story-opening):not(.has-bundled-cg) .scene-generated-image {
   transform: translate3d(var(--bg-parallax-x, 0px), var(--bg-parallax-y, 0px), 0);
   animation: bgKenBurnsBreath 26s ease-in-out infinite;
   will-change: transform;
-  transform-origin: 64% 44%;
+  transform-origin: 50% 0%;
 }
 
-/* 右側人物清透提亮＋左側文字保護暗角（左暗護字、右亮透人） */
+/* 統一由 .vn-stage::before 承擔底部漸層與四角暗角，停用舊版左暗條以避免疊暗 */
 #app #tab-story.bg-readability-vignette:not(.story-empty):not(.g43-story-opening) .story-art-grade::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    linear-gradient(92deg, rgba(14, 10, 7, .58) 0%, rgba(16, 11, 8, .34) 38%, rgba(18, 12, 8, .05) 60%, rgba(255, 240, 214, .03) 100%),
-    linear-gradient(180deg, rgba(12, 8, 5, .24) 0%, rgba(12, 8, 5, 0) 20%, rgba(12, 8, 5, 0) 76%, rgba(12, 8, 5, .42) 100%);
+  content: none;
+  display: none;
 }
 
 /* 光束與色調動態層（位於背景與立繪之間，絕不遮擋點擊） */
@@ -1918,7 +2640,9 @@
 @media (prefers-reduced-motion: reduce) {
   #app #tab-story .story-default-art,
   #app #tab-story .scene-generated-image,
-  #app #tab-story .scene-light-layer {
+  #app #tab-story .scene-light-layer,
+  #app #tab-story .vn-dialogue-window::after,
+  #app #tab-story .wait-caption::before {
     animation: none !important;
     transform: none !important;
   }
@@ -2000,7 +2724,7 @@
 }
 
 .vn-bgm-now-pill {
-  margin-left: auto;
+  margin-left: 0;
   appearance: none;
   padding: 2px 10px;
   border-radius: 999px;
@@ -2030,14 +2754,16 @@
   color: #FFF2D2;
 }
 
+/* 點唱機從對話框左側上方展開，最大高度嚴守「對話框上緣 − 臉部保護線」，超出內部捲動 */
 .vn-bgm-jukebox {
   position: absolute;
-  left: var(--ap-gutter, 20px);
-  bottom: calc(var(--ap-status-h, 28px) + 12px);
+  left: calc(50% - var(--ap-stage-w) / 2 + 12px);
+  bottom: calc(var(--ap-bottom-safe) + var(--ap-dialog-h) + 8px);
   z-index: 65;
   width: min(360px, calc(100vw - 32px));
-  max-height: min(520px, 76dvh);
-  overflow: hidden;
+  max-height: max(68px, calc(100% - var(--ap-bottom-safe) - var(--ap-dialog-h) - 8px - var(--ap-face-guard-pct)));
+  overflow-y: auto;
+  overflow-x: hidden;
   padding: 12px 14px;
   border-radius: 14px;
   border: 1px solid rgba(217, 164, 65, .52);
@@ -2183,5 +2909,1608 @@
 #app input[type="file"][hidden] {
   display: none !important;
 }
+
+/* ── K. 典藏美術與立繪素材庫（36676–37108）：暖金羊皮紙 × 深胡桃木磨砂格狀畫廊 ── */
+.art-gallery-section {
+  margin-top: 24px;
+  padding: 18px 18px 20px;
+  border: 1px solid rgba(212, 185, 117, .42);
+  border-radius: 14px;
+  background: linear-gradient(165deg, rgba(38, 27, 18, .88), rgba(22, 16, 11, .94));
+  color: var(--ap-ink, #F3EADB);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(230, 199, 127, .14);
+}
+
+.art-gallery-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  margin-bottom: 12px;
+}
+
+.art-gallery-head h2 {
+  margin: 0 0 4px;
+  font-family: var(--ap-serif, serif);
+  font-size: 18px;
+  color: var(--ap-gold-bright, #E6C77F);
+}
+
+.art-gallery-head .note {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ap-ink-soft, #CDBFA6);
+}
+
+.art-gallery-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.art-gallery-filter-btn {
+  appearance: none;
+  padding: 6px 13px;
+  border: 1px solid rgba(212, 185, 117, .38);
+  border-radius: 999px;
+  background: rgba(34, 24, 17, .76);
+  color: var(--ap-ink-soft, #CDBFA6);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color .15s ease, background-color .15s ease, color .15s ease;
+}
+
+.art-gallery-filter-btn:hover {
+  border-color: var(--ap-gold-bright, #E6C77F);
+  color: var(--ap-ink, #F3EADB);
+}
+
+.art-gallery-filter-btn.is-active {
+  border-color: var(--ap-gold-bright, #E6C77F);
+  background: rgba(217, 164, 65, .26);
+  color: #FFF3D4;
+  font-weight: 700;
+}
+
+.art-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  gap: 12px;
+}
+
+.art-gallery-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(212, 185, 117, .34);
+  border-radius: 10px;
+  overflow: hidden;
+  background: rgba(26, 19, 13, .92);
+  transition: transform .14s ease, border-color .15s ease, box-shadow .15s ease;
+}
+
+.art-gallery-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(230, 199, 127, .75);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .42);
+}
+
+.art-gallery-card.is-applied {
+  border-color: var(--ap-gold-bright, #E6C77F);
+  box-shadow: 0 0 0 1px rgba(230, 199, 127, .4), 0 8px 24px rgba(217, 164, 65, .2);
+}
+
+.art-gallery-thumb-btn {
+  appearance: none;
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  border: 0;
+  background: #18110B;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.art-gallery-thumb-btn.is-cutout-bg {
+  background-image:
+    linear-gradient(45deg, rgba(255, 244, 224, .08) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(255, 244, 224, .08) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(255, 244, 224, .08) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(255, 244, 224, .08) 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  background-color: #261C14;
+}
+
+.art-gallery-thumb-btn img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 18%;
+}
+
+.art-gallery-thumb-btn.is-cutout-bg img {
+  object-fit: contain;
+  object-position: 50% 50%;
+}
+
+.art-gallery-cutout-pill {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 2px 7px;
+  border: 1px solid rgba(230, 199, 127, .65);
+  border-radius: 999px;
+  background: rgba(24, 17, 12, .86);
+  color: var(--ap-gold-bright, #E6C77F);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.art-gallery-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 9px 10px 10px;
+}
+
+.art-gallery-card-title {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ap-ink, #F3EADB);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.art-gallery-card-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.art-gallery-btn {
+  appearance: none;
+  flex: 1 1 auto;
+  padding: 5px 8px;
+  border: 1px solid rgba(212, 185, 117, .4);
+  border-radius: 7px;
+  background: rgba(44, 31, 21, .86);
+  color: var(--ap-ink, #F3EADB);
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: border-color .14s ease, background-color .14s ease;
+}
+
+.art-gallery-btn:hover {
+  border-color: var(--ap-gold-bright, #E6C77F);
+  background: rgba(62, 44, 29, .94);
+}
+
+.art-gallery-btn.is-primary {
+  border-color: rgba(217, 164, 65, .7);
+  background: linear-gradient(180deg, rgba(102, 70, 31, .92), rgba(66, 44, 19, .96));
+  color: #FFF2D2;
+  font-weight: 600;
+}
+
+.art-gallery-btn.is-applied {
+  border-color: var(--ap-gold-bright, #E6C77F);
+  background: linear-gradient(180deg, #E6C77F, #D9A441);
+  color: #24160A;
+  font-weight: 700;
+}
+
+.art-gallery-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 220;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(10, 7, 5, .86);
+  backdrop-filter: blur(8px);
+}
+
+.art-gallery-lightbox[hidden] {
+  display: none !important;
+}
+
+.art-gallery-lightbox-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: min(88vw, 1080px);
+  max-height: 90vh;
+}
+
+.art-gallery-lightbox-stage img {
+  max-width: min(86vw, 1040px);
+  max-height: 76vh;
+  object-fit: contain;
+  border: 1px solid rgba(217, 164, 65, .58);
+  border-radius: 12px;
+  background: rgba(24, 17, 12, .75);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .72);
+}
+
+.art-gallery-lightbox-stage img.is-cutout {
+  background-image:
+    linear-gradient(45deg, rgba(255, 244, 224, .09) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(255, 244, 224, .09) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(255, 244, 224, .09) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(255, 244, 224, .09) 75%);
+  background-size: 20px 20px;
+  background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+}
+
+.art-gallery-lightbox-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid rgba(217, 164, 65, .48);
+  border-radius: 10px;
+  background: rgba(30, 21, 15, .92);
+  color: var(--ap-ink, #F3EADB);
+}
+
+.art-gallery-lightbox-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.art-gallery-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 185, 117, .45);
+  color: var(--ap-gold-bright, #E6C77F);
+  font-size: 11px;
+}
+
+.art-gallery-lightbox-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.art-gallery-lb-close {
+  position: absolute;
+  top: 18px;
+  right: 20px;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(212, 185, 117, .52);
+  border-radius: 50%;
+  background: rgba(24, 17, 12, .84);
+  color: var(--ap-ink, #F3EADB);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.art-gallery-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+/* ── K. 典藏 CG 舞台背景套用 ─────────────────────────────────────────── */
+#app #tab-story.has-gallery-bg:not(.story-empty):not(.g43-story-opening):not(.text-only):not(.has-scene-image):not(.has-bundled-cg) .vn-stage {
+  background-image: var(--gallery-bg-url) !important;
+  background-size: cover !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+}
+
+#app #tab-story.has-gallery-bg:not(.story-empty):not(.g43-story-opening):not(.text-only):not(.has-scene-image):not(.has-bundled-cg) .story-default-art,
+#app #tab-story.has-gallery-bg:not(.story-empty):not(.g43-story-opening):not(.text-only):not(.has-scene-image):not(.has-bundled-cg) .story-art-underlay,
+#app #tab-story.has-gallery-bg:not(.story-empty):not(.g43-story-opening):not(.text-only):not(.has-scene-image):not(.has-bundled-cg) .stage-shelves {
+  display: none !important;
+  opacity: 0 !important;
+  pointer-events: none;
+}
+
+#app #tab-story.has-gallery-bg .story-portrait,
+#app #tab-story.has-gallery-bg .vn-stage .story-portrait,
+#app #tab-story.has-gallery-bg .custom-portrait-badge {
+  display: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+@media (min-width: 480px) {
+  #app #tab-story.has-gallery-bg:not(.text-only):not(.has-web-pending) #choices:has(> .choices-list, > .choice-btn, > #freeActionPanel:not([hidden])) {
+    left: var(--ap-gutter);
+    right: auto;
+    transform: none;
+    width: clamp(240px, 27vw, 400px);
+  }
+}
+
+/* ── L. Galgame 觀賞／隱藏 UI 沉浸模式與快捷鍵面板 ───────────────────── */
+@media (max-width: 999px) {
+  #app #tab-story .vn-quick-help-btn,
+  #app #tab-story .vn-quick-pc-btn {
+    display: none !important;
+  }
+}
+
+@media (min-width: 1000px) {
+  #app #tab-story:not(.text-only) .story-tool-status {
+    width: calc(var(--ap-stage-w) - 450px);
+    max-width: calc(var(--ap-stage-w) - 450px);
+  }
+}
+
+@media (min-width: 480px) and (max-width: 999px) {
+  #app #tab-story .vn-quick-btn {
+    padding: 0 5.5px;
+    font-size: calc(10px * var(--story-font-scale, 1));
+  }
+
+  #app #tab-story .vn-quick-hide-btn {
+    padding: 0 5px;
+  }
+}
+
+#app #tab-story.vn-ui-hidden .game-hud,
+#app #tab-story.vn-ui-hidden .story-hud,
+#app #tab-story.vn-ui-hidden .vn-dialogue-window,
+#app #tab-story.vn-ui-hidden #choices,
+#app #tab-story.vn-ui-hidden .story-tool-status,
+#app #tab-story.vn-ui-hidden #vnQuickBar,
+#app #tab-story.vn-ui-hidden .custom-portrait-badge,
+#app #tab-story.vn-ui-hidden .story-head {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity .22s ease;
+}
+
+#app #tab-story.vn-ui-hidden .vn-stage::before {
+  opacity: .06 !important;
+  transition: opacity .22s ease;
+}
+
+#app #tab-story .vn-show-ui-pill {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  z-index: 60;
+  padding: 6px 13px;
+  border: 1px solid rgba(217, 164, 65, .62);
+  border-radius: 999px;
+  background: rgba(24, 17, 12, .72);
+  backdrop-filter: blur(8px);
+  color: var(--ap-gold-bright, #E9C168);
+  font-size: 12px;
+  cursor: pointer;
+  opacity: .78;
+  transition: opacity .16s ease, border-color .16s ease;
+}
+
+#app #tab-story .vn-show-ui-pill:hover {
+  opacity: 1;
+  border-color: var(--ap-gold-bright, #E9C168);
+}
+
+#app #tab-story .vn-show-ui-pill[hidden] {
+  display: none !important;
+}
+
+#app #tab-story .vn-view-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 24;
+  padding: 7px 16px;
+  border: 1px solid rgba(212, 185, 117, .55);
+  border-radius: 999px;
+  background: rgba(24, 17, 12, .86);
+  backdrop-filter: blur(8px);
+  color: var(--ap-ink, #F3EADB);
+  font-size: 12.5px;
+  letter-spacing: .02em;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+#app #tab-story .vn-view-hint[hidden] {
+  display: none !important;
+}
+
+.vn-shortcuts-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(14, 9, 6, .74);
+  backdrop-filter: blur(6px);
+}
+
+.vn-shortcuts-modal[hidden] {
+  display: none !important;
+}
+
+.vn-shortcuts-card {
+  width: min(480px, 92vw);
+  padding: 18px 20px;
+  border: 1px solid rgba(217, 164, 65, .65);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(40, 28, 20, .97), rgba(24, 17, 12, .98));
+  color: var(--ap-ink, #F3EADB);
+  box-shadow: 0 22px 64px rgba(0, 0, 0, .72);
+}
+
+.vn-shortcuts-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  color: var(--ap-gold-bright, #E9C168);
+  font-size: 15px;
+}
+
+.vn-shortcuts-head button {
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgba(212, 185, 117, .45);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ap-ink, #F3EADB);
+  cursor: pointer;
+}
+
+.vn-shortcuts-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 9px;
+  font-size: 13px;
+}
+
+.vn-shortcuts-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(212, 185, 117, .14);
+}
+
+.vn-shortcuts-list kbd {
+  padding: 2px 7px;
+  border: 1px solid rgba(217, 164, 65, .55);
+  border-radius: 6px;
+  background: rgba(56, 40, 27, .92);
+  color: var(--ap-gold-bright, #E9C168);
+  font-family: inherit;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+/* ── M. 擴充生圖介面（模式選擇、負向詞與歷史紀錄列） ─────────────────── */
+.api-img-plus-controls {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.api-img-plus-hint {
+  margin: 0;
+  padding: 6px 10px;
+  border-left: 2px solid rgba(217, 164, 65, .72);
+  border-radius: 4px;
+  background: rgba(217, 164, 65, .09);
+  color: var(--ap-gold-bright, #E9C168);
+  font-size: 11.5px;
+}
+
+.api-img-neg-head,
+.api-img-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.api-img-mini-btn {
+  padding: 2px 9px !important;
+  font-size: 11px !important;
+  border-radius: 999px;
+}
+
+.api-image-gen-box .api-img-check.is-muted {
+  opacity: .52;
+}
+
+.api-img-history-wrap {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(212, 185, 117, .28);
+}
+
+.api-img-history-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.api-img-history-empty {
+  grid-column: 1 / -1;
+  margin: 2px 0;
+  font-size: 11.5px;
+  color: var(--ap-ink-soft, #D8CBB8);
+  opacity: .78;
+}
+
+.api-img-history-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 5px;
+  border: 1px solid rgba(212, 185, 117, .35);
+  border-radius: 8px;
+  background: rgba(24, 17, 12, .75);
+}
+
+.api-img-history-card img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.api-img-history-meta {
+  font-size: 10.5px;
+  color: var(--ap-ink-soft, #D8CBB8);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.api-img-history-actions {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.api-img-history-actions button,
+.api-img-history-actions a {
+  flex: 1 1 auto;
+  padding: 2px 5px !important;
+  border: 1px solid rgba(212, 185, 117, .42);
+  border-radius: 6px;
+  background: rgba(46, 33, 23, .9);
+  color: var(--ap-ink, #F3EADB);
+  font-size: 10.5px;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.api-img-history-actions button.is-remove {
+  flex: 0 0 auto;
+  padding: 2px 6px !important;
+}
+
+/* ── N. 全尺寸 Galgame 介面自適應（手機直屏 ／ 矮寬窗 ／ 超寬帶魚屏） ─── */
+@media (max-width: 479px) {
+  #app #tab-story {
+    --ap-gutter: 8px;
+    --ap-hud-gap: 4px;
+  }
+
+  /* 手機版同樣抵銷 app.js 依螢幕套用的 body zoom，維持 100dvh 滿版 Galgame 畫幅 */
+  body[style*="zoom: 0.7;"] #app #tab-story .game-screen { zoom: 1.4285714; }
+  body[style*="zoom: 0.75;"] #app #tab-story .game-screen { zoom: 1.3333333; }
+  body[style*="zoom: 0.8;"] #app #tab-story .game-screen { zoom: 1.25; }
+  body[style*="zoom: 0.85;"] #app #tab-story .game-screen { zoom: 1.1764706; }
+  body[style*="zoom: 0.9;"] #app #tab-story .game-screen { zoom: 1.1111111; }
+  body[style*="zoom: 0.95;"] #app #tab-story .game-screen { zoom: 1.0526316; }
+  body[style*="zoom: 1.05;"] #app #tab-story .game-screen { zoom: 0.952381; }
+  body[style*="zoom: 1.1;"] #app #tab-story .game-screen { zoom: 0.9090909; }
+  body[style*="zoom: 1.15;"] #app #tab-story .game-screen { zoom: 0.8695652; }
+  body[style*="zoom: 1.2;"] #app #tab-story .game-screen { zoom: 0.8333333; }
+  body[style*="zoom: 1.25;"] #app #tab-story .game-screen { zoom: 0.8; }
+
+  #app #tab-story:not(.text-only):not(.has-web-pending) .game-screen {
+    position: fixed !important;
+    inset: 0 !important;
+    display: block !important;
+    width: 100% !important;
+    height: 100dvh !important;
+    min-height: 520px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+  }
+
+  #app #tab-story:not(.text-only):not(.has-web-pending) .vn-stage {
+    position: absolute !important;
+    inset: 0 !important;
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+  }
+
+  #app #tab-story:not(.text-only) .vn-stage::before {
+    inset: 0 !important;
+    background: linear-gradient(180deg, rgba(16, 11, 7, .42) 0%, rgba(16, 11, 7, 0) 16%, rgba(16, 11, 7, 0) 56%, rgba(16, 11, 7, .72) 100%) !important;
+  }
+
+  #app #tab-story:not(.text-only) .game-hud {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    z-index: 15 !important;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 4px !important;
+    padding: 6px 8px 4px !important;
+    min-height: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: linear-gradient(180deg, rgba(18, 12, 8, .72), rgba(18, 12, 8, 0)) !important;
+  }
+
+  #app #tab-story:not(.text-only) .game-hud-main {
+    display: flex !important;
+    align-items: center !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    gap: 4px !important;
+  }
+
+  #app #tab-story:not(.text-only) .game-hud .brand {
+    font-size: 13px !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  #app #tab-story:not(.text-only) .game-hud .story-head,
+  #app #tab-story:not(.text-only) .game-hud .hud-story-text-size,
+  #app #tab-story:not(.text-only) .game-hud .brand-sub,
+  #app #tab-story:not(.text-only) #newStoryBtn {
+    display: none !important;
+  }
+
+  #app #tab-story:not(.text-only) .game-hud .account-bar {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 3px !important;
+    margin: 0 !important;
+  }
+
+  #app #tab-story:not(.text-only) .game-hud .account-bar button {
+    height: 28px !important;
+    min-height: 28px !important;
+    padding: 0 7px !important;
+    font-size: 11px !important;
+  }
+
+  #app #tab-story:not(.text-only) .game-hud .account-bar .ai-picker-btn {
+    max-width: 92px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  #app #tab-story:not(.text-only) .story-default-art,
+  #app #tab-story:not(.text-only) .story-art-underlay {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    object-position: 73% 12% !important;
+  }
+
+  #app #tab-story:not(.text-only) .story-default-art[data-art="default"],
+  #app #tab-story:not(.text-only) .story-art-underlay[data-art="default"] {
+    object-position: 73% 12% !important;
+  }
+
+  #app #tab-story:not(.text-only) .story-default-art[data-art="soft-morning"],
+  #app #tab-story:not(.text-only) .story-art-underlay[data-art="soft-morning"] {
+    object-position: 43% 14% !important;
+  }
+
+  #app #tab-story:not(.text-only) .story-default-art[data-art="evening-reading"],
+  #app #tab-story:not(.text-only) .story-art-underlay[data-art="evening-reading"] {
+    object-position: 53% 12% !important;
+  }
+
+  #app #tab-story:not(.text-only) .story-default-art[data-art="night"],
+  #app #tab-story:not(.text-only) .story-art-underlay[data-art="night"] {
+    object-position: 55% 6% !important;
+  }
+
+  #app #tab-story:not(.text-only) .story-default-art[data-art="rainy-night"],
+  #app #tab-story:not(.text-only) .story-art-underlay[data-art="rainy-night"] {
+    object-position: 60% 35% !important;
+  }
+
+  #app #tab-story.has-custom-portrait:not(.story-empty):not(.g43-story-opening) .story-portrait {
+    max-width: 68% !important;
+    max-height: 60% !important;
+    right: 4% !important;
+    bottom: 165px !important;
+  }
+
+  #app #tab-story:not(.text-only) .vn-dialogue-window {
+    position: absolute !important;
+    left: 8px !important;
+    right: 8px !important;
+    bottom: 28px !important;
+    top: auto !important;
+    transform: none !important;
+    width: auto !important;
+    min-height: 112px !important;
+    max-height: 168px !important;
+    margin: 0 !important;
+    padding: 11px 14px 12px !important;
+    z-index: 8 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 5px !important;
+    overflow: visible !important;
+  }
+
+  #app #tab-story:not(.text-only) .vn-speaker {
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    align-self: flex-start !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    margin: 0 !important;
+    padding: 2px 10px !important;
+    border: 1px solid rgba(217, 164, 65, .72) !important;
+    border-radius: 6px !important;
+    background: rgba(58, 40, 26, .94) !important;
+    color: var(--ap-gold-bright, #E9C168) !important;
+    font-size: 13px !important;
+    line-height: 1.3 !important;
+    z-index: 2 !important;
+  }
+
+  #app #tab-story:not(.text-only) .vn-dialogue-text {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    max-height: 92px !important;
+    overflow-y: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 14px !important;
+    line-height: 1.55 !important;
+  }
+
+  #app #tab-story:not(.text-only) #choices {
+    position: absolute !important;
+    left: 8px !important;
+    right: 8px !important;
+    bottom: 162px !important;
+    top: auto !important;
+    transform: none !important;
+    width: auto !important;
+    max-width: none !important;
+    max-height: 25vh !important;
+    overflow-y: auto !important;
+    z-index: 12 !important;
+  }
+
+  #app #tab-story:not(.text-only) #choices > .choices-list {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+  }
+
+  #app #tab-story:not(.text-only) #choices .choice-btn {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    padding: 8px 11px !important;
+    text-align: left !important;
+    border-radius: 9px !important;
+    font-size: 13px !important;
+    line-height: 1.35 !important;
+  }
+
+  #app #tab-story:not(.text-only) #choices .choice-num {
+    flex: 0 0 auto !important;
+    width: 20px !important;
+    height: 20px !important;
+    border-radius: 50% !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border: 1px solid rgba(217, 164, 65, .7) !important;
+    background: rgba(58, 40, 26, .92) !important;
+    color: var(--ap-gold-bright, #E9C168) !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+  }
+
+  #app #tab-story:not(.text-only) .story-tool-status {
+    position: absolute !important;
+    left: 8px !important;
+    right: auto !important;
+    bottom: 4px !important;
+    top: auto !important;
+    width: auto !important;
+    max-width: calc(100% - 210px) !important;
+    height: 20px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    overflow: hidden !important;
+    z-index: 9 !important;
+    font-size: 10px !important;
+  }
+
+  #app #tab-story:not(.text-only) .story-tool-status > #sceneImageStatus,
+  #app #tab-story:not(.text-only) .story-tool-status > #saveModeStatus {
+    display: none !important;
+  }
+
+  #app #tab-story:not(.text-only) .story-tool-status .vn-bgm-now-pill {
+    max-width: 100% !important;
+    height: 20px !important;
+    padding: 0 7px !important;
+    font-size: 10px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  #app #tab-story .vn-quick-bar {
+    position: absolute !important;
+    right: 8px !important;
+    bottom: 4px !important;
+    top: auto !important;
+    gap: 3px !important;
+    z-index: 10 !important;
+  }
+
+  #app #tab-story .vn-quick-btn {
+    height: 20px !important;
+    padding: 0 5px !important;
+    font-size: 10px !important;
+  }
+}
+
+@media (min-width: 2100px) {
+  #app #tab-story {
+    --ap-gutter: clamp(32px, calc((100vw - 1820px) / 2), 260px);
+    --ap-stage-w: min(1160px, calc(100vw - var(--ap-gutter) * 2));
+  }
+
+  #app #tab-story:not(.text-only) #choices:has(> .choices-list, > .choice-btn, > #freeActionPanel:not([hidden])) {
+    max-width: min(460px, 24vw);
+  }
+
+  #app #tab-story:not(.text-only) .vn-quick-bar {
+    right: calc(50% - var(--ap-stage-w) / 2 + 18px);
+  }
+}
+
+@media (max-height: 540px) {
+  #app #tab-story:not(.text-only) .vn-dialogue-window {
+    min-height: 82px;
+    max-height: 36vh;
+    bottom: 22px;
+    padding: 8px 14px 10px;
+  }
+
+  #app #tab-story .choices {
+    max-height: 44vh;
+    gap: 5px;
+  }
+
+  #app #tab-story .choices .choice-btn {
+    padding: 5px 10px;
+    min-height: 28px;
+    font-size: calc(12px * var(--story-font-scale, 1));
+  }
+}
+
+/* ── O. PC 多角色同台工作台與進階建卡介面 ────────────────────────────── */
+.mc-modal,
+.pc-device-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 125;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(12, 8, 6, .76);
+  backdrop-filter: blur(8px);
+}
+
+.mc-modal[hidden],
+.pc-device-modal[hidden] {
+  display: none !important;
+}
+
+.mc-card,
+.pc-device-shell {
+  width: min(980px, 94vw);
+  max-height: min(86vh, 780px);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(217, 164, 65, .62);
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(38, 27, 19, .97), rgba(22, 16, 11, .98));
+  color: var(--ap-ink, #F3EADB);
+  box-shadow: 0 28px 72px rgba(0, 0, 0, .75);
+  overflow: hidden;
+}
+
+.mc-head,
+.pc-device-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  border-bottom: 1px solid rgba(217, 164, 65, .28);
+  background: rgba(24, 17, 12, .72);
+}
+
+.mc-head strong,
+.pc-device-brand strong {
+  display: block;
+  font-size: 16px;
+  color: var(--ap-gold-bright, #E9C168);
+}
+
+.mc-sub,
+.pc-device-brand small {
+  display: block;
+  font-size: 12px;
+  color: var(--ap-ink-soft, #D8CBB8);
+  opacity: .84;
+}
+
+.pc-device-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pc-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #67D9A7;
+  box-shadow: 0 0 10px rgba(103, 217, 167, .75);
+}
+
+.mc-head-tabs,
+.pc-device-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.mc-tab-btn,
+.pc-tab-btn,
+.mc-btn,
+.pc-btn {
+  padding: 6px 13px;
+  border: 1px solid rgba(212, 185, 117, .42);
+  border-radius: 999px;
+  background: rgba(46, 33, 23, .92);
+  color: var(--ap-ink, #F3EADB);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: border-color .15s ease, background-color .15s ease;
+}
+
+.mc-tab-btn.is-active,
+.pc-tab-btn.is-active,
+.mc-btn.is-primary,
+.pc-btn.is-primary {
+  border-color: rgba(233, 193, 104, .88);
+  background: linear-gradient(180deg, #E9C168, #C99130);
+  color: #26160A;
+  font-weight: 600;
+}
+
+.mc-close-btn,
+.pc-close-btn {
+  width: 32px;
+  height: 32px;
+  border: 1px solid rgba(212, 185, 117, .48);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ap-ink, #F3EADB);
+  cursor: pointer;
+}
+
+.mc-body,
+.pc-device-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 18px 20px;
+}
+
+.mc-panel[hidden],
+.pc-panel[hidden] {
+  display: none !important;
+}
+
+.mc-chemistry-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 15px;
+  margin-bottom: 14px;
+  border: 1px solid rgba(217, 164, 65, .42);
+  border-radius: 12px;
+  background: rgba(217, 164, 65, .09);
+  font-size: 13px;
+}
+
+.mc-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(390px, 1fr));
+  gap: 12px;
+}
+
+.mc-char-item {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 13px 14px;
+  border: 1px solid rgba(212, 185, 117, .28);
+  border-radius: 12px;
+  background: rgba(28, 20, 14, .84);
+}
+
+.mc-char-item.is-active {
+  border-color: rgba(233, 193, 104, .75);
+  box-shadow: 0 0 0 1px rgba(233, 193, 104, .22);
+}
+
+.mc-char-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mc-char-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  object-fit: cover;
+  object-position: top center;
+  border: 1px solid rgba(217, 164, 65, .52);
+}
+
+.mc-char-info {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.mc-char-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mc-badge {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  border: 1px solid rgba(217, 164, 65, .52);
+  color: var(--ap-gold-bright, #E9C168);
+}
+
+.mc-char-tag {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--ap-ink-soft, #D8CBB8);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mc-toggle-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.mc-char-meta-grid,
+.mc-create-grid,
+.mc-row-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+
+.mc-field,
+.mc-char-meta-grid label,
+.mc-meta-hook-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--ap-ink-soft, #D8CBB8);
+}
+
+.mc-modal input[type="text"],
+.mc-modal input:not([type]),
+.mc-modal select,
+.mc-modal textarea,
+.pc-device-modal input[type="text"],
+.pc-device-modal input:not([type]),
+.pc-device-modal select,
+.pc-device-modal textarea {
+  width: 100% !important;
+  box-sizing: border-box !important;
+  padding: 7px 10px !important;
+  border: 1px solid rgba(212, 185, 117, .42) !important;
+  border-radius: 8px !important;
+  background: #16100b !important;
+  background-color: #16100b !important;
+  color: #f6ead4 !important;
+  font-size: 12.5px !important;
+}
+
+.mc-modal input::placeholder,
+.mc-modal textarea::placeholder,
+.pc-device-modal input::placeholder,
+.pc-device-modal textarea::placeholder {
+  color: rgba(216, 203, 184, .56) !important;
+}
+
+.mc-modal select option {
+  background-color: #1b130e;
+  color: #f6ead4;
+}
+
+.mc-char-foot,
+.mc-create-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--ap-ink-soft, #D8CBB8);
+}
+
+.mc-create-left,
+.mc-create-right {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mc-avatar-pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mc-avatar-pick img {
+  width: 54px;
+  height: 54px;
+  border-radius: 10px;
+  object-fit: cover;
+  object-position: top center;
+  border: 1px solid rgba(217, 164, 65, .52);
+}
+
+.mc-avatar-pick-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.mc-create-foot {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(212, 185, 117, .22);
+}
+
+/* ── P. PC 電子產品終端與三款書庫小遊戲介面 ─────────────────────────── */
+.pc-msg-layout,
+.pc-memo-layout {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  gap: 14px;
+  min-height: 360px;
+}
+
+.pc-memo-layout {
+  grid-template-columns: 1fr 1fr;
+}
+
+.pc-msg-contacts,
+.pc-msg-main,
+.pc-memo-box,
+.pc-badges-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid rgba(212, 185, 117, .28);
+  border-radius: 12px;
+  background: rgba(24, 17, 12, .75);
+}
+
+.pc-sec-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ap-gold-bright, #E9C168);
+}
+
+.pc-contact-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pc-contact-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid rgba(212, 185, 117, .26);
+  border-radius: 8px;
+  background: rgba(38, 27, 19, .78);
+  color: var(--ap-ink, #F3EADB);
+  text-align: left;
+  cursor: pointer;
+}
+
+.pc-contact-btn.is-active {
+  border-color: rgba(233, 193, 104, .85);
+  background: rgba(84, 60, 34, .88);
+}
+
+.pc-online-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #67D9A7;
+}
+
+.pc-msg-thread {
+  flex: 1 1 auto;
+  min-height: 220px;
+  max-height: 300px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px;
+}
+
+.pc-bubble {
+  max-width: 82%;
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+}
+
+.pc-bubble small {
+  display: block;
+  font-size: 10.5px;
+  opacity: .78;
+  margin-bottom: 2px;
+}
+
+.pc-bubble p {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.pc-bubble.is-her {
+  align-self: flex-start;
+  border: 1px solid rgba(217, 164, 65, .36);
+  background: rgba(46, 33, 23, .92);
+}
+
+.pc-bubble.is-me {
+  align-self: flex-end;
+  border: 1px solid rgba(127, 168, 217, .48);
+  background: rgba(34, 50, 74, .92);
+}
+
+.pc-msg-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pc-msg-quick button {
+  padding: 4px 10px;
+  border: 1px solid rgba(212, 185, 117, .35);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ap-gold-bright, #E9C168);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.pc-msg-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pc-msg-form button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  min-width: 68px;
+  padding: 7px 18px;
+  border-radius: 999px;
+}
+
+.pc-tiny-note,
+.pc-sync-status {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--ap-ink-soft, #D8CBB8);
+}
+
+.pc-games-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.pc-game-pick {
+  padding: 6px 14px;
+  border: 1px solid rgba(212, 185, 117, .38);
+  border-radius: 999px;
+  background: rgba(38, 27, 19, .88);
+  color: var(--ap-ink, #F3EADB);
+  cursor: pointer;
+  font-size: 12.5px;
+}
+
+.pc-game-pick.is-active {
+  border-color: rgba(233, 193, 104, .9);
+  background: rgba(217, 164, 65, .24);
+  color: var(--ap-gold-bright, #E9C168);
+  font-weight: 600;
+}
+
+.pc-arcade-hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(24, 17, 12, .8);
+  font-size: 13px;
+}
+
+.pc-catch-canvas {
+  display: block;
+  width: min(100%, 540px);
+  height: auto;
+  margin: 0 auto 8px;
+  border: 1px solid rgba(217, 164, 65, .55);
+  border-radius: 12px;
+  cursor: crosshair;
+}
+
+.pc-mem-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.pc-mem-card {
+  height: 92px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 1px solid rgba(212, 185, 117, .42);
+  border-radius: 10px;
+  background: linear-gradient(160deg, rgba(58, 40, 26, .92), rgba(30, 21, 14, .96));
+  color: var(--ap-gold-bright, #E9C168);
+  cursor: pointer;
+}
+
+.pc-mem-card.is-flipped {
+  background: rgba(28, 20, 14, .92);
+}
+
+.pc-mem-card.is-matched {
+  border-color: #67D9A7;
+  box-shadow: 0 0 10px rgba(103, 217, 167, .28);
+}
+
+.pc-mem-card img {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.pc-mem-card span {
+  font-size: 11px;
+}
+
+.pc-mem-back {
+  font-size: 24px !important;
+}
+
+.pc-puz-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 20px;
+}
+
+.pc-puz-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 96px);
+  grid-template-rows: repeat(3, 96px);
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid rgba(217, 164, 65, .52);
+  border-radius: 10px;
+  background: rgba(18, 13, 9, .9);
+}
+
+.pc-puz-tile {
+  position: relative;
+  border: 1px solid rgba(217, 164, 65, .45);
+  border-radius: 6px;
+  cursor: pointer;
+  padding: 0;
+}
+
+.pc-puz-tile span {
+  position: absolute;
+  top: 4px;
+  left: 5px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: rgba(18, 12, 8, .75);
+  color: #E9C168;
+  font-size: 10.5px;
+}
+
+.pc-puz-tile.is-blank {
+  background: rgba(255, 255, 255, .04);
+  border-style: dashed;
+  cursor: default;
+}
+
+.pc-puz-ref {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+}
+
+.pc-puz-ref img {
+  width: 176px;
+  border-radius: 8px;
+  border: 1px solid rgba(217, 164, 65, .45);
+}
+
+.pc-game-result {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid rgba(233, 193, 104, .58);
+  border-radius: 10px;
+  background: rgba(217, 164, 65, .1);
+}
+
+.pc-result-reaction {
+  margin: 0 0 8px;
+  white-space: pre-line;
+  font-size: 13px;
+}
+
+.pc-result-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pc-badges-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pc-badge-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid rgba(212, 185, 117, .24);
+  border-radius: 10px;
+  opacity: .52;
+}
+
+.pc-badge-card.is-unlocked {
+  opacity: 1;
+  border-color: rgba(233, 193, 104, .75);
+  background: rgba(217, 164, 65, .1);
+}
+
+.pc-badge-icon {
+  font-size: 20px;
+}
+
+.pc-badge-card strong,
+.pc-badge-card small {
+  display: block;
+  font-size: 11.5px;
+}
+
+@media (max-width: 760px) {
+  .mc-cards-grid,
+  .mc-create-grid,
+  .pc-msg-layout,
+  .pc-memo-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+
 
 

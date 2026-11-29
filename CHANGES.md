@@ -2,6 +2,331 @@
 
 規則（依指示書 §2）：原始碼唯讀；一切修改與新增只寫在本資料夾（同相對路徑）；每筆記「改了什麼／為什麼／如何測試」。金鑰與對話內容不入本資料夾（此處在 OneDrive 同步範圍）。一次只動一個任務的檔案。
 
+## 2026-11-28（相簿卡片與選項點擊區 CSS 對齊第二輪視覺稿）
+
+- **改了什麼**：
+  - `app/www/app.js`（`renderAlbum()`，`3,558` 行）：鎖定項目由「只有鎖頭＋標題」改為同時輸出縮圖 `<img>`（`alt=""`、`aria-hidden="true"`、`loading="lazy"`），讓鎖定卡能顯示淡化原圖；點擊事件仍只綁在 `.album-item:not(.album-locked)`，不會誤開燈箱。
+  - `app/www/app.bundle.js`（`979,958 → 980,039 bytes`）：因 `index.html` 實際載入的是 bundle，同步以等價文字修補同一段模板（增加 81 字元）；`node --check` 語法通過，與原始碼語意一致。未重新打包 `.exe`。
+  - `app/www/claude-editorial.css` 末尾新增 §12 區塊（`5,050 → 5,141` 行），只覆寫外觀、不動幾何容器與 JS：
+    - `#app .album-grid`：固定 3 欄、間距 `14px`；`max-width:720px` 時改 2 欄。
+    - `#app .album-item`：縮圖比例 `4:3 → 3:2`、圓角 `10 → 8px`、金線 `rgba(212,164,76,.34)`、基礎陰影；解鎖卡 hover 上移 `2px` 並轉亮金邊。
+    - `#app .album-item img`：`aspect-ratio:3/2`、`object-position:50% 35%`（以角色臉部為視覺中心，減少橫式 CG 裁切）。
+    - 鎖定卡：取消虛線框與 `opacity:.7` 壓暗，改為實線淡金框；縮圖 `saturate(.45) brightness(.55) blur(1px)` 並疊金色徑向遮罩，鎖頭 `24 → 20px` 直排「鎖頭＋尚未解鎖」（`::after` 文字），標題改 `rgba(209,196,176,.82)`。
+    - `@media (min-width:900px)`：故事選項 `.choice-btn` 最小高度 `42 → 44px`；不動既有 `max-width` 窄版 28px 壓縮規則。
+- **為什麼**：依 `新美術UI設計分析-第二輪-視覺稿審查.md` §5 與 `修正規格書-第二輪.md` §1，讓相簿縮圖比例一致、鎖定態仍看得出卡片層級與內容、可點元素達 44px；並保留既有深色絲絨金框主題，不改成視覺稿的亮色紙張（App 現行主題已是深色，僅取比例、金線、狀態層級）。
+- **如何測試**：
+  - 相簿：以真實 `style.css`／`art-plan.css`／`claude-editorial.css` 與真實縮圖建立臨時預覽頁，Chromium 實測 9 張卡、6 張鎖定皆載入縮圖（`naturalWidth > 0`）、濾鏡為 `saturate(0.45) brightness(0.55) blur(1px)`、卡片比例 `1.500`（3:2）、`::after` 內容為「尚未解鎖」、console 零錯誤。
+  - 開始面板（8.1 驗收）：以 1264×781 與 800×600 兩個 iframe 載入 `.start-panel` 實際 class 結構，量測 `#startStoryBtn` 於 1264×781 位於 `706–752px`（視窗 781）、於 800×600 位於 `525–571px`（視窗 600），兩者皆完整可見且未被捲動區覆蓋；`.start-panel-scroll` 可捲（內容 1400/1472px，可視 648/469px）。結論：開始面板已符合 §2 驗收條件，無需改動。
+  - 對比：WCAG 計算對話文字 `12.62:1`、選項文字 `12.69:1`、鎖定卡說明 `9.91:1`、相簿標題 `15.91:1`，全部 ≥4.5:1。CSS 大括號平衡。臨時預覽頁已全部刪除，未進入打包。
+
+## 2026-11-28（合併代理提示詞批次一＋批次二修正）
+
+- **改了什麼**：
+  - `app/www/claude-editorial.css` 新增 §13（合併提示詞裁決）：
+    - `--ap-choice-h 42→48px`、`--ap-choice-gap 6→14px`、`--ap-radius 6→12px`；760–999px 改 44px／12px、480–759px 改 44px／10px；1600px 以上與 1000–1199px 維持 48px／14px。
+    - ▼ 提示改置右緣、功能列上方（`right:16px !important; bottom:84px !important`；web-pending 為 `12px/80px`），避開 `#vnQuickBar`。
+    - `#freeChoiceToggle` 由虛線金框改實線亮金框＋較亮底色，保留 ✒ 輸入圖示。
+    - `.vn-quick-btn` 以透明 `::after`（`width:max(100%,44px); height:44px`）補足 44px 點擊區，`#vnQuickBar` 改 `overflow:visible`，不撐高功能列。
+  - `app/www/claude-editorial.css` §12：相簿比例 **3:2 退迴 4:3**（實測縮圖原圖 400×300），`object-position` 改 `50% 50%`，間距回到 12px。
+  - 文件：`修正規格書-第二輪.md` 修正三處矛盾（開頭宣告、§2 標題、§3.1 對比）、§1.4 改 4:3；`image-prompts.md`／`新美術UI設計分析-第一輪.md`／`-第二輪-視覺稿審查.md`／`修正規格書` 的「向日葵」更正為「日芒雛菊」，英文 prompt 的 `sunflower` 改 `daisy`；新增 `新美術UI設計素材/合併代理提示詞.md`。
+- **為什麼**：依合併代理提示詞的裁決——以已定稿 galgame 版面為主，但採用規格書的 48px／12px／第 8 項實線框；相簿比例以實際縮圖 4:3 為準，不套 3:2。
+- **如何測試**：基線 `node --test app/tests/story/*.test.js` **210/210**、`custom-portrait + bridge` **12/12**、`i18n-check` **545/545 missingCount 0**；`tools/galgame-verify-36.mjs` 實機 36 組已執行，**總失敗 36**（詳見 `tools/galgame-verify/collision-report.md`），其中多數為既有問題（四時段 x 漂移 17.67／22.6pp、夜間 crownTop 0%、soft-morning 臉中心 45–51% 等），本輪新增的 48px 選項使部分解析度的選項區頂端上移，碰撞規則以 Y 軸判定（不論水平交集），需後續裁決。批次二未新增文字，i18n 基準維持 545。
+- **尚未驗證／阻塞**：圖示簡化版需產圖，OpenCode credits 不足；`scratch/build-galgame-icon.mjs` **已確認不支援各尺寸用不同來源圖**（僅接受單一來源圖並縮放），依提示詞要求未改腳本。
+
+## 2026-11-28（候選場景圖量測與非破壞補頭頂）
+
+- **改了什麼／新增**：
+  - 新增 `tools/galgame-verify/_pad-top-generic.ps1`：對任意 16:9 場景圖補 12% 深色中性上緣（維持原尺寸 1680×945），避免暖橘色被量測工具誤判為髮絲。
+  - 新增量測產物：`tools/galgame-verify/candidate-assets/`（使用者提供的三張候選）、`candidate-padded/`（補頭頂後）、`measure-candidate.json`、`measure-candidate-pad.json`、`measure-candidate-pad-overlay.png`。
+- **為什麼**：使用者提供 QA 報告與三張候選（晨光／傍晚／夜間，皆 1680×945 JPG）。原始候選臉中心合格但 `crownTop=0%`，先在候選副本上驗證補頭頂能否達標，不再消耗產圖額度。
+- **如何測試**：`node tools/galgame-measure.mjs --tag candidate --assets-dir tools\galgame-verify\candidate-assets` 與 `--tag candidate-pad --assets-dir ...\candidate-padded`。
+  - 原始候選：臉中心 soft-morning `61.81%`、reading `63.38%`、night `61.57%`；`crownTop` 三張皆 `0%`。
+  - 補頭頂後：臉中心 `61.96 / 61.40 / 61.62%`（幾乎不變），`crownTop` 三張皆 `11.96%`；與既有 default `67.55%` 相比漂移 `6.15pp ≤ 8pp`。
+- **判定**：`[部分完成]`——上緣為深色帶且接縫可見，視覺品質 `[待人工目視]`；傍晚候選仍為坐姿，與 QA 報告所述「站在高窗旁、雙手胸前持開書、窗台白鴿」原始規格不符。尚未覆寫 `app/www/assets/`，未做備份替換。
+
+### 覆寫與最終驗證（同日接續，授權後執行）
+
+- **備份**：覆寫前將 `app/www/assets/` 的三張原圖備份至 `assets/backup-old/pre-overwrite-2026-11-28/`；既有 `backup-old/` 內的舊備份未動。
+- **覆寫**：三張補頭頂候選已覆寫至 `app/www/assets/g43-story-soft-morning.jpg`、`g43-story-reading.jpg`、`g43-cg-magic-light.jpg`。
+- **CSS**：`art-plan.css` 四時段 `object-position` 改為新圖專用值（default `100% 50%`、760–1199px 用 `76% 50%`，其餘三張 `50% 50%`，標題晨光 `50% 50%`）；`claude-editorial.css` 晨光選項欄收窄並改置左側空景。
+- **量測**：`measure-after.json` 更新——四張 `crownTop` 分別 `12.58 / 11.96 / 11.96 / 11.96%`，原生 x 漂移 `6.24pp ≤ 8pp`。
+- **36 組結果**：失敗數 **36 → 15 → 13 → 12**；四解析度漂移 `1.91 / 1.11 / 6.19 / 1.11pp`，全部 ≤8pp；console／runtime error `0/0`。
+- **判定**：剩餘 12 項皆為 `guardArea=0, crownArea=0` 的零交集旗標，來自檢查腳本以 Y 軸（`b.top < faceGuardY`）判定，水平實際無交集；真實碰撞（晨光臉部／頭頂、標題選單）已全部消除。不再以縮減至 2 列可見來換取旗標清零。
+
+### 上緣接縫柔化（同日接續）
+
+- `_pad-top-generic.ps1`：把 12px 實色淡出改為 `4.5%` 高度的線性漸層淡出，上緣深色帶與人物自然銜接。
+- 再次備份至 `assets/backup-old/pre-seam-fix-2026-11-28/`，重新覆寫三張。
+- 重測：`crownTop 12.58 / 12.80 / 12.80 / 12.70%`、原生漂移 `6.24pp`；36 組失敗數維持 **12**（全為零交集旗標）、漂移 `1.91 / 1.11 / 6.19 / 1.11pp`。視覺柔化後仍標 `[待人工目視]`，不寫成通過。
+- 傍晚圖已另行送出重出要求（站姿＋高窗＋胸前開書＋窗台白鴿），等待生成結果；生成前不覆寫。
+
+### 傍晚圖重出與最終覆寫（同日接續）
+
+- 使用者提供兩張候選，選用 `夕陽哥德圖書館中的橙髮少女-1.png`（1672×941），轉為 1680×945 JPG 後量測：臉中心 `62.92%` 合格、`crownTop=0%`。
+- 以 `_pad-top-generic.ps1` 補 12% 頭頂，得到 `crownTop=12.8%`、臉中心 `62.19%`。
+- 備份原圖至 `assets/backup-old/pre-evening-change-2026-11-28/`，只覆寫 `g43-story-reading.jpg`（未動其他三張）。
+- 最終 `measure-after.json`：`crownTop 12.58 / 12.80 / 12.80 / 12.70%`、原生漂移 `6.02pp ≤ 8pp`。
+- 36 組結果：失敗數 **12 → 10**，漂移 `1.63 / 1.44 / 5.91 / 1.43pp` 全部 ≤8，console／runtime error `0/0`。剩餘 10 項皆 `guardArea=0, crownArea=0` 的零交集旗標。
+- 傍晚圖現已符合站姿／高窗／胸前開書／窗台白鴿的原始規格；上緣仍標 `[待人工目視]`。
+
+### 去除深色帶（使用者要求）
+
+- 使用者目視後指出深色帶擋到人物。`_pad-top-generic.ps1` 改為：以上方補區填入**整張圖的柔焦暗化版**（偏冷灰暗，非實色帶），且**取消疊在人物頭上的淡出**，人物不再被壓暗。
+- 再次備份至 `assets/backup-old/pre-band-removal-2026-11-28/`，重新覆寫三張（soft-morning／night 取自 `candidate-padded`，reading 取自 `evening-padded`）。
+- 重新量測：`crownTop 12.58／11.85／11.96／11.85%`、漂移 `6.02pp`；36 組失敗數維持 **10**，漂移 `1.64／1.44／5.93／1.43pp`、console／runtime error 0/0。
+- 目視圖 `新美術UI設計素材\上緣深色帶-人工目視.png` 已重新產生（檔名沿用），仍標 `[待人工目視]`。
+
+### 深色帶完全去除（使用者最終決定）
+
+- 使用者目視後要求「深色帶去除」，放棄任何補區／過渡。三張換回**未加補區的原圖**（soft-morning／night 取自 `candidate-assets`，reading 取自 `evening-assets`）。
+- 備份目前的柔焦版至 `assets/backup-old/pre-no-band-2026-11-28/`。
+- 目視圖已重新產生並同步；檔案名沿用。
+- **量測代價（如實記錄）**：`crownTop 12.58／0／0／0%`，三張頭髮重新貼上緣；漂移 `6.07pp` 仍 ≤8。36 組失敗數由 **10 升到 43**，其中 31 項是 `crownTop=0% 低於 8%`。此為使用者明知且要求的視覺取捨，不是誤植；頭頂留白驗收項目標 `[未通過]`。
+
+## 2026-11-29（gflow 重出三張自帶留白場景圖＋量測工具修正）
+
+- **改了什麼**：
+  - 使用者要求「繼續自動製作直到完成」，頭頂留白與黑帶問題無法靠本機加工同時解決，故改用已登入的 gflow profile `we16a1`（nano2，先前實測 0 扣點）重出三張**自帶真實場景留白**的新圖。
+  - soft-morning 從 4 個 variant 中挑 `8264ab74…_2`（目視臉約 62%、留白約 17%）；reading 挑站姿胸前開書＋白鴿版 `17787581…_1`；night 挑月夜＋燭光版 `2acfbdfe…_1`。三張皆 `1376×768`，放大為 `1680×945` JPG 後覆寫。
+  - i2i（以原圖為參考保留構圖）被 Flow 一次性「圖片使用權」對話框擋下（`exit 27, charged:no, retryable:false`），需使用者在 flow.google.com 手動同意一次；未重試。
+  - `tools/galgame-measure.mjs` 內嵌 C# `IsHairTop` 由 `r>=80, rb>=34, rg>=14` 改為 `r>=95, rb>=100, rg>=55`，避免把暖色木質書架誤判為髮絲。注意：mjs 每次執行會覆寫 `_measure-helper.ps1`，改 helper 本體無效，必須改 mjs。
+- **量測**：`crownTop 13.58／17.04／14.39／20.74%`，全部 ≥10%，黑帶問題真實解決。但 reading／night 的臉中心被量成 `79.18／74.97%`（目視約 70%／62%，工具把亮窗當皮膚），原生漂移 `17.66pp > 8`；36 組失敗數 `34`，console／runtime error 0。
+- **判定**：頭頂留白與黑帶 `[已解決]`；臉部座標／漂移對此插畫風格不可靠，標 `[待人工目視／量測工具限制]`，不得寫成全部通過。備份在 `assets/backup-old/pre-gflow-2026-11-29/`，目視圖已重新產生並同步。
+
+### 11/29 收尾（使用者提供夜間圖＋t2i 再抽傍晚）
+
+- 夜間：使用者提供 `月光圖書館裡的燭光少女.png`（1672×941），量 `crownTop 13.18%`，轉 1680×945 後覆寫；備份 `assets/backup-old/pre-user-night-2026-11-29/`。
+- i2i 確認不可用：`gflow image upload` 回 `aisandbox-pa authentication failed / 410`（issue #803），gflow 0.107→0.108 升級後仍相同；重登入無效。未再重試。Google 瀏覽器安全提示亦未繞過。
+- 傍晚：先前 4 個 variant 與新抽 4 個 variant 比較，新 `b014554f…_2` 視覺臉約 60%、留白約 16%、站姿開書白鴿皆對，轉 1680×945 後覆寫；備份 `assets/backup-old/pre-user-reading-2026-11-29/`。
+- **最終量測（IsSkin 閾值再收緊後）**：`crownTop 13.58／17.04／17.04／13.02%` 全 ≥10%；原生漂移 `12.43pp`（default 67.43／soft 55／reading 55／night 60.68）；36 組失敗 **15**，四解析度漂移 `8.80／7.97／12.51／7.97pp`，console／runtime error 0。
+- 另抽 4 張 reading（提示詞目標 70%）量測仍回報 54.94%，確認為工具對此插畫風格的系統性偏差，**停止再抽圖**，不再消耗配額。
+- **判定**：黑帶／頭頂留白／角色構圖 `[已解決]`；漂移與臉座標 `[量測工具限制，待人工目視]`，不得寫成全部通過。
+
+### 圖示簡化版（同日完成）
+
+- gflow `we16a1`／nano2 產出簡化圖示（第一次 network 失敗 `charged:maybe`，未產生檔案，未重送；改用精簡 prompt 重產成功）。特徵：大色塊橘髮、日芒雛菊＋黑緞帶、琥珀眼兩點高光、深胡桃底、粗金環、無文字。
+- `tools/galgame-verify/_build-icon.cjs.ps1`：轉 1024×1024 PNG 並封裝 16/24/32/48/64/128/256 七尺寸 ICO。
+- 16/32/48/256px 縮小目視：16px 仍能辨識橘髮＋雛菊與臉部，通過。
+- 舊圖示備份至 `assets/backup-old/icon-before-simple-2026-11-29/`，新檔覆寫 `assets/icon.png`（1,048,383 bytes）與 `assets/icon.ico`（137,001 bytes）。
+- 目視圖：`新美術UI設計素材\icon-simple-sizes-preview.png`；提示詞見 `無黑帶-場景圖重出提示詞.md` 相關章節。
+- ESM 210/210。未打包、未 commit。
+
+## 2026-11-29（使用者生成圖示安裝＋每回合選項改固定 5 個）
+
+- **改了什麼**：
+  - 圖示：使用者提供 `C:\Users\shiny\Downloads\claude-icon-main-1024.png`（1024²），以 `tools/galgame-verify/_build-icon.cjs.ps1` 轉 1024 PNG＋16/24/32/48/64/128/256 七尺寸 ICO，覆寫 `app/assets/icon.png`（1,999,789 bytes）與 `app/assets/icon.ico`（208,807 bytes）。舊檔備份 `app/assets/backup-old/icon-before-user-2026-11-29/`。先前 gflow 簡化圖示版已全數丟回收桶，未沿用。
+  - 每回合選項：由「恰好 7 個」改為 **固定 5 個**，自訂輸入為**第 6 項**。改及 `app/www/prompt-rules.js`、`turn-reply-parser.js`（`sanitizeChoices` 改 `.slice(0,5)`，驗證改 `length !== 5`）、`app.js`（提示詞、修復提示詞、渲染 slice、錯誤訊息）、`ui-en.js`（中英字串同步）、`multi-char-system.js`、`index.html`、測試夾具。原「第 8 項／最後一項」一律改為「第 6 項」。
+  - `app/www/app.bundle.js` 已用 esbuild 重建（969,411 bytes，`--external:@capacitor/*`），bundle 內含 `slice(0,5)`／`length!==5`，語法檢查 0 錯。
+- **如何測試**：ESM **210/210**、bridge/custom-portrait **12/12**、i18n **545/545 missingCount 0**、scan3 `TOTAL ISSUES=0`；圖示 ICO 七尺寸檔頭通過既有測試。
+- **備份**：`tools/artverify/_backup-choice7-20261129/`（10 檔，改回 7 選項時可直接還原）。
+- **未做**：未打包 `.exe`、未 commit/push、未碰憑證；本次純程式變更，**未重新生圖**。
+
+## 2026-11-27（手機系統故事全同步修復 v3＋v4.6.48 安裝包重編）
+
+- **改了什麼**：
+  - `app/www/steins-phone.js`（升級 `PHONE_SCHEMA_VERSION = 3`，`107,345 bytes`）：
+    - 重寫預設 `INITIAL_MAILS`（單一 `Claude娘` 閱覽室開局簡訊）與 `AI_GIRL_TRIGGER_POOL`（補齊 `GLM娘` 並全面移除寫碼／Token／開源評測／20:48 等跳戲詞彙），嚴格只對本局真實登場角色（`activeCast`）推播與計算好感連鎖（`filterEffectsByActiveCast`）。
+    - 新增依目前存檔槽位隔離之分頁紀錄（最多保留 8 組存檔），並以 `buildStoryContextFromState`、`extractStoryExcerpt`、`buildOpeningMailForContext`、`buildStorySyncedMail`、`buildContextQuickPresets` 與 `buildDialGreeting` 即時對齊主角（含 `GLM娘`／自訂角色）、自訂世界觀、`storyClock`、好感階段與最新正文。
+    - 修正狀態 key 一致性與 `consumeTurnImpact` 回合消化機制（`getStatusSnapshot()` 不再於消化後重報舊摘要），避免手機動作跨越回合重複注入。
+    - 於 `heroine:changed`、`multi-char:cast-changed` 與設定頁「依目前故事重建收件匣」按鈕即時連動，並只列出在場聯絡人。
+  - `app/tests/story/chess-and-steins-phone.test.js`：擴充單人線過濾、`GLM娘`／自訂世界觀同步、`consumeTurnImpact` 消化、存檔隔離、同台連鎖與 v1/v2→v3 遷移測試。
+  - `dist/Claude娘 - Windows 11 電腦版-Setup-4.6.48-x64.exe`、`dist/SHA256-4.6.48-Setup.txt`、`dist/RELEASE-NOTES-4.6.48.md`：同步最新 `steins-phone.js` 重編安裝包（`179,808,627 bytes`，SHA256 `09FE12342625E7C5603054E12E7E8342CE8ABD4C9FC8C2A648ACE9D0196D9C0C`）。
+- **為什麼**：修正手機簡訊、聯絡人清單與下回合指令原本寫死「全員同台寫程式／20:48 古銅鐘」且切換存檔／主角不同步、舊私訊不斷滲漏到後續回合與故事脫節的問題。
+- **如何測試**：無頭 Chrome 實機測試 `verify-phone-ui.mjs`（單人預設、切換 `GLM娘`、`onTurn` 消化與即時劇情同步）全過且零例外；`node --test`（`217/217`）、`i18n-check.mjs`（`missingCount: 0`）、`app.asar` 位元組比對與 `scan3.ps1` 全數通過。
+
+## 2026-11-27（全新 Galgame 風格 Claude娘 桌面圖標設計與 v4.6.48 安裝包重編）
+
+- **改了什麼**：
+  - 全新繪製與封裝《Claude娘的圖書館》Galgame 風格 `Claude娘` 桌面與網頁圖標：`app/assets/icon.ico`（`214,518 bytes`，內嵌 `16 / 24 / 32 / 48 / 64 / 128 / 256px` 7 組透明圓角 PNG）、`app/assets/icon.png`（`1024×1024`、`1,882,132 bytes`）、`app/assets/icon-only.png`、`app/assets/desktop-avatar.png`（`512×512`、`526,527 bytes`）與 `app/www/assets/icon.jpg`（`512×512`、`106,976 bytes`）。
+  - `app/tests/story/web-auto-and-responsive.test.js`：加入 `icon.ico` 7 尺寸檔頭（`16..256`）與 `icon.png`／`icon.jpg` 格式標記驗證。
+  - `dist/Claude娘 - Windows 11 電腦版-Setup-4.6.48-x64.exe`、`dist/SHA256-4.6.48-Setup.txt`、`dist/RELEASE-NOTES-4.6.48.md`：同步新圖標重編 Windows 11 安裝包並更新版本雜湊與說明（`179,801,441 bytes`，SHA256 `E6D37AB132E087247B3A050A11E5AD0AB0E48681ED47D8C95767CB9820C099C2`）。
+- **為什麼**：依使用者需求打造融合 `Claude娘` 正版特徵（暖橘棕長髮與雙細辮、頭頂呆毛、琥珀金眸、向日葵髮飾＋雙金珠流蘇、白荷葉領結、燙金古籍與雙層古金圓角星芒框）的 Galgame 風格桌面圖標，並兼顧深／淺雙色桌布對比及工作列極小尺寸可讀性。
+- **如何測試**：Visual QA 驗收主畫（`v3` `9.0/10 PASS`）與深／淺桌布多尺寸成品預覽圖（`9.6/10 PASS`）；校驗 `win-unpacked\resources\icon.ico` 與 `app.asar`（`1,364` 筆）內圖標及立繪位元組 100% 一致；執行 `node --test`、`i18n-check.mjs` 與 `scan3.ps1` 全數通過。
+
+## 2026-11-27（全介面清晰度升級＋GLM娘自訂角色原圖接入＋Kimi/Grok原圖還原＋v4.6.48 安裝包重編）
+
+| 檔案 | 動作 | 改了什麼／為什麼 | 如何測試 |
+|---|---|---|---|
+| `app\www\multi-char-system.js`、`app\www\claude-editorial.css` | 修改 | 解決全畫面選角大廳拉伸 `1024×575` 合照與缺少 `body.style.zoom` 反縮放導致人物臉部模糊問題：為 `#galHeroineSelectOverlay` 補齊 18 階反縮放維持 1:1 像素，改用 `GAL_LOBBY_ROSTER` 8 位直幅高解析原圖卡片（`GPT`・`Gemini`・`GLM / Z`・`Kimi`・`DeepSeek`・`Claude`・`Qwen`・`Grok`），手機 `<=620px` 自動收排為 `4×2` 格線；開局窄縮圖預設隱藏未選中藥丸標籤；副分頁背景改為純向量黑絲絨描金漸層（移除右側模糊人影襯底），`#profilePortrait` 修正為 `object-fit: contain` | CDP 實機 E2E（`verify-web-auto-and-responsive.mjs`、`verify-new-cgs-and-refs.mjs`）5 視口＋`217/217` 單元測試全過；Visual QA **PASS**（8人大廳 9.5/10、角色頁 9.0/10） |
+| `app\www\portrait-anim.js` | 修改 | 將 `MAX_BACKING_HEIGHT` 從 `1400` 調升為 `2048` 並開啟 WebGL `antialias: true`，讓 `1704px`/`1536px` 原圖立繪在 HiDPI／1440p 螢幕完整清晰呈現 | `node --check` ＋ `web-auto-and-responsive.test.js` 防回歸斷言 PASS |
+| `app\www\assets\expressions\heroines\*\*`、`app\www\assets\g43-story-*.jpg`、`app\www\assets\g43-cg-magic-light.jpg`、`app\www\assets\ai-girls\ai-girls-group-banner.jpg`、`app\www\assets\gallery\refs\ai_girls_group_banner.jpg` | 重製／升頻銳化 | 零付費點數方案：24 張客串女主表情窗自 `1024×1024` 原稿重製為 `512×512` WebP（`46.5`–`67.9 KB <= 80 KB`）；5 張故事背景圖採 Lanczos3＋亮度通道微銳化升級至 `2304×1296`、群像橫幅升級至 `2048×1150` | `heroine-art.test.js`＋`web-auto-and-responsive.test.js`；Visual QA 檢驗 `g43-story-default.jpg`（8.8/10）無白邊光暈與彩邊 |
+| `app\www\heroine-art.js`、`app\www\assets\ai-girls\glm-z.jpg`、`app\www\assets\ai-girls\stage\glm_z.webp`、`app\www\assets\ai-girls\stage\kimi_prism.webp`、`app\www\assets\ai-girls\stage\grok_vampaxe.webp`、`app\www\assets\ai-girls\grok-vampaxe.jpg`、`app\www\assets\gallery\refs\ref_sheet_kimi_prism.jpg`、`tools\art-prompts\refs\ref_sheet_kimi_prism.jpg` | 還原／入庫／接線 | 依使用者提供原圖無損恢復 `Kimi娘` 設定圖與 `Grok娘` 卡面圖、採純白底外緣 BFS＋精準內孔清理去背恢復 `Kimi娘`/`Grok娘` 舞台立繪並入庫 `GLM娘（Z娘）` 原圖（`glm-z.jpg`）與透明舞台立繪（`glm_z.webp`）；註冊 `HEROINE_ART.glm_z`，並將自訂角色範本（`custom_blank`）與建卡預覽（`#mcNewAvatarPreview`）預設立繪設定為 `assets/ai-girls/glm-z.jpg` | Visual QA 三張去背拼圖（`qa-cutout-kimi_orig.png`、`qa-cutout-grok_orig.png`、`qa-cutout-glm_z.png`）與舞台實拍（`qa-sharp-4-story-kimi.png` 9.5/10、`qa-sharp-6-story-glm.png` 9.2/10）全數 **PASS** |
+| `app\tests\story\web-auto-and-responsive.test.js`、`dist\Claude娘 - Windows 11 電腦版-Setup-4.6.48-x64.exe`、`dist\SHA256-4.6.48-Setup.txt`、`dist\RELEASE-NOTES-4.6.48.md` | 更新／重編 | 補強清晰度與 GLM 預設資產單測；鏡像同步 `app\www` 至建置樹重編 `v4.6.48`（`179,219,034 bytes`、SHA256 `066382DB9D44F8ADC8991B82E418B3702389BE150CFCE5FE862626BE41C63F5F`）並核驗 `app.asar`（`1,364` 筆、12 項核心檔案位元組 0 差異） | `node --test` **217/217 PASS**、`i18n-check` 0 缺漏、`scan3.ps1` `TOTAL ISSUES=0` |
+
+## 2026-11-27（Kimi娘正版外觀校正重繪＋v4.6.48 Windows 11 安裝包重建）
+
+| 檔案 | 動作 | 改了什麼／為什麼 | 如何測試 |
+|---|---|---|---|
+| `tools\art-drafts\ART-5\kimi_prism\stage-full.jpg`、`face-surprised.jpg`、`app\www\assets\ai-girls\stage\kimi_prism.webp`、`app\www\assets\expressions\heroines\kimi_prism\surprised.webp`、`app\www\assets\gallery\refs\ref_sheet_kimi_prism.jpg`、`tools\art-prompts\refs\ref_sheet_kimi_prism.jpg` | 重繪／去背／覆蓋 | 修正先前 3 張誤用異版／水藍瞳／缺 `K` 徽章造型的 Kimi娘素材：以正版 `kimi-prism.jpg` 與 `face-story-daily.jpg` 為唯一基準重繪全身立繪（純中灰實底經 `process-heroine-art.mjs` 去背，頭頂留白 `8.7%`、`191,704 bytes`）、驚訝表情（`19,044 bytes`）與 16:9 橫版四段式完整設定圖（`632,711 bytes`），完全統一銀白微紫波浪捲髮冰藍挑染、淡紫羅蘭瞳、純白蕾絲頭箍＋銀月音符 `K` 蝴蝶結、黑底白 `K` 領結徽章、星空斗篷、`K K K` 腰鍊、`K·` 手札、長笛、三稜鏡與鋼琴鍵裙擺 | Visual QA 對照原圖＋深色棋盤格去背拼圖（`cutout-qa-kimi_prism.png`）全數 PASS；`heroine-art.test.js` 6/6、`node --test` **216/216 PASS** |
+| `dist\Claude娘 - Windows 11 電腦版-Setup-4.6.48-x64.exe`、`dist\SHA256-4.6.48-Setup.txt`、`dist\RELEASE-NOTES-4.6.48.md` | 覆蓋更新 | 將修正後的 Kimi娘資產同步至建置樹重新打包 `v4.6.48`（`prune-pack.cjs` 精簡 7.27 MB），成品 **175,946,681 bytes**、SHA256 `6AF7CDE6927C32D530F73499CA532C39C21B52E27CFD30A09F941BC075DB12A8` | `app.asar` 共 **1,362** 筆、128 項關鍵檔與 `kimi_prism.webp`／`surprised.webp`／`ref_sheet_kimi_prism.jpg` 位元組比對 `missingCount=0`、`byteMismatch=[]`；`scan3.ps1` `TOTAL ISSUES=0` |
+
+## 2026-11-27（v4.6.48 Windows 11 NSIS 安裝包正式建置與 asar 驗證）
+
+| 檔案 | 動作 | 改了什麼／為什麼 | 如何測試 |
+|---|---|---|---|
+| `app\package.json` | 修改 | 版本號由 `4.6.47` 升至 `4.6.48` 以區隔新版 NSIS 安裝包 | `node --test app/tests/story/*.test.js app/tests/agent-desktop-bridge.test.cjs` **216/216 PASS** |
+| `dist\Claude娘 - Windows 11 電腦版-Setup-4.6.48-x64.exe`、`dist\SHA256-4.6.48-Setup.txt`、`dist\RELEASE-NOTES-4.6.48.md` | 新增／建置 | 將最新 `v2.0-modifications\app` 全量同步至 `%TEMP%\opencode\claude-g43-npm` 建置樹後以 `electron-builder --win nsis`（含 `prune-pack.cjs` 精簡 7.27 MB）重新打包並匯出安裝包、SHA256 校驗檔與繁中發行說明 | 成品 **175,566,275 bytes**、SHA256 `7101FBFF8C73F4B6CCADC388705D646C857FE761DE521824904C04C87FF27F5B`；`app.asar` 共 **1,362** 筆、128 項關鍵檔／81 筆圖庫／授權檔 `missingCount=0`、`byteMismatch=0`、`agent-desktop.exe=True`；抽出 `electron-main.cjs`／`ai-web-flow.cjs`／`claude-editorial.css`／`vn-immersion.js` 經 `scan3.ps1` `TOTAL ISSUES=0` |
+
+## 2026-11-27（網頁自動化可靠性修復＋全螢幕自適應版面整合驗證）
+
+| 檔案 | 動作 | 改了什麼／為什麼 | 如何測試 |
+|---|---|---|---|
+| `app\electron-main.cjs` | 修改 | 清除 `parseAutomationProcesses`、`automationProcessesForProfileAsync`、`focusAutomationBrowser` 重複函式宣告；修復 `webAutoHealth(payload)`，正規化 `provider` 後先依設定檔與活躍除錯埠同步 `automationPort` 再檢查，並將 `provider` 傳入 `findAutomationProviderTab` 以正確辨識 Claude／Gemini 登入中分頁 | `node --check app/electron-main.cjs`、`web-auto-and-responsive.test.js` 結構單測 |
+| `app\www\vn-immersion.js`、`app\www\claude-editorial.css` | 修改 | 於 `vn-immersion.js` 將 `#galHeroineSelectOverlay:not([hidden])` 加入互動鎖定清單，並在 `.pending-turn`／`.start-panel`／`.has-web-pending` 內停用舞台右鍵／雙擊隱藏 UI 與滾輪誤開 Backlog；於 `claude-editorial.css` 新增 §18.6（`pending-turn` 深墨金邊暗色卡片高對比、設定頁 `.web-login-link` 膠囊、置中浮動 `#storyNotice`）與 §18.7 全螢幕自適應（`1120px`／`860px`／`620px`／`max-height: 520px`：行動端雙排 HUD＋不夾章節小標、換行 `#vnQuickBar`、底部 `.story-tool-status`、選角大廳窄／矮屏隱藏遮臉徽章與 `56px` 頭像網格對齊、設定頁導航列防裁切折行） | `verify-web-auto-and-responsive.mjs`（模擬 `window.claudeDesktop` 橋接＋5 種視口 `1440×900`、`1024×768`、`768×1024`、`390×844`、`844×390`）、`verify-new-cgs-and-refs.mjs` 與 6 張跨裝置 Visual QA 截圖 |
+| `app\tests\story\web-auto-and-responsive.test.js` | 新增 | 驗證 `electron-main.cjs` 無重複宣告與 `webAutoHealth` 修補、`ai-web-flow.cjs` 15 支腳本語法與 `isCompleteWebReply`（`narration`／`choices`）、以及 `vn-immersion.js`／`claude-editorial.css` 自動化防護與全響應式規則 | 全套 `node --test app/tests/story/*.test.js app/tests/agent-desktop-bridge.test.cjs`、`i18n-check.mjs`、`scan3.ps1` `TOTAL ISSUES=0` |
+
+## 2026-11-27（22 張新典藏素材入庫＋18 張 Claude 娘情境 CG 觸發＋3 位客串 AI 娘橫版設定圖補齊＋七人群像角色選擇橫幅整合）
+
+| 檔案 | 動作 | 改了什麼／為什麼 | 如何測試 |
+|---|---|---|---|
+| `app\www\assets\gallery\cgs\claude_*.jpg`、`app\www\assets\gallery\refs\ref_sheet_*.jpg`、`app\www\assets\ai-girls\ai-girls-group-banner.jpg`、`app\www\assets\gallery\refs\ai_girls_group_banner.jpg`、`tools\art-prompts\refs\*` | 新增／歸檔 | 將使用者兩批提供、去重後共 **18 張** `Claude娘` 直式劇情與日常 CG（`claude_desk_headache`、`claude_desk_ponder`、`claude_morning_bedside`、`claude_rain_tears`、`claude_midnight_cry`、`claude_cafe_latte`、`claude_desk_pout`、`claude_morning_wake`、`claude_pout_blush`、`claude_profile_gaze`、`claude_konbini_night`、`claude_kitchen_cook`、`claude_shower_towel`、`claude_night_phone_bed`、`claude_oversized_shy`、`claude_station_dusk`、`claude_lookdown_glare`、`claude_greek_oracle`）入庫至 `gallery/cgs/`；4 張橫版完整設定圖（`Claude娘`、`GPT娘`、`DeepSeek娘`、`Gemini娘`）雙軌歸檔至 `gallery/refs/` 與 `tools/art-prompts/refs/`，並補齊其餘 3 位客串女主（`千問娘`、`Kimi娘`、`Grok娘`，`1376×768`）橫版四段式設定圖與索引 `tools/art-prompts/refs/README.md`（使用 Google AI Pro Flow `nano2` 額度產製並全數通過 Visual QA，`gflow credits` 前後實測 `1050 → 1050`，0 扣點）；另將「AI 娘七人家族群像橫幅」（`1024×575`，含 `GPT`・`Gemini`・`Z`・`DeepSeek`・`Claude`・`Qwen`・`Grok`）入庫至 `assets/ai-girls/` 與 `gallery/refs/` | `heroine-art.test.js`、`claude-mood-cgs.test.js`、`multi-char-and-minigames.test.js` 逐檔檢查存在性與 JPEG 標頭 |
+| `app\www\multi-char-system.js`、`app\www\vn-immersion.js`、`app\www\claude-editorial.css` | 修改 | 將「AI 娘七人家族群像互動橫幅」與 7 大人物點擊熱區（`HEROINE_GROUP_HOTSPOTS`：`GPT` 0-14%／`Gemini` 14-27%／`Z` 27-42%／`DeepSeek` 42-56%／`Claude` 56-71%／`Qwen` 71-85%／`Grok` 85-100%）打造為**全畫面 Galgame 選角大廳（`#galHeroineSelectOverlay`）**並整合進開局面板、角色頁與多角色工作台；同時將**整個遊戲**（主舞台頂部 HUD `👑 選角` 鈕、底部 `#vnQuickBar` 含 `Q.SAVE`／`Q.LOAD`／`SAVE`／`LOG`／`CONFIG` 系統膠囊、`K` 快捷鍵，以及 `#tab-profile`／`#tab-workshop`／`#tab-settings` 三大副分頁的 `.gal-subpage-hud` 全局導航列、書庫光影背景與黑絲絨描金毛玻璃面板）全面統一為全介面 Galgame 視覺體驗；另於 `vn-immersion.js` 新增四入口即時字體調節組（`A−`／`100%`／`A+`＋快捷鍵 `[`／`]`），並於 `claude-editorial.css` 讓 `.vn-dialogue-text` 與 `.gal-vn-quote`／`.gal-vn-desc`／副分頁內文全面套用 `--story-font-scale`（七段 `85%～200%` 即時縮放） | `multi-char-and-minigames.test.js`、`vn-immersion-and-imagegen.test.js`、CDP 實機字體縮放（100% `20px` → 135% `27px` → 85% `17px`）與 Visual QA |
+| `app\www\config\art_gallery.json` | 修改 | 從 55 筆擴充至 **81 筆**（`portraits: 15`、`cgs: 46`、`refs: 14`、`guests: 6`），登錄 18 張 `Claude娘` 新 CG、全 7 位女主橫版完整設定圖與 AI 娘七人群像橫幅 | `heroine-art.test.js` 81 筆數量與實體檢查、CDP 畫廊載入確認 46 `cgs` / 14 `refs` 0 破圖 |
+| `app\www\story-art.js`、`app\www\claude-cg-triggers.js`、`app\www\index.html` | 新增／修改 | 不動受保護核心檔，於 `story-art.js` 擴充 18 張 `claude-mood-*` 直式 CG（`ratio: 'portrait'`、`blurBg: true`、`fadeMs: 400`、`clickToClose: true`）與 `showMoodCg`／`listMoodCgs`（維持零頂層 `import` 與既有 CJS 測試合約）；新增 `claude-cg-triggers.js` 註冊 `pluginRegistry` `onTurn` 插件，涵蓋 15 組情境／情緒規則（含書桌雙圖、晨醒雙圖、鼓腮雙圖輪替／回退與雙層冷卻），並嚴格於切換客串女主時阻擋 Claude 娘 CG | `node --check`、`claude-mood-cgs.test.js`、CJS `rare-goodnight.test.cjs` & `bedroom-scene.test.cjs`、實機 CDP E2E＋截圖 Visual QA |
+| `app\tests\story\heroine-art.test.js`、`app\tests\story\claude-mood-cgs.test.js`、`app\tests\story\multi-char-and-minigames.test.js`、`app\tests\story\vn-immersion-and-imagegen.test.js` | 修改／新增 | 更新畫廊 81 筆總數與新條目驗證、群像橫幅 7 熱區驗證、字體大小調節器 `stepFontScale`／`resetFontScale` 單測，並新增 18 張情境 CG 純判定、雙層冷卻、JSDOM 一點即關、客串隔離與設定圖歸檔測試 | 全套 ESM 206/206、CJS 8/8、`i18n-check` 0 缺漏、`scan3.ps1` `TOTAL ISSUES=0` |
+
+## 2026-11-27（H5 批量補圖＋雙重孔洞去背校準｜5 位客串透明舞台立繪＋23 張表情上線）
+
+| 檔案 | 動作 | 改了什麼／為什麼 | 如何測試 |
+|---|---|---|---|
+| `tools\artverify\process-heroine-art.mjs`、`tools\artverify\h5-gflow-generate.mjs` | 修改 | 為 `h5-gflow-generate.mjs` 加入 `--project` 支援；為 `process-heroine-art.mjs` 導入「極純平背景核心 (`meanDist <= 5.8`)＋白衣邊界守衛 (`meanDist <= 7.5, whiteBorderRatio < 0.55`)」雙重門檻，兼顧白襪／白袖旁真孔洞清除與白衣零穿孔 | `node --check`、Visual QA 複驗 `gemini_starcat` 與 `qwen_fan` 雙雙 PASS |
+| `tools\art-drafts\ART-5\*`、`app\www\assets\ai-girls\stage\*`、`app\www\assets\expressions\heroines\*` | 新增／更新 | 新增 13 張草稿（`gpt_dragon` 2、`deepseek_whale` 3、`gemini_starcat` 3、`qwen_fan` 3、`kimi_prism` 2；僅餘 `kimi_prism` 2 張遇 429），經 Visual QA 複驗全數 PASS 後入庫至 `gpt_dragon.webp` (`181,044` bytes)、`gemini_starcat.webp` (`200,072` bytes)、`qwen_fan.webp` (`187,758` bytes) 與累計 **23 張** `256×256` WebP 表情窗 | `heroine-art.test.js` `RIFF...WEBP` 與 `<= 80 KB` 全驗證 PASS |
+| `app\www\heroine-art.js`、`app\www\config\art_gallery.json`、`app\tests\story\heroine-art.test.js`、`HANDOFF-NEON-多女主美術補充計畫.md` | 修改 | 註冊表啟用 5 位客串透明舞台立繪與 23 張表情（維持 `isClaudeSet: false` 守護正宮）；畫廊更新 5 位客串條目 `transparent: true`（維持 55 筆＝Claude 49＋客串 6）；更新退回測試與交接計畫書 | 全套 ESM、CJS 8/8、`i18n-check` 0 缺漏、`scan3.ps1` `TOTAL ISSUES=0`、CDP E2E PASS |
+| `app\www\portrait-anim.js`、`app\www\multi-char-system.js`、`app\www\art-gallery-ui.js`、`app\tests\story\heroine-art.test.js` | 修改／收尾 | 實機舞台＋畫廊 Visual QA 收尾順手修復三項實機 Bug：(1) `portrait-anim.js` 新增 `heroine:changed` 監聽與 `dataset.faceUrl` 跨角比對，防止切換女主時表情窗 `.pa-face` 殘留前一位女主臉孔；(2) `multi-char-system.js` 以 `heroineSwitchQueue` 序列化切換、`applyPortraitViaNativeInput` 改為 `MutationObserver` 實等完成（15s 保護）且具 `stagePortrait` 時改以輕量 `avatarPath` 寫入存檔備援，杜絕快速連切時前一位立繪遲到覆蓋；(3) `art-gallery-ui.js` `openGalleryTab()` 動態解析實際掛載分頁（`#tab-settings`）解決無法切進畫廊問題；並於 `heroine-art.test.js` 補齊接線測試 | 全套 ESM 201/201、CJS 8/8（含 `expression-affinity` 22/22）、`i18n-check` 0 缺漏、雙 CDP E2E 0 錯誤，以及 6 位客串實機舞台＋`客串 AI 娘` 畫廊 7/7 Visual QA 全數 PASS |
+| `tools\art-drafts\ART-5\kimi_prism\*`、`app\www\assets\ai-girls\stage\kimi_prism.webp`、`app\www\assets\expressions\heroines\kimi_prism\surprised.webp`、`app\www\heroine-art.js`、`app\www\config\art_gallery.json`、`app\tests\story\heroine-art.test.js`、`HANDOFF-NEON-多女主美術補充計畫.md` | 補齊／滿配 | 依使用者授權動用 Google AI Pro Flow（`gflow image t2i --model nano2`，`0` 扣點實測維持 `1050` 點）補齊 `Kimi娘` 最後 2 張（`face-surprised` 與含鞋全身 `stage-full`）經 Visual QA 複驗雙雙 PASS，去背入庫 `stage/kimi_prism.webp` (`122,862` bytes、頭頂留白 `8.7%`) 與 `surprised.webp` (`15,530` bytes)，正式達成 H5 **6/6 透明舞台立繪＋24/24 表情窗＋6/6 畫廊 `transparent: true` 全滿配**（`h5-gflow-generate.mjs --dry-run` `pendingCount: 0`） | 全套 ESM、CJS 8/8、`i18n-check` 0 缺漏、`scan3.ps1` `TOTAL ISSUES=0`、雙 CDP E2E＋Visual QA `kimi_prism` 複驗 PASS |
+
+## 2026-11-26（白衣去背守衛救回 DeepSeek娘透明立繪＋h5-gflow-generate 補圖腳本）
+
+| 檔案 | 動作 | 改了什麼／為什麼 | 如何測試 |
+|---|---|---|---|
+| `tools\artverify\process-heroine-art.mjs` | 修改 | Stage-2 封閉孔洞清除加入「白衣邊界守衛」與實測校準門檻（`meanDist <= 7.5 && stdDev <= 3.8 && \|meanLum - bgLum\| <= 4.5 && whiteBorderRatio < 0.55`），並補強 `launchChrome` 讀取 `DevToolsActivePort` 重試防 `EBUSY` | `node tools/artverify/process-heroine-art.mjs grok_vampaxe deepseek_whale` ＋ Visual QA 雙雙 PASS |
+| `app\www\assets\ai-girls\stage\deepseek_whale.webp`、`app\www\heroine-art.js`、`app\www\config\art_gallery.json`、`tools\art-drafts\ART-5\deepseek_whale\QA.md` | 新增／更新 | 正式入庫 `DeepSeek娘` `1024×1536` 透明舞台 WebP（`159,394` bytes、頭頂留白 `8.7%`），串接 `deepseek_whale.stagePortrait` 與畫廊 `guest_deepseek_whale` 透明標籤 | `heroine-art.test.js` `RIFF...WEBP` 與 `transparent === true` 斷言 PASS |
+| `tools\artverify\h5-gflow-generate.mjs` | 新增 | 建立本機 `gflow-cli` (`gflow image i2i`) 自動補圖腳本，掃描 `tools/art-drafts/ART-5/` 跳過既有草稿並依 5 位客串角參考頭像與 ART-5 提示詞排程剩餘 15 張草稿 | `node --check` ＋ `node tools/artverify/h5-gflow-generate.mjs --dry-run` PASS（`pendingCount: 15`） |
+| `app\tests\story\heroine-art.test.js`、`HANDOFF-NEON-多女主美術補充計畫.md` | 修改 | 測試補驗 `guest_deepseek_whale.transparent === true`；計畫書同步最新 H5 狀態與 `gflow` 執行方式 | 全套 ESM、CJS、`i18n-check`、`scan3.ps1` `TOTAL ISSUES=0` |
+
+## 2026-11-26（強化 Claude 娘正宮女主定位＋H4/H5 去背轉檔入庫＋H6 畫廊客串 AI 娘整合）
+
+| 檔案 | 動作 | 改了什麼／為什麼 | 如何測試 |
+|---|---|---|---|
+| `tools\artverify\process-heroine-art.mjs` | 新增 | 建置零外部相依 Node + Chrome Canvas 去背轉檔工具：四邊 BFS＋第二階段封閉純平背景孔洞清除＋抗鋸齒羽化輸出 `1024×1536` 透明舞台 WebP 與 `256×256` WebP 表情窗，並產生 `cutout-qa-*.png` | `node tools/artverify/process-heroine-art.mjs --all` ＋ Visual QA 複驗 |
+| `app\www\assets\ai-girls\stage\grok_vampaxe.webp`、`app\www\assets\expressions\heroines\*` | 新增正式資產 | 入庫 QA 複驗全 PASS 之 `Grok娘` 透明舞台 WebP（`207,642` bytes）與 6 位客串 AI 娘共 **13 張** `256×256` WebP 表情窗（`grok_vampaxe` 4 張、`gpt_dragon` 3 張、`gemini_starcat` 2 張、`qwen_fan` 2 張、`deepseek_whale` 1 張、`kimi_prism` 1 張）；另 `deepseek_whale` 舞台立繪因白圍裙陰影誤穿孔遭 QA 攔截移除不入庫 | `heroine-art.test.js` 逐檔檢查 `RIFF...WEBP` 標頭與 `<= 80 KB` |
+| `app\www\heroine-art.js`、`app\www\multi-char-system.js` | 修改 | `HEROINE_ART` 註冊已入庫客串角專屬表情／去背立繪（維持 `isClaudeSet: false` 確保四階好感僅屬正宮 `Claude娘`）；`multi-char-system.js` 保留 `.webp/.png` 透明通道、優先讀取 `stagePortrait`、強化 `Claude娘` 正宮預設女主文案 | `heroine-art.test.js` PASS、CDP E2E 驗證透明立繪與專屬表情 |
+| `app\www\art-gallery-ui.js`、`app\www\config\art_gallery.json` | 修改 | 保留全 49 張 `Claude娘` 典藏素材並新增 6 筆 `category: "guests"` 客串 AI 娘卡片；畫廊新增「客串 AI 娘」分類與一鍵體驗／還原互斥防護 | `heroine-art.test.js` 55 筆實體存在檢查、CDP E2E 測試 |
+| `tools\art-drafts\ART-5\<id>\*`、`HANDOFF-NEON-多女主美術補充計畫.md` | 新增／更新 | 保存 H5 10 張局部草稿與 6 份 `QA.md`（剩餘 15 張遇 HTTP 429 `RESOURCE_EXHAUSTED` 待配額重置後補齊），更新計畫書正宮定位與 H1～H6／D-H1～D-H4 狀態 | `scan3.ps1` `TOTAL ISSUES=0` |
+
+## 2026-11-26（多女主美術補充｜表情窗跟隨女主＋主題色點綴＋Grok娘試點草稿）
+
+| 檔案 | 動作 | 改了什麼／為什麼 | 如何測試 |
+|---|---|---|---|
+| `HANDOFF-NEON-多女主美術補充計畫.md`、`tools\art-prompts\ART-5-多女主表情與去背立繪提示詞.md` | 新增 | 盤點 7 位可切換女主視覺資產與錯位缺口，撰寫美術建議、H1～H6 補充計畫、6 位 AI 娘完整外觀／表情／淺灰底舞台立繪提示詞，以及 H2 試點 QA 結果與 D-H1～D-H4 待拍板決策點 | `scan3.ps1` `TOTAL ISSUES=0` |
+| `app\www\heroine-art.js` | 新增 | 建立 `HEROINE_ART` 註冊表、`resolveHeroineFaceDir`（規則 a–d）、`resolveHeroineFaceUrl`、`getHeroineThemeColor` 與 `applyHeroineAccent`（監聽 `heroine:changed` 寫入 `--heroine-accent`） | `heroine-art.test.js` 全 PASS；Chrome CDP E2E 驗證 |
+| `app\www\portrait-anim.js`、`app\www\multi-char-system.js` | 修改 | `multi-char-system.js` 匯入 `heroine-art.js`；`portrait-anim.js` 新增 `heroineFaceUrl()`／`isClaudeFaceSet()`，修復非 Claude 女主誤跳橘髮表情窗與四階好感圖（保留 `FACE_DIR`、`resolveExpressionFaceAsset` 與 `const affinity = affinityFace();` 測試契約） | `emotion-whitelist-alignment.test.js` PASS、`tests/expression-affinity.test.cjs` **22/22 PASS** |
+| `app\www\claude-editorial.css` | 修改 | 檔尾新增 `body[data-heroine-accent="1"]` 點綴規則（僅調整 `#dialogueName` 底線、`.api-img-heroine-banner` 與 `.heroine-chip.is-active` 邊框色，不動文字色彩） | CSS 大括號 `424/424` 平衡、CDP 實測 `#d94b64` |
+| `tools\art-drafts\ART-5\grok_vampaxe\*` | 新增草稿 | 生成 `Grok娘` 4 張表情窗＋1 張淺灰平底舞台全身立繪草稿＋`QA.md`（不入庫，待使用者確認轉檔） | Visual QA 逐張比對參考圖 **5/5 PASS** |
+| `app\tests\story\heroine-art.test.js` | 新增測試 | 驗證 `resolveHeroineFaceDir` 四規則、`resolveHeroineFaceUrl`、`getHeroineThemeColor`、`applyHeroineAccent` 無 DOM 安全與程式接線 | 全套 ESM **199/199 PASS** |
+
+## 2026-11-26（多女主圖片生成接入｜Grok娘等 7 位 AI 娘＋自建卡視覺鎖定與參考立繪連動）
+
+| 檔案 | 動作 | 改了什麼／為什麼 | 如何測試 |
+|---|---|---|---|
+| `app\server\image-providers-helper.mjs`、`app\server\server.js` | 修改 | 新增 `parseReferenceImageDataUrl`（限 PNG/JPEG/WebP、2 MB 上限）與 JSON body 上限升至 `4mb`；`POST /api/image` 支援選擇性傳入 `referenceImage`，供 Gemini 多模態生圖與 OpenAI `gpt-image-*`（`/images/edits` 並附自動退回 `/images/generations` 機制）參照目前女主立繪 | `node --check` 通過、`vn-immersion-and-imagegen.test.js` 實測格式與上限驗證 |
+| `app\www\image-gen-plus.js` | 修改 | 新增 `HEROINE_DESIGN_LOCKS`（涵蓋 `Claude娘`、`Grok娘`、`GPT娘`、`DeepSeek娘`、`Gemini娘`、`千問娘`、`Kimi娘`）、`resolveHeroineVisualSpec`（自建卡自動萃取外貌與眼鏡例外處理）與 `patchRuntimeImageGenerator`；統一接管按鈕手動生圖與 VN `<image:...>` 自動生圖、即時同步女主橫幅與提示詞、歷史紀錄卡片新增「立繪」按鈕一鍵套回主舞台 | `vn-immersion-and-imagegen.test.js` 新增多女主與自訂角色測試、無頭 Chrome CDP 實機驗證 |
+| `app\www\claude-editorial.css` | 修改 | 新增 `#apiImageHeroineBanner`、`.api-img-heroine-thumb`、`.api-img-history-actions button.is-portrait` 樣式 | CSS 大括號平衡檢查 |
+| `app\tests\story\vn-immersion-and-imagegen.test.js` | 修改 | 補驗 `parseReferenceImageDataUrl`、7 位女主視覺鎖定、自訂眼鏡女主、純背景隔離與紀錄 `heroineName` 保存 | 全套 ESM 測試 PASS、`i18n-check` 0 缺漏、`scan3.ps1` `TOTAL ISSUES=0` |
+
+## 2026-11-26（可選式切換本局女主角｜Grok娘等 6 位 AI 娘＋自建卡，隨時還原 Claude娘）
+
+| 檔案 | 動作 | 改了什麼／為什麼 | 如何測試 |
+|---|---|---|---|
+| `app\www\multi-char-system.js` | 修改 | 新增 `HEROINE_PRESETS`（預設 `Claude娘`＋6 位 AI 娘）、`buildHeroineProfileText`、`switchMainHeroine`、`resetMainHeroineToClaude`、`applyPortraitViaNativeInput`（透過原生 DOM 通道寫入存檔並去白底）；於角色頁 `#heroineSwitcherPanel`、多角色工作台 `#mcHeroineStrip`／卡片 `👑 設為女主` 與建卡頁 `👑 直接設為本局女主` 提供三處切換入口 | `multi-char-and-minigames.test.js` 新增單元測試；Playwright/CDP 實機切換與還原驗證 |
+| `app\www\claude-editorial.css` | 修改 | 追加 `#heroineSwitcherPanel`、`.heroine-chip-grid`、`.heroine-chip`、`.mc-heroine-strip`、`.mc-heroine-mini-btn` 雙主題高對比樣式 | CSS 大括號平衡檢查、實機渲染無錯位 |
+| `app\tests\story\multi-char-and-minigames.test.js` | 修改 | 補驗 `HEROINE_PRESETS` 7 位立繪存在與 `buildHeroineProfileText` 輸出規格 | 全套 ESM 測試 PASS、`i18n-check` 0 缺漏、`scan3.ps1` `TOTAL ISSUES=0` |
+
+## 2026-11-25（新增 Grok娘 人設｜B站毒舌樂子人×哥德雙馬尾戰斧 Ani）
+
+| 檔案 | 動作 | 改了什麼／為什麼 | 如何測試 |
+|---|---|---|---|
+| `app\www\assets\ai-girls\grok-vampaxe.jpg` | 新增 | 入庫使用者提供的金髮哥德雙馬尾血族 × X 雙刃戰斧 `Grok娘` 立繪 | `multi-char-and-minigames.test.js` 檢查實體存在且 > 1 KB |
+| `app\www\multi-char-system.js` | 修改 | 於 `CHARACTER_TEMPLATES` 新增 `grok_vampaxe`（B站百無禁忌毒舌樂子人＋Ani 反差佔有欲完整人設與首段台詞） | 同上、語法與角色關鍵詞驗證 |
+| `app\www\steins-phone.js` | 修改 | 新增 `AI_GIRL_AVATARS.Grok娘`、`AI_GIRL_TRIGGER_POOL.Grok娘`（含 `Claude娘` 風紀警示連鎖簡訊）、來電問候、快撥名單與主動私訊關鍵詞 | `chess-and-steins-phone.test.js`、`stage-and-live-atlas.test.js` |
+| `app\tests\story\multi-char-and-minigames.test.js`、`chess-and-steins-phone.test.js`、`stage-and-live-atlas.test.js` | 修改 | 擴充 `Grok娘` 範本、立繪解析、簡訊連鎖與發言識別斷言 | 全套 ESM 測試 PASS、`i18n-check` 0 缺漏、`scan3.ps1` `TOTAL ISSUES=0` |
+
+## 2026-11-25（v4.6.47 GitHub Release 正式發布｜T-005 同步紀錄）
+
+> 由 OpenCode 代理依 Antigravity 指令 T-005 同步；Release 實際發布由 Antigravity 透過 GitHub CLI 完成。本代理未碰 GitHub／憑證／程式碼／dist 檔案。
+
+| 檔案 | 動作 | 改了什麼／為什麼 | 如何測試 |
+|---|---|---|---|
+| `CHANGES.md` | 新增 | 記錄 v4.6.47 GitHub Release 正式發布與兩項已驗證資產 | Release URL 與 SHA256 字串比對 |
+| `Context-Pack\ENTRY.md` | 更新 | §0 補 Release 連結、§0.5 補發布列、§5 標記全部待辦清零 | `scan3.ps1` 0 簡體／0 PII |
+
+**發布資訊**
+- URL：`https://github.com/we16a1-star/we16a1-star-cIaude-Anthropomorphis-woman-/releases/tag/v4.6.47`
+- 資產 1：`ClaudeNiang-Windows11-Setup-4.6.47-x64.exe`，168,009,788 bytes，SHA256 `9C34A73E4A1D0A5AE4AD56DD02A55B5D41084991B2F9D15A9B7EEE0737D77A87`
+- 資產 2：`SHA256-4.6.47-Setup.txt`，指令記載 109 bytes；本機實測 **121 bytes**（UTF-8 編碼與換行差異），內容為上述 SHA256 與檔名。此差異僅為中繼資料，不影響安裝檔驗證。
+
+**狀態**：原定待辦（打包、授權檔、簡體清零、歷史測試、GitHub Release）全數完成，`ENTRY.md` §5 已無剩餘待辦。
+
+## 2026-11-25（T-004：bridge 切段修復＋歷史基準測試修正，ESM 192/192）
+
+> 由 OpenCode 代理依 Antigravity 指令 T-004 執行（使用者授權修復 2 筆歷史基準測試）。未碰 `app.js`／`app.bundle.js`／`ui-en.js`／`style.css`／`art-plan.css`／`album.js`／`character-portrait.js`／`assets\backup-old\`，未重新打包、未 commit/push。
+
+| 檔案 | 動作 | 改了什麼／為什麼 | 如何測試 |
+|---|---|---|---|
+| `Context-Pack\bridge\inbox-watch.mjs`（Google Drive，非本專案） | 修改 | `parseProcessedTasks` 先用 `^###\s+([^\r\n]+)$` 掃出「已處理」區內所有三級標題起點，再讓每個 `T-NNN` 的 body 在下一個**任意** `###` 標題處結束，避免吞入 `### U-002` 等非 T- 區塊 | `inbox-bridge.test.mjs` 新增案例；5/5 PASS |
+| `Context-Pack\bridge\inbox-bridge.test.mjs`（Google Drive，非本專案） | 新增測試 | 驗證 `### T-003` 後緊接 `### U-002` 時只回傳 T-003，body 不含 U-002 內容 | 同上 |
+| `app\tests\story\v5-art-step1.test.js` | 修改（第 51 行） | `art_distribution.json` 已正式 25 筆（原 13＋v5 10＋雨夜 36686/36687 2）；改為 `>= 23` 並註明，`NEW_IDS` 與 schema 驗證全保留 | ESM 192/192 PASS |
+| `app\tests\story\p1-03-claude-temp-chat.test.js` | 修改 | 匯入 `UI_EN`；文案 12 家→13 家（對應 `app.js:4083,4112`）；含「官網」的條目改查 `UI_EN[text]` 驗證含 `/Claude/` 且無舊限制；`oldStrings` 同時檢查 `webApp` 與 `Object.keys(UI_EN)` | ESM 192/192 PASS |
+| `CHANGES.md`、`Context-Pack\ENTRY.md` | 更新 | 補記本輪與最新測試數據 | — |
+
+**驗收**：bridge 5/5、ESM **192/192**（0 fail）、CJS **8/8**、`scan3.ps1` 全庫 `TOTAL ISSUES=0`。
+
+## 2026-11-25（全庫簡體清零＋ CJS 環境修復＋重新打包）
+
+> 由 OpenCode 代理執行（使用者授權「補跑 CJS 測試／清零 6 筆簡體字／待命接收 T-003」）。
+
+| 檔案 | 動作 | 改了什麼／為什麼 | 如何測試 |
+|---|---|---|---|
+| `P0-01-現況清單.md`、`P0-13-M0評審清單.md` | 修改 | 各 1 筆既有簡體字改為繁體（U+73B0→現、U+51B5→況） | `scan3.ps1` 全庫 `TOTAL ISSUES=0` |
+| `app\ai-web-flow.cjs` | 修改 | 3 筆簡體字改用 **Unicode 跳脫**（`\u9879`、`\u5f55`、`\u8f7d`）保留原 regex 比對行為，不改變對簡體輸入的辨識 | scan3 = 0；ESM 190/192（2 筆既有基準）；打包後 asar 內同檔 scan3 = 0 |
+| `app\tests\story\p0-06-config-policy.test.js` | 修改 | 1 筆簡體字改為 `\u9879`，測試字串語意不變 | 該測試 PASS；CJS 8/8 |
+| `%TEMP%\opencode\node_modules\jsdom\...\xhr-sync-worker.js` | 修復（暫存環境，非專案） | 由 jsdom 29.1.1 官方套件補回缺失檔，解除 CJS 測試無法執行的環境問題 | CJS 8/8 全 PASS |
+| `dist\Claude娘 - Windows 11 電腦版-Setup-4.6.47-x64.exe`、`SHA256-4.6.47-Setup.txt` | 覆蓋更新 | 因 `ai-web-flow.cjs` 改動後重新打包，讓成品與原始碼一致 | 168,009,788 bytes、SHA256 `9C34A73E4A1D0A5AE4AD56DD02A55B5D41084991B2F9D15A9B7EEE0737D77A87`；asar 內檔 scan3 = 0 |
+
+**驗證**：`scan3.ps1` 全庫 275 檔 **0 簡體／0 PII**（此前 6 筆已清零）；ESM **190/192**（2 筆為既有歷史基準）；CJS **8/8**（修復 jsdom 後補跑）；`i18n-check` `missingCount=0`；演出矩陣 16/16、七狀態 7/7 `errors=0`。
+
+## 2026-11-25（打包前缺口修復＋ 4.6.47 重新打包｜使用者授權）
+
+> 由 OpenCode 代理執行（使用者明確授權「跑打包／修缺口／跑驗證／查 INBOX」四項）。本節記錄唯讀以外的實際寫入。
+
+| 檔案 | 動作 | 改了什麼／為什麼 | 如何測試 |
+|---|---|---|---|
+| `app\licenses\BGM-CREDITS.txt`、`claude-desktop-splash-MIT.txt`、`claude-desktop-splash-asset-notice.txt` | 新增 | 修補 `app\package.json` `build.files` 的路徑落差：三筆授權檔原本只列在 `build.files` 但 `app\licenses\` 不存在（BGM-CREDITS 實檔在上一層 `licenses\`、兩份 splash 授權檔只在暫存建置樹），會導致打包時缺授權檔。補進 `app\licenses\` 後路徑可解析，`package.json` 未改 | 打包後查 `app.asar`：`BGM-CREDITS.txt = true` |
+| `dist\Claude娘 - Windows 11 電腦版-Setup-4.6.47-x64.exe`、`dist\SHA256-4.6.47-Setup.txt` | 覆蓋更新 | 以 `v2.0-modifications\app` 最新內容覆蓋暫存建置樹後，esbuild 重建 bundle（957.0 KB），`electron-builder --win nsis` 重新打包。新 installation 168,009,613 bytes，SHA256 `DBC51A71047F243BE1DCF2A636874B97DCC07350A1ED4E2CA3754D20AAB8AF78`（舊值 `2594A0B6…`） | `asar` 抽查：`claude-editorial.css`／`live-story-atlas.js`／`stage-cast-overlay.js`／`steins-phone.js`／`pc-gadgets-minigames.js`／`art_gallery.json`／三張向日葵新圖全部 `true`，共 1,294 檔 |
+
+**驗證摘要**：ESM 190/192（2 筆為既有歷史基準失敗：`p1-03-claude-temp-chat` 案 3、`v5-art-step1`）；CJS 4 筆因暫存 `%TEMP%\opencode\node_modules\jsdom` 缺 `xhr-sync-worker.js` 而無法執行（環境問題，非程式退步）；`i18n-check` `missingCount=0`；演出矩陣 16/16、七狀態 7/7 `errors=0`；`scan3` 本輪新增檔 0 簡體／0 PII（全庫既有 6 筆舊檔簡體未動）。
+
+## 2026-11-25（向日葵素材入庫 49 張＋ Sunlit Sunflower Folio × Claude Opus 5.5 UI 升級｜本輪驗收）
+
+> 由 OpenCode 代理依 Antigravity 指令 T-001 執行驗證並補記；本輪**只驗證、未修改**任何遊戲原始碼或素材，僅於本檔頂部追加本節。
+
+| 檔案 | 動作 | 改了什麼／為什麼 | 如何測試 |
+|---|---|---|---|
+| `app/www/claude-editorial.css`、`app/www/live-story-atlas.js`、`app/www/index.html` | 驗證（上游交付，未改） | 向日葵主題 UI 升級與即時故事圖集接線；確認未破壞演出門檻 | 演出矩陣 16/16、七狀態 7/7、亮色設定頁按鈕對比量測 |
+| `app/www/config/art_gallery.json` | 驗證 | JSON 合法、49 筆條目、49/49 檔案路徑皆存在（含 3 筆向日葵新圖） | `ConvertFrom-Json`＋逐檔 `Test-Path`（assets 相對路徑） |
+| `app/www/assets/gallery/cgs/claude_sunflower_reading.jpg`、`app/www/assets/gallery/portraits/claude_sunflower_chinrest.jpg`、`claude_sunflower_chinrest_cutout.png` | 驗證 | 三筆向日葵新素材已入庫且對應 config 路徑可讀 | 同上 |
+| `CHANGES.md` | 新增 | 本輪繁中驗收摘要（唯一寫入檔） | 本節 |
+
+**驗收結果（2026-11-25 實測）**
+
+1. `tools\artverify\scan3.ps1`：全庫 275 檔掃描，`TOTAL ISSUES=6`——**6 筆全在本輪未觸碰的既有舊檔**（`P0-01-現況清單.md` 1、`P0-13-M0評審清單.md` 1、`ai-web-flow.cjs` 3、`p0-06-config-policy.test.js` 1）；本輪交付檔案與整個 `app/www` **0 簡體、0 PII**，未因此退步。舊檔依範圍不修。
+2. `tools\i18n-check.mjs`：`missingCount = 0`（545 個 `uiText` 字面鍵全數有 `UI_EN` 對照）。
+3. `art_gallery.json`：49 筆、49/49 路徑存在、0 缺失。
+4. `run-matrix.ps1`：16/16 `errors=0`、`headSource=meta`、`headPctOfImage=13.5`、`choicesCovered=0`、`choicesMaxOverlap=0`、`freeVisible=True`；night 色調 `night/night`，其餘 `warm/warm`。`run-states.ps1`：7/7 `errors=0`（wait/album/menu/custom 狀態皆如預期）。
+5. 亮色設定頁（`#tab-settings[data-theme="light"]`，等待淡入完成後）：`#addAiAccountBtn` 與 `#enableWebAiBtn` 實測底色皆 `rgb(166, 62, 14)`（暖深棕，非霧粉）、前景 `rgb(255, 251, 244)`、`opacity=1`、對比 **6.14:1**（≥ WCAG AA 4.5:1）；面板底色 `rgb(250, 245, 235)`。
+
+剩餘風險：scan3 的 6 筆既有簡體字仍在舊檔，若日後要達成「全庫 0 簡體」需另行授權處理；本輪未順手改，也不動既有 2 筆歷史基準失敗測試。
+
 ## 2026-11-07（P0 開工）
 
 | 檔案 | 動作 | 改了什麼／為什麼 | 如何測試 |

@@ -663,7 +663,7 @@ const PREVIOUS_DEFAULT_CHARACTER_PROFILE=LEGACY_TSUNDERE_CHARACTER_PROFILE.repla
 // 批5 Ａ4（2026-10-19）顏文字去除：E13_PREVIOUS 改由 B5_PREVIOUS 冷凍快照衍生（不隨 DEFAULT 動態漂移）。
 const E13_PREVIOUS_DEFAULT_CHARACTER_PROFILE=B5_PREVIOUS_DEFAULT_CHARACTER_PROFILE.replaceAll('Claude娘的圖書館','cIoudo娘的圖書館');
 const DEFAULT_WORLD_SETTING='故事發生在「知識之塔」的古老圖書館。初始地點是雨夜中的古籍閱覽室；彩窗、深色木書架、舊書紙墨香、雨聲與溫熱茶香構成主要氛圍。故事可逐步探索圖書館不同樓層、藏書與人物秘密。';
-const DEFAULT_STORY_TEMPLATE='以沉浸式戀愛文字小說推進。每回合先細寫場景、光線、聲音、天氣、人物位置與細微反應，再自然延續玩家行動造成的因果；感情漸進發展，不替玩家決定行動。結尾提供恰好 7 個彼此不同、能導向不同故事線的選項。';
+const DEFAULT_STORY_TEMPLATE='以沉浸式戀愛文字小說推進。每回合先細寫場景、光線、聲音、天氣、人物位置與細微反應，再自然延續玩家行動造成的因果；感情漸進發展，不替玩家決定行動。結尾提供5 個彼此不同、能導向不同故事線的選項。';
 const COMPACT_DEFAULT_WORLD_PROMPT='知識之塔古老圖書館；故事始於雨夜古籍閱覽室，以彩窗、木書架、紙墨香、雨聲和茶香營造氛圍，逐步探索樓層、藏書與人物秘密。';
 const COMPACT_DEFAULT_RULES_PROMPT='沉浸式戀愛小說；細寫感官場景、人物位置和反應，承接玩家行動與因果，感情漸進。';
 const WORKSHOP_CODE_KEY='claude_novel_workshop_code_edits_v1';
@@ -1917,12 +1917,12 @@ function webPromptBudgetSentence(){
   const fast=webPromptBudget('fast',false),detail=webPromptBudget('quality',false);
   const saveFast=webPromptBudget('fast',true),saveDetail=webPromptBudget('quality',true);
   if(uiLanguage==='en'){
-    return `Web prompts trim memory / recent dialogue by reply speed and prompt mode: standard ${fast.memoryChars}/${fast.transcriptChars} chars (fast) and ${detail.memoryChars}/${detail.transcriptChars} (detailed); saving mode ${saveFast.memoryChars}/${saveFast.transcriptChars} (fast) and ${saveDetail.memoryChars}/${saveDetail.transcriptChars} (detailed). Custom settings, the player action, narration length and the seven-choice rule are kept.`;
+    return `Web prompts trim memory / recent dialogue by reply speed and prompt mode: standard ${fast.memoryChars}/${fast.transcriptChars} chars (fast) and ${detail.memoryChars}/${detail.transcriptChars} (detailed); saving mode ${saveFast.memoryChars}/${saveFast.transcriptChars} (fast) and ${saveDetail.memoryChars}/${saveDetail.transcriptChars} (detailed). Custom settings, the player action, narration length and the five-choice rule are kept.`;
   }
-  return `網頁提示詞會依「回覆速度＋提示詞模式」限制記憶／近期對話長度：標準模式快速 ${fast.memoryChars}／${fast.transcriptChars} 字、詳細 ${detail.memoryChars}／${detail.transcriptChars} 字；節省模式快速 ${saveFast.memoryChars}／${saveFast.transcriptChars} 字、詳細 ${saveDetail.memoryChars}／${saveDetail.transcriptChars} 字。自訂設定、玩家行動、正文長度與七選項規則都保留。`;
+  return `網頁提示詞會依「回覆速度＋提示詞模式」限制記憶／近期對話長度：標準模式快速 ${fast.memoryChars}／${fast.transcriptChars} 字、詳細 ${detail.memoryChars}／${detail.transcriptChars} 字；節省模式快速 ${saveFast.memoryChars}／${saveFast.transcriptChars} 字、詳細 ${saveDetail.memoryChars}／${saveDetail.transcriptChars} 字。自訂設定、玩家行動、正文長度與5 選項規則都保留。`;
 }
 // saving＝「節省模式」：把固定規則文字與帶入的上下文縮到最小，輸出契約完全不變
-// （旁白長度、7 個選項、JSON 欄位都一樣），所以存檔與驗證器不需要跟著改。
+// （旁白長度、5 個選項、JSON 欄位都一樣），所以存檔與驗證器不需要跟著改。
 // 想比較兩種模式的長度：設定頁切換時會顯示「提示詞 X → Y 字元」。
 // 勾選「參與故事」的角色卡 → 提示詞文字（緊湊版，總長度上限 1200 字），附加在主角人設之後。
 // 自足式（只依賴 state）：放在提示詞建構區，測試的 VM 切片也能執行。
@@ -1995,8 +1995,8 @@ function buildWebPrompt(action,saving=false){
       ?`Story time: now ${storyClockLabel(storyClock,'en')}. The story advances with time; if this reply naturally covers more time (e.g., sleeping until the next day), add "timeAdvance" (time slots advanced, 0-6) next to the other fields; usually omit it and the system advances one slot.`
       :`故事時間：現在是 ${storyClockLabel(storyClock,'zh')}。時間會隨劇情推進；若本回合自然涵蓋更長時間（例如一覺到隔天、度過一整個下午），可在 JSON 最外層加上 "timeAdvance"（推進的時段數，0～6 的整數）；一般情形省略即可，系統會自動推進一個時段。`),
     (uiLanguage==='en'
-      ?'The seven choices should fit the current time of day and the relationship stage (time-appropriate activities are welcome; never force the player).'
-      :'七個選項要符合現在的時間（早上／中午／晚上）與關係階段，可以出現順著時間的自然行動；不要強迫玩家。')
+      ?'The five choices should fit the current time of day and the relationship stage (time-appropriate activities are welcome; never force the player).'
+      :'5 個選項要符合現在的時間（早上／中午／晚上）與關係階段，可以出現順著時間的自然行動；不要強迫玩家。')
   ]:[];
   const milestoneLines=milestone?specialEventPromptLines('milestone',uiLanguage):[];
   // 約會型特殊事件：每回合成功後以 8% 機率抽一次，下一回合的提示詞才帶入。
@@ -2006,7 +2006,7 @@ function buildWebPrompt(action,saving=false){
   const target=outputTargetLines(uiLanguage);
   const outputRule=uiLanguage==='en'
     ?`${target.length} ${target.choices} JSON only: fields narration, affectionDelta, choices (exactly 7 distinct), ending, endingText, memory, emotion, intensity, eventFlag. eventFlag must be null or letter|moon_bird|outing_memory|magic_touch|vow|goodnight|night_chat_reading|cheek_pinch|lakeside_sunset. It is a proposal only; the game enforces affection/time gates, one-shot history, and cooldowns. Use letter for opening/reading a letter; moon_bird only for the one-time magical bird at night; outing_memory for a one-time outing memory; magic_touch only for the one-time magical panel event at night; vow only for a major confession/pledge milestone; goodnight only when the night winds down and affection is 75 or above (at most once every 7 story days; the game picks 36455 or 36628 from the player's setting); night_chat_reading only for quiet bedtime reading together at night with affection 50 or above; cheek_pinch only when the player actually pinches or teases her cheek in daytime; lakeside_sunset only for a one-time lakeside sunset outing with affection 50 or above. Otherwise null. Already completed one-shot flags: ${normalizeSeenStoryEventFlags(state.storyEventSeen).join(', ')||'none'}. emotion is neutral|happy|proud|shy|surprised|dizzy|curious|focused|worried|tender; focused means reading, solving, thinking carefully, or attentively listening, curious means genuine interest or a question, worried means gentle concern, and tender means warm affection. intensity is an integer 1-3: use 1 for subtle, 2 for clear, 3 only for a strong moment; neutral uses 1. Keep narration, emotion and intensity consistent. Declining or setting a boundary alone never lowers affection. No text outside JSON.`
-    :`${target.length} ${target.choices} 只輸出JSON：narration、affectionDelta、choices（恰好7個）、ending、endingText、memory、emotion、intensity、eventFlag。eventFlag 必須是 null 或 letter／moon_bird／outing_memory／magic_touch／vow／goodnight／night_chat_reading／cheek_pinch／lakeside_sunset；它只是事件提議，遊戲端會檢查好感、時段、一次性狀態與冷卻。拆信／讀信用 letter；夜間一次性信鳥用 moon_bird；外出回憶用 outing_memory；夜間魔法面板一次性事件用 magic_touch；重大誓約或告白里程碑才用 vow；晚安收尾且好感 75 以上才用 goodnight（每 7 個故事日最多一次；遊戲依玩家設定選 36455 或 36628）；夜間一起蓋被讀書、好感 50 以上用 night_chat_reading；玩家實際在白天捏臉或戳臉頰時才用 cheek_pinch；好感 50 以上的湖畔夕陽一次性外出用 lakeside_sunset；其他情形用 null。已完成的一次性事件：${normalizeSeenStoryEventFlags(state.storyEventSeen).join('、')||'無'}。emotion 限 neutral／happy／proud／shy／surprised／dizzy／curious／focused／worried／tender；focused 用於閱讀、思考解題或認真聆聽，curious 用於真正好奇或發問，worried 用於關懷擔憂，tender 用於溫柔深情。intensity 是 1～3 整數：1 輕微、2 明顯、3 僅重大情緒時用；neutral 用 1。旁白、emotion、intensity 必須一致。婉拒或表達界線本身不扣好感。只輸出 JSON 本體。`;
+    :`${target.length} ${target.choices} 只輸出JSON：narration、affectionDelta、choices（5 個）、ending、endingText、memory、emotion、intensity、eventFlag。eventFlag 必須是 null 或 letter／moon_bird／outing_memory／magic_touch／vow／goodnight／night_chat_reading／cheek_pinch／lakeside_sunset；它只是事件提議，遊戲端會檢查好感、時段、一次性狀態與冷卻。拆信／讀信用 letter；夜間一次性信鳥用 moon_bird；外出回憶用 outing_memory；夜間魔法面板一次性事件用 magic_touch；重大誓約或告白里程碑才用 vow；晚安收尾且好感 75 以上才用 goodnight（每 7 個故事日最多一次；遊戲依玩家設定選 36455 或 36628）；夜間一起蓋被讀書、好感 50 以上用 night_chat_reading；玩家實際在白天捏臉或戳臉頰時才用 cheek_pinch；好感 50 以上的湖畔夕陽一次性外出用 lakeside_sunset；其他情形用 null。已完成的一次性事件：${normalizeSeenStoryEventFlags(state.storyEventSeen).join('、')||'無'}。emotion 限 neutral／happy／proud／shy／surprised／dizzy／curious／focused／worried／tender；focused 用於閱讀、思考解題或認真聆聽，curious 用於真正好奇或發問，worried 用於關懷擔憂，tender 用於溫柔深情。intensity 是 1～3 整數：1 輕微、2 明顯、3 僅重大情緒時用；neutral 用 1。旁白、emotion、intensity 必須一致。婉拒或表達界線本身不扣好感。只輸出 JSON 本體。`;
   const opening=isOpening?openingStylePrompt(state.openingStyle,uiLanguage):''; const craft=craftRules(uiLanguage);
   // 追加九：世界書（命中關鍵詞才注入，支援 AnimaVN 正則／遞迴與 {{char}}/{{user}} 宏展開）；未使用時完全不追加行（逐字元相容）。
   const wbMacroEnv = createMacroEnv({
@@ -2069,7 +2069,7 @@ function makeWebRepairPrompt(){
   const target=outputTargetLines('zh');
   const lengthRule=`每回合新生成的正文必須 ${target.narrationMin}～${target.narrationMax} 字（含標點，不含 JSON、選項或記憶），最多不超過 ${target.narrationHard} 字；若原文已達 ${target.narrationMin} 字就完整保留，不要為了湊長度灌水。未達時，只增補不改變因果的環境、感官或角色反應描寫，保留玩家行動、情節與記憶，不要重開故事或重複灌水。`;
   const storyClockMode=normalizeStoryClock(state.storyClock).mode;
-  return `上一個回覆未通過格式檢查，沒有寫入存檔。請修復你上一則回覆，${action}。保留原回覆中已生成的故事正文、人物行動、好感變化、結局狀態與記憶${storyClockMode==='story'?'、時間推進':''}，不要重開故事、不要改寫成另一段劇情。${openingIdea?`序章也需承接玩家的自訂開場方向：${openingIdea}。`:''}${lengthRule}若上一則回覆只有故事正文，請以它為準補上記憶、情緒欄位、事件旗標及選項。\n\n最重要：choices 必須是陣列，恰好包含 7 個不同、清楚且符合當下劇情的故事選項；不可省略，不能只有 3 或 4 個。遊戲端的自由輸入是第 8 項，不要放進 choices。emotion 必須是 neutral、happy、proud、shy、surprised、dizzy、curious、focused 其中一個；得意用 proud、被稱讚或關心而害羞用 shy、閱讀／思考／解題／認真聆聽用 focused，真正好奇或發問用 curious。intensity 必須是 1～3 整數，依情緒明顯程度設定；neutral 固定為 1。依本回合角色情境判斷，不按好感推測。eventFlag 用 null 或 letter、moon_bird、outing_memory、magic_touch、vow；它只是提議，遊戲端會檢查條件，非事件回合用 null。\n\n只輸出一個有效 JSON 物件，不要 Markdown 或其他文字；字串內的半形雙引號請改用「」。欄位格式：{"narration":"保留或補全的故事正文","affectionDelta":0,"choices":["選項1","選項2","選項3","選項4","選項5","選項6","選項7"],"ending":false,"endingText":null,"memory":"精簡更新後的重要故事記憶","emotion":"neutral","intensity":1,"eventFlag":null${storyClockMode==='story'?',"timeAdvance":1':''}}\n\n需要修復的上一則 AI 回覆（僅作為故事內容參考）：\n${reply}`;
+  return `上一個回覆未通過格式檢查，沒有寫入存檔。請修復你上一則回覆，${action}。保留原回覆中已生成的故事正文、人物行動、好感變化、結局狀態與記憶${storyClockMode==='story'?'、時間推進':''}，不要重開故事、不要改寫成另一段劇情。${openingIdea?`序章也需承接玩家的自訂開場方向：${openingIdea}。`:''}${lengthRule}若上一則回覆只有故事正文，請以它為準補上記憶、情緒欄位、事件旗標及選項。\n\n最重要：choices 必須是陣列，包含 5 個不同、清楚且符合當下劇情的故事選項；不可省略，不能只有 4 個。遊戲端的自由輸入是第 6 項，不要放進 choices。emotion 必須是 neutral、happy、proud、shy、surprised、dizzy、curious、focused 其中一個；得意用 proud、被稱讚或關心而害羞用 shy、閱讀／思考／解題／認真聆聽用 focused，真正好奇或發問用 curious。intensity 必須是 1～3 整數，依情緒明顯程度設定；neutral 固定為 1。依本回合角色情境判斷，不按好感推測。eventFlag 用 null 或 letter、moon_bird、outing_memory、magic_touch、vow；它只是提議，遊戲端會檢查條件，非事件回合用 null。\n\n只輸出一個有效 JSON 物件，不要 Markdown 或其他文字；字串內的半形雙引號請改用「」。欄位格式：{"narration":"保留或補全的故事正文","affectionDelta":0,"choices":["選項1","選項2","選項3","選項4","選項5"],"ending":false,"endingText":null,"memory":"精簡更新後的重要故事記憶","emotion":"neutral","intensity":1,"eventFlag":null${storyClockMode==='story'?',"timeAdvance":1':''}}\n\n需要修復的上一則 AI 回覆（僅作為故事內容參考）：\n${reply}`;
 }
 async function copyWebRepairPrompt(){
   if(!state.pendingAction||state.aiMode!=='web'||!state.webReply||busy)return;
@@ -2088,7 +2088,7 @@ async function copyWebRepairPrompt(){
       await openAiWebsite(provider,webBrowserMode);
     }
     if(state!==expectedState||activeSlotId!==expectedSlotId||state.pendingAction!==expectedAction)return;
-    state.lastAiError=uiText('補齊七選項的提示詞已複製。回原本 AI 對話按 Ctrl+V、Enter，等它修復後按網站「複製」，再回遊戲按 Ctrl+V。待辦故事沒有改變。');
+    state.lastAiError=uiText('補齊5 選項的提示詞已複製。回原本 AI 對話按 Ctrl+V、Enter，等它修復後按網站「複製」，再回遊戲按 Ctrl+V。待辦故事沒有改變。');
     save();render();
   }catch(error){
     if(state!==expectedState||activeSlotId!==expectedSlotId||state.pendingAction!==expectedAction)return;
@@ -2467,7 +2467,7 @@ function webReplyFormatHint(value){
     const message=String(e?.message||'');
     if(message.includes('故事正文'))return uiText('已貼上內容，但缺少故事正文 narration。');
     if(message.includes('故事記憶'))return uiText('已貼上內容，但缺少故事記憶 memory。');
-    if(message.includes('七選項')||message.includes('7 個選項')||message.includes('選項'))return uiText('已貼上內容，但七個選項尚未完整。');
+    if(message.includes('5 選項')||message.includes('5 個選項')||message.includes('選項'))return uiText('已貼上內容，但5 個選項尚未完整。');
     return uiText('已貼上內容，但格式尚未完整；可繼續編輯或按「將 AI 回覆接回故事」。');
   }
 }
@@ -2497,7 +2497,7 @@ function applyWebReply(replyText=null){
     if(!isOpening&&!state.ending)refreshGiftConversations();
     state.pendingAction=''; state.webReply=''; state.lastAiError='';
   }catch(e){
-    state=previous;if(suppliedReply)state.webReply=candidate;state.lastAiError=`尚未套用回覆：${e.message||'請確認 JSON 格式與 7 個選項。'}`;save();render();
+    state=previous;if(suppliedReply)state.webReply=candidate;state.lastAiError=`尚未套用回覆：${e.message||'請確認 JSON 格式與 5 個選項。'}`;save();render();
     if(editorWasOpen){const restoredEditor=$('webAiReplyInput');const details=restoredEditor?.closest('details');if(restoredEditor&&details){details.open=true;restoredEditor.focus();if(editorSelection)restoredEditor.setSelectionRange(editorSelection.start,editorSelection.end);}}
     return false;
   }
@@ -2533,7 +2533,7 @@ async function refreshAiStatus(){
   renderAiConnections();
 }
 // 模型通用性檢測：把「目前選定的 API 模型」送去伺服器跑一段固定短場景，
-// 逐項確認連線、JSON、旁白、7 個不同選項、好感度與記憶欄位。只花一個極短回覆的額度。
+// 逐項確認連線、JSON、旁白、5 個不同選項、好感度與記憶欄位。只花一個極短回覆的額度。
 let modelCheckBusy=false;
 async function runModelCheck(){
   if(modelCheckBusy)return;
@@ -3040,7 +3040,7 @@ function serializeState(source=state) {
     characterSheet: normalizeCharacterSheet(source.characterSheet),
     characterCards: normalizeCharacterCards(source.characterCards),
     characterCardIds: (Array.isArray(source.characterCardIds)?source.characterCardIds:[]).map(String).slice(0,12),
-    choices: Array.isArray(source.choices) ? source.choices.slice(0,7) : [],
+    choices: Array.isArray(source.choices) ? source.choices.slice(0,5) : [],
     gameOver: !!source.gameOver,
     letterEvent: source.letterEvent === true,
     letterEventEnabled: source.letterEventEnabled === true,
@@ -3555,7 +3555,7 @@ function renderAlbum(){
   if(!grid) return;
   grid.innerHTML=ALBUM_ENTRIES.map(entry=>{
     const unlocked=isAlbumUnlocked(state,entry.id);
-    if(!unlocked) return `<div class="album-item album-locked" data-album="${esc(entry.id)}"><div class="album-lock">🔒</div><div class="album-title">${esc(entry.title)}</div></div>`;
+    if(!unlocked) return `<div class="album-item album-locked" data-album="${esc(entry.id)}"><img src="assets/${esc(entry.thumb || entry.file)}" alt="" aria-hidden="true" loading="lazy"><div class="album-lock">🔒</div><div class="album-title">${esc(entry.title)}</div></div>`;
     return `<div class="album-item" data-album="${esc(entry.id)}"><img src="assets/${esc(entry.thumb || entry.file)}" alt="${esc(entry.title)}" loading="lazy"><div class="album-title">${esc(entry.title)}</div></div>`;
   }).join('');
   grid.querySelectorAll('.album-item:not(.album-locked)').forEach(item=>{
@@ -3779,7 +3779,7 @@ function render() {
   }
   if (state.ending&&!(state.giftConversations||[]).length) { c.innerHTML = '<div class="ai-hint">'+uiText('本章已結束，可以重新開始。')+'</div>'; applyUiLanguage(); return; }
   if(!state.history.length&&!state.pendingAction){renderOpeningSetup(c);applyUiLanguage();return;}
-  const fixedChoices = state.ending?[]:(state.choices || []).slice(0,7);
+  const fixedChoices = state.ending?[]:(state.choices || []).slice(0,5);
   const giftPanels=(state.giftConversations||[]).map((conversation,index)=>`<section class="gift-conversation" aria-label="禮物對話"><b>🎁 ${uiText('禮物對話')}</b><p>${esc(uiLanguage==="en"?conversation.hintEn:conversation.hint)}</p><small>${uiText('選一份禮物送給她')}</small><div class="gift-options">${conversation.options.map(option=>`<button type="button" class="choice-btn gift-choice" data-gift-event="${esc(conversation.id)}" data-gift-option="${esc(option.id)}" ${state.pendingAction?"disabled":""}>${uiText('送出禮物')}：${esc(uiLanguage==="en"?option.nameEn:option.name)}</button>`).join('')}</div></section>`).join('');
   const webStepsHtml=(isAndroidApp()?WEB_AI_GUIDE_STEPS_ANDROID:WEB_AI_GUIDE_STEPS).map(step=>`<li>${uiText(step)}</li>`).join('');
   const manualReplyEditor=state.pendingAction&&state.aiMode==='web'?`<div class="web-reply-fallback"><label for="webAiReplyInput">${uiText(state.pendingAction==='__OPENING__'?'貼上 AI 序章回覆':'貼上／輸入 AI 回覆')}</label><textarea class="web-ai-reply" id="webAiReplyInput" rows="3" maxlength="120000" spellcheck="false" autocomplete="off" placeholder="貼上或輸入完整 AI JSON">${esc(state.webReply||'')}</textarea><p class="note web-ai-reply-hint">${uiText(state.pendingAction==='__OPENING__'?'序章 AI 回覆可直接貼在這裡；若格式錯誤，先用 AI 修復提示，再將完整 JSON 貼回。未完成內容會保留。':'可貼上或輸入完整 AI JSON；未完成可繼續編輯；有效回覆會自動接續。按 Ctrl+Enter 可手動套用。')}</p><p class="note web-ai-reply-status" id="webReplyStatus" aria-live="polite" hidden></p><div class="web-reply-actions"><button class="choice-btn ai-btn" id="applyWebReplyBtn" type="button">將 AI 回覆接回故事</button><button class="choice-btn" id="pasteWebReplyBtn" type="button">從剪貼簿貼上並套用</button></div></div>`:'';
@@ -3830,8 +3830,8 @@ function render() {
     if(pending){
       const repair=document.createElement('button');
       repair.type='button';repair.className='choice-btn ai-btn';repair.id='repairWebChoicesBtn';
-      repair.textContent=uiText('AI 漏掉七選項？一鍵準備修復提示詞');
-      repair.title=uiText('複製一段要求原 AI 保留正文並補齊七個選項的提示詞，再回原對話貼上送出。');
+      repair.textContent=uiText('AI 漏掉5 選項？一鍵準備修復提示詞');
+      repair.title=uiText('複製一段要求原 AI 保留正文並補齊5 個選項的提示詞，再回原對話貼上送出。');
       repair.onclick=()=>void copyWebRepairPrompt();
       const guide=pending.querySelector('.web-steps-details');
       if(guide)pending.insertBefore(repair,guide);else pending.append(repair);
@@ -3902,10 +3902,10 @@ function render() {
       const report=webPromptSizeReport(state.pendingAction==='__OPENING__'?null:state.pendingAction);
       promptModeNote.textContent=uiLanguage==='en'
         ?(state.promptMode==='saving'
-          ?`This turn's prompt is about ${report.saving} chars (standard mode ~${report.current}). Saving mode only shortens the rules and context it carries; narration length and the seven choices are unchanged. Use "Copy prompt again" or wait for the next turn to apply it.`
+          ?`This turn's prompt is about ${report.saving} chars (standard mode ~${report.current}). Saving mode only shortens the rules and context it carries; narration length and the five choices are unchanged. Use "Copy prompt again" or wait for the next turn to apply it.`
           :`This turn's prompt is about ${report.current} chars; saving mode would be ~${report.saving}. Use "Copy prompt again" or wait for the next turn to apply it.`)
         :(state.promptMode==='saving'
-          ?`本回合提示詞約 ${report.saving} 字元（標準模式約 ${report.current}）。節省模式只縮短規則與帶入的上下文；正文長度與七個選項不變。按「重新複製提示詞」或下一回合即生效。`
+          ?`本回合提示詞約 ${report.saving} 字元（標準模式約 ${report.current}）。節省模式只縮短規則與帶入的上下文；正文長度與5 個選項不變。按「重新複製提示詞」或下一回合即生效。`
           :`本回合提示詞約 ${report.current} 字元；節省模式約 ${report.saving} 字元。按「重新複製提示詞」或下一回合即生效。`);
     }
   }
@@ -4690,7 +4690,7 @@ function settings() {
     : '可選 App 內瀏覽器或外部自動化瀏覽器；帳號密碼只在官方網站輸入。App 內登入保存在本 App 獨立的瀏覽器設定檔；外部模式使用自動化專用設定檔，登入一次後自動化會沿用同一個視窗，不會另開平常的 Chrome。故事對話與待辦回合會保存在目前存檔。';
   $('webAiModeStatus').textContent = state.aiMode === 'web'
     ? uiText('網頁版已啟用：App 會自動整理提示詞、保留故事並接續有效回覆；你仍須在官方網站登入、貼上並送出提示詞，再複製回覆。網站內操作由你確認。')
-    : uiText('目前使用 API 連線。完成官方 API Key 設定後，每回合只需選 AI 的 7 個選項之一，或選第 8 項輸入自訂行動；App 會自動生成、驗證並保存回覆。若改用網站免費版，登入、送出及複製仍須在官方網站操作。');
+    : uiText('目前使用 API 連線。完成官方 API Key 設定後，每回合只需選 AI 的 5 個選項之一，或選第 6 項輸入自訂行動；App 會自動生成、驗證並保存回覆。若改用網站免費版，登入、送出及複製仍須在官方網站操作。');
   let webGuide=$('webAiSetupGuide');
   if(!webGuide){webGuide=document.createElement('ol');webGuide.id='webAiSetupGuide';webGuide.className='web-steps';$('webAiModeStatus').insertAdjacentElement('afterend',webGuide);}
   webGuide.hidden=state.aiMode!=='web';
@@ -5786,7 +5786,7 @@ function handleAffectionStageChange(beforeKey){
 }
 function applyTurn(r, role='ai') {
   // 追加九：回合回退快照——在套用之前記下「選擇點」的數值與歷史長度。
-  // 之後任何一步 throw（例如選項不足 7 個）都不會寫入，符合「失敗回合不寫 undo」。
+  // 之後任何一步 throw（例如選項不足 5 個）都不會寫入，符合「失敗回合不寫 undo」。
   const undoBefore={
     action:String(state.pendingAction||''),
     keepLen:0,
@@ -5855,7 +5855,7 @@ function applyTurn(r, role='ai') {
     if (Array.isArray(r.spokenEn) && r.spokenEn.length) histEntry.spokenEn = r.spokenEn;
     state.history.push(histEntry);
   }
-  state.choices=sanitizeChoices(r.choices); if(state.choices.length<7) throw new Error('AI 回傳的選項不足 7 個');
+  state.choices=sanitizeChoices(r.choices); if(state.choices.length<5) throw new Error('AI 回傳的選項不足 5 個');
   state.ending=!!r.ending;
   if(r.ending && r.endingText) state.history.push({role:'ending',text:r.endingText});
   handleAffectionStageChange(stageBefore);
@@ -6703,10 +6703,10 @@ function setPromptMode(next) {
   // 狀態列訊息要在 render() 之後寫：render() 會把狀態列重設成預設文字（同 toggleResponseMode 的做法）。
   $('sceneImageStatus').textContent=uiLanguage==='en'
     ?(saving
-      ?`Saving mode on: prompt ~${report.saving} chars (standard ~${report.current}). Narration length and the seven choices are unchanged; applies next turn.`
+      ?`Saving mode on: prompt ~${report.saving} chars (standard ~${report.current}). Narration length and the five choices are unchanged; applies next turn.`
       :`Standard mode on: prompt ~${report.current} chars (saving mode ~${report.saving}). Applies next turn.`)
     :(saving
-      ?`已切換為節省模式：提示詞約 ${report.saving} 字元（標準約 ${report.current}）。正文長度與七個選項不變，下一回合生效。`
+      ?`已切換為節省模式：提示詞約 ${report.saving} 字元（標準約 ${report.current}）。正文長度與5 個選項不變，下一回合生效。`
       :`已切換為標準模式：提示詞約 ${report.current} 字元（節省模式約 ${report.saving}）。下一回合生效。`);
 }
 function fillStoryEditDialog() {

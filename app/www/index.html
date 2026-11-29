@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Claude娘的圖書館</title>
-<meta name="theme-color" content="#A8531F">
+<meta name="theme-color" content="#B84C14">
 <meta name="description" content="AI 驅動的互動文字小說遊戲">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="assets/icon.jpg">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="wait-interlude.css">
 <link rel="stylesheet" href="art-plan.css">
+<link rel="stylesheet" href="claude-editorial.css">
 </head>
 <body>
 <!-- ═══════════════════════════════════════════════════════════════════
@@ -146,7 +147,7 @@
 <div class="story-tool-actions">
 <span class="tool-group tool-group-tune">
 <button id="responseModeBtn" type="button" aria-pressed="false" title="點一下切換：快速（較省額度，近期對話較少）／詳細（保留較多對話與記憶）">⚡ 快速回覆</button>
-<button id="promptModeBtn" type="button" aria-pressed="false" title="點一下切換：標準／節省模式（網頁提示詞較短、省輸入額度；正文長度與七個選項不變）">✂ 提示詞：標準</button>
+<button id="promptModeBtn" type="button" aria-pressed="false" title="點一下切換：標準／節省模式（網頁提示詞較短、省輸入額度；正文長度與5 個選項不變）">✂ 提示詞：標準</button>
 <button id="storyEditBtn" type="button">✎ 人設／世界觀</button>
 <button id="authorNoteBtn" type="button" title="作者註記：給 AI 的本回合導演指示">✎ 作者註記</button>
 </span>
@@ -516,11 +517,11 @@
 <div class="feature-row">
 <details id="promptManagerDetails">
 <summary><b>提示詞管理器（進階）</b></summary>
-<p class="note">逐條關閉寫作規則；輸出契約與七個選項永不改動。全部開啟且留空＝與預設逐字元相同。</p>
+<p class="note">逐條關閉寫作規則；輸出契約與5 個選項永不改動。全部開啟且留空＝與預設逐字元相同。</p>
 <label class="feature-toggle"><input id="tweakRuleStyle" type="checkbox"><span>文風規則（style）</span></label>
 <label class="feature-toggle"><input id="tweakRuleTone" type="checkbox"><span>語氣隨好感規則（tone）</span></label>
 <label class="feature-toggle"><input id="tweakRuleMemory" type="checkbox"><span>記憶更新規則（memory）</span></label>
-<label class="feature-toggle"><input id="tweakRuleChoices" type="checkbox"><span>七選項品質規則（choices）</span></label>
+<label class="feature-toggle"><input id="tweakRuleChoices" type="checkbox"><span>5 選項品質規則（choices）</span></label>
 <label>補充指示<textarea id="tweakExtra" rows="3" maxlength="600" placeholder="例如：少用成語，多寫對話。"></textarea></label>
 <p class="note" id="tweakExtraNote" aria-live="polite"></p>
 </details>
@@ -865,5 +866,14 @@
 <script type="module" src="portrait-anim.js"></script>
 <script type="module" src="story-art.js"></script>
 <script type="module" src="wait-interlude.js"></script>
+<script type="module" src="art-gallery-ui.js"></script>
+<script type="module" src="image-gen-plus.js"></script>
+<script type="module" src="vn-immersion.js"></script>
+<script type="module" src="multi-char-system.js"></script>
+<script type="module" src="pc-gadgets-minigames.js"></script>
+<script type="module" src="steins-phone.js"></script>
+<script type="module" src="stage-cast-overlay.js"></script>
+<script type="module" src="live-story-atlas.js"></script>
+<script type="module" src="claude-cg-triggers.js"></script>
 </body>
 </html>
