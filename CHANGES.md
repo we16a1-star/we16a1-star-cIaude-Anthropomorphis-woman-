@@ -120,6 +120,7 @@
 - **如何測試**：ESM **210/210**、bridge/custom-portrait **12/12**、i18n **545/545 missingCount 0**、scan3 `TOTAL ISSUES=0`；圖示 ICO 七尺寸檔頭通過既有測試。
 - **備份**：`tools/artverify/_backup-choice7-20261129/`（10 檔，改回 7 選項時可直接還原）。
 - **未做**：未打包 `.exe`、未 commit/push、未碰憑證；本次純程式變更，**未重新生圖**。
+- **已推送（11/29）**：repo `we16a1-star/we16a1-star-cIaude-Anthropomorphis-woman-`，分支 `main`，commit `9f53b85`（`14ddbe5..9f53b85`）。只推本輪 14 個原始碼／素材檔；工作區另有約 781 個量測暫存與舊版差異**未推送**，仍在 `v2.0-modifications\`。commit 作者使用 `we16a1-star@users.noreply.github.com`。
 
 ## 2026-11-27（手機系統故事全同步修復 v3＋v4.6.48 安裝包重編）
 
