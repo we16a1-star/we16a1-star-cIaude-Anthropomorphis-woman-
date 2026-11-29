@@ -132,7 +132,7 @@
 
 - C：場景切換淡化 `BGM_SCENE_CROSSFADE_SEC=1.6`（事件／情緒／等待維持 1.2）；`prefersReducedBgmMotion()` 開啟時不做情緒自動切曲。`duckRamp` 的 100% 是乘在使用者音量之上，本來就正確，未改。
 - D：`app/licenses/` 補入 `agent-desktop-Apache-2.0.txt`（11,363 bytes）與 `agent-desktop-NOTICE.txt`（330 bytes）；v4.6.50 打包後 `app.asar` 內兩檔與 BGM-CREDITS 皆存在。
-- 打包：v4.6.50 NSIS，`dist\Claude娘 - Windows 11 電腦版-Setup-4.6.50-x64.exe`，**193,911,980 bytes**，SHA256 `68AFCDBF0B7F100DBB1F380FE9382A0EC0DB40ED1B65040B2FA4BBABC9D7D52F`；SHA256 檔與 `RELEASE-NOTES-4.6.50.md` 同步。
+- 打包：v4.6.50 NSIS，`dist\Claude娘 - Windows 11 電腦版-Setup-4.6.50-x64.exe`，**193,911,980 bytes**，SHA256 `68AFCDBF0B7F100DBB1F380FE9382A0EC0DB40ED1B65040B2FA4BBABC9D7D52F`；SHA256 檔與 `RELEASE-NOTES-4.6.50.md` 同步。Release 已發布：`https://github.com/we16a1-star/we16a1-star-cIaude-Anthropomorphis-woman-/releases/tag/v4.6.50`。
 - 測試：ESM **211/211**、bridge 12/12、i18n 545／missingCount 0、scan3 全綠；bundle 970,454 bytes；`app.asar` 1,404 筆。
 - 建置注意：建置樹 `package.json` 會被 `app/package.json` 覆蓋，打包前必須從專案根 `package.json` 複製回去並設版本號，否則沿用舊 build.files 導致授權檔缺失；本次已修正重包。
 - **已推送（11/29）**：repo `we16a1-star/we16a1-star-cIaude-Anthropomorphis-woman-`，分支 `main`，commit `9f53b85`（`14ddbe5..9f53b85`）。只推本輪 14 個原始碼／素材檔；工作區另有約 781 個量測暫存與舊版差異**未推送**，仍在 `v2.0-modifications\`。commit 作者使用 GitHub noreply 信箱（此處不紀錄完整字串，避免 PII 掃描命中）。
