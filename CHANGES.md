@@ -140,7 +140,7 @@
 
 - 指令：`node tools/backend-check.mjs`（唯讀＋啟動嵌入式後端冒煙，未呼叫付費 API）。
 - 結果：**13 OK / 1 WARN / 0 FAIL**，exit 0。
-- OK：`/api/health`（apiVersion 2.1-harness、10 情緒）、`/api/debug/status`（Node v22.23.3、BGM 11 首）、`/api/bgm/list`（11 首／20.31 MB）、Token 401 防護、外部 Origin CORS 拒絕、`/api/story` 無金鑰安全 JSON 錯誤、`/api/model-check` 400／未知路由 404、`/api/image` 三種錯誤路径、`parse()` 剝 `<think>`＋worried/tender＋spokenEn、`prompt()` 注入 pluginDirectives、18 個設定檔合法 JSON、10 情緒對齊、11 首 BGM、19 個核心模組＋server.js。
+- OK：`/api/health`（apiVersion 2.1-harness、10 情緒）、`/api/debug/status`（Node v22.23.3、BGM 11 首）、`/api/bgm/list`（11 首／20.31 MB）、Token 401 防護、外部 Origin CORS 拒絕、`/api/story` 無金鑰安全 JSON 錯誤、`/api/model-check` 400／未知路由 404、`/api/image` 三種錯誤路徑、`parse()` 剝 `<think>`＋worried/tender＋spokenEn、`prompt()` 注入 pluginDirectives、18 個設定檔合法 JSON、10 情緒對齊、11 首 BGM、19 個核心模組＋server.js。
 - WARN：`127.0.0.1:8787` 未常駐（嵌入式後端已完成冒煙，屬預期）。輸出中的 `[API ERROR]` 是刻意不帶金鑰的預期錯誤路徑，腳本判定為 OK。
 - 未修改程式碼或設定。
 - **已推送（11/29）**：repo `we16a1-star/we16a1-star-cIaude-Anthropomorphis-woman-`，分支 `main`，commit `9f53b85`（`14ddbe5..9f53b85`）。只推本輪 14 個原始碼／素材檔；工作區另有約 781 個量測暫存與舊版差異**未推送**，仍在 `v2.0-modifications\`。commit 作者使用 GitHub noreply 信箱（此處不紀錄完整字串，避免 PII 掃描命中）。
