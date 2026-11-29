@@ -165,7 +165,7 @@
 - 打包：v4.6.51 NSIS，`dist\Claude娘 - Windows 11 電腦版-Setup-4.6.51-x64.exe`，**195,647,458 bytes**，SHA256 `C22BC7161E670C32C69CCAD237F02E8DEC5D7DDD5BDFB4AB3EB8C82A56DAED1A`；SHA256 檔與 `RELEASE-NOTES-4.6.51.md` 同步。
 - 驗證：`app.asar` 1,405 筆，bundle、12 首 M4A（含 `bgm-ending`）、BGM-CREDITS、兩份 agent-desktop 授權檔皆在；未簽章。
 - 測試：ESM 211/211、i18n 545、scan3 0、後端檢查 13 OK / 1 WARN / 0 FAIL。
-- 完整同步至 `we16a1-star/we16a1-star-cIaude-Anthropomorphis-woman-` `main`，含 dist 與所有本機變更。
+- 完整同步至 `we16a1-star/we16a1-star-cIaude-Anthropomorphis-woman-` `main`，含 dist 與所有本機變更。Release 已發布：`https://github.com/we16a1-star/we16a1-star-cIaude-Anthropomorphis-woman-/releases/tag/v4.6.51`。
 - **已推送（11/29）**：repo `we16a1-star/we16a1-star-cIaude-Anthropomorphis-woman-`，分支 `main`，commit `9f53b85`（`14ddbe5..9f53b85`）。只推本輪 14 個原始碼／素材檔；工作區另有約 781 個量測暫存與舊版差異**未推送**，仍在 `v2.0-modifications\`。commit 作者使用 GitHub noreply 信箱（此處不紀錄完整字串，避免 PII 掃描命中）。
 
 ## 2026-11-29（v4.6.49 打包）
