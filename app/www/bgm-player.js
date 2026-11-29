@@ -15,6 +15,19 @@ export const STORAGE_KEY_BGM_PREF = 'claude_novel_bgm_v1';
 // 以「讓用戶帶入遊戲」為優先：預設開啟柔和配樂，並在首次點擊／按鍵互動時自動解鎖淡入（不違反瀏覽器自動播放政策）
 export const DEFAULT_BGM_PREF = Object.freeze({ enabled: true, volume: 0.62, emotionReactive: true });
 export const BGM_CROSSFADE_SEC = 1.2;
+/** 場景切換用較長淡化；事件／情緒／等待維持 1.2 秒，避免打斷關鍵時刻 */
+export const BGM_SCENE_CROSSFADE_SEC = 1.6;
+
+/** 減少動態偏好開啟時，不做情緒自動切曲（仍保留手動選曲與事件覆蓋） */
+export function prefersReducedBgmMotion() {
+  try {
+    return typeof window !== 'undefined'
+      && typeof window.matchMedia === 'function'
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch (_) {
+    return false;
+  }
+}
 
 /** 九首完整原創配樂清單（供沉浸音樂盒選曲與後端健檢使用） */
 export const BGM_TRACK_LIST = Object.freeze([
@@ -26,7 +39,9 @@ export const BGM_TRACK_LIST = Object.freeze([
   { key: 'rainy-night',     id: 'bgm-rainy-night',     title: '雨聲裡的燭火',         mood: '雨夜書桌',   file: 'assets/bgm/bgm-rainy-night.m4a' },
   { key: 'goodnight',       id: 'bgm-event-tender',    title: '沒說出口的那一頁',     mood: '溫柔深情',   file: 'assets/bgm/bgm-event-tender.m4a' },
   { key: 'cheek_pinch',     id: 'bgm-event-playful',   title: '才不是故意的',         mood: '俏皮傲嬌',   file: 'assets/bgm/bgm-event-playful.m4a' },
-  { key: 'wait',            id: 'bgm-wait',            title: '羽毛筆書寫中',         mood: '等待思索',   file: 'assets/bgm/bgm-wait.m4a' }
+  { key: 'wait',            id: 'bgm-wait',            title: '羽毛筆書寫中',         mood: '等待思索',   file: 'assets/bgm/bgm-wait.m4a' },
+  { key: 'letter',          id: 'bgm-letter',          title: '信封裡的索引',         mood: '神秘信件',   file: 'assets/bgm/bgm-letter.m4a' },
+  { key: 'moon_bird',       id: 'bgm-wonder',          title: '月鳥降臨',             mood: '月夜奇跡',   file: 'assets/bgm/bgm-wonder.m4a' }
 ]);
 
 /** 場景鍵與事件旗標對應之預設曲目註冊表（可由 scenePacks.json 覆寫） */
@@ -46,6 +61,9 @@ export const DEFAULT_BGM_CATALOG = Object.freeze({
   'nightgown':          { id: 'bgm-event-tender',    title: '沒說出口的那一頁',     file: 'assets/bgm/bgm-event-tender.m4a' },
   'vow':                { id: 'bgm-event-tender',    title: '沒說出口的那一頁',     file: 'assets/bgm/bgm-event-tender.m4a' },
   'night_chat_reading': { id: 'bgm-event-tender',    title: '沒說出口的那一頁',     file: 'assets/bgm/bgm-event-tender.m4a' },
+  'letter':             { id: 'bgm-letter',           title: '信封裡的索引',         file: 'assets/bgm/bgm-letter.m4a' },
+  'moon_bird':          { id: 'bgm-wonder',           title: '月鳥降臨',             file: 'assets/bgm/bgm-wonder.m4a' },
+  'magic_touch':        { id: 'bgm-wonder',           title: '月鳥降臨',             file: 'assets/bgm/bgm-wonder.m4a' },
   'cheek_pinch':        { id: 'bgm-event-playful',   title: '才不是故意的',         file: 'assets/bgm/bgm-event-playful.m4a' },
   'outing_memory':      { id: 'bgm-event-playful',   title: '才不是故意的',         file: 'assets/bgm/bgm-event-playful.m4a' },
   'lakeside_sunset':    { id: 'bgm-event-playful',   title: '才不是故意的',         file: 'assets/bgm/bgm-event-playful.m4a' },
@@ -96,6 +114,7 @@ export class BgmPlayer {
     this.bus = options.audioBus || audioBus;
     this.fetchImpl = options.fetch || (typeof fetch === 'function' ? fetch.bind(globalThis) : null);
     this.crossfadeSec = Number.isFinite(Number(options.crossfadeSec)) ? Math.max(0, Number(options.crossfadeSec)) : BGM_CROSSFADE_SEC;
+    this.pendingSceneFade = false;
     this.pref = loadBgmPreference(this.storage);
     this.catalog = { ...DEFAULT_BGM_CATALOG };
     this.bufferCache = new Map();
@@ -233,12 +252,23 @@ export class BgmPlayer {
     else this.emit();
   }
 
-  /** 依當回合情緒柔和帶動配樂氛圍（tender→溫柔深情、proud→俏皮傲嬌，其餘回歸場景主旋律） */
+  /** 依當回合情緒柔和帶動配樂氛圍；只映射常用且差異明確的四種，其餘回歸場景主旋律 */
   applyStoryEmotion(emotion) {
     const e = String(emotion || '').trim().toLowerCase();
+    // 減少動態偏好：不自動切曲，只清空既有情緒聯動
+    if (prefersReducedBgmMotion()) {
+      if (this.emotionTrackKey) {
+        this.emotionTrackKey = '';
+        this.emit();
+      }
+      return;
+    }
     let nextKey = '';
     if (e === 'tender') nextKey = 'goodnight';
     else if (e === 'proud') nextKey = 'cheek_pinch';
+    else if (e === 'focused') nextKey = 'evening-reading';
+    else if (e === 'curious') nextKey = 'night-magic';
+    else if (e === 'worried') nextKey = 'rainy-night';
     if (nextKey === this.emotionTrackKey) return;
     this.emotionTrackKey = nextKey;
     if (this.pref.enabled && this.pref.emotionReactive && !this.manualTrackKey && !this.overrideEventKey) {
@@ -288,6 +318,7 @@ export class BgmPlayer {
     const key = String(sceneKey || '').trim();
     if (!key) return;
     this.currentSceneKey = key;
+    this.pendingSceneFade = true;
     if (this.pref.enabled && !this.overrideEventKey) {
       void this.syncPlayback();
     } else {
@@ -403,7 +434,8 @@ export class BgmPlayer {
     const buffer = target.buffer ? target.buffer : await this.loadBuffer(target.file);
     if (!buffer || token !== this.switchToken) return false;
 
-    const fadeSec = this.crossfadeSec;
+    const fadeSec = this.pendingSceneFade ? Math.max(this.crossfadeSec, BGM_SCENE_CROSSFADE_SEC) : this.crossfadeSec;
+    this.pendingSceneFade = false;
     const prev = this.activeVoice;
     const gain = ctx.createGain();
     const now = ctx.currentTime;

@@ -8,6 +8,8 @@ import {
   DEFAULT_BGM_PREF,
   STORAGE_KEY_BGM_PREF,
   BGM_CROSSFADE_SEC,
+  BGM_SCENE_CROSSFADE_SEC,
+  prefersReducedBgmMotion,
   BgmPlayer,
   loadBgmPreference,
   saveBgmPreference
@@ -69,7 +71,7 @@ function makeFakeAudioBus() {
   };
 }
 
-test('BGM-2 / BGM-3: scenePacks.json 維持 bgmEnabled:false 且九首 M4A 配樂全數就位', () => {
+test('BGM-2 / BGM-3: scenePacks.json 維持 bgmEnabled:false 且十一首 M4A 配樂全數就位', () => {
   const packs = JSON.parse(readFileSync(join(wwwDir, 'config/scenePacks.json'), 'utf8'));
   assert.equal(packs.version, 'v2.0-placeholder', '保留 version 相容 v5-art-step2.test.js');
   assert.equal(packs.bgmEnabled, false, '保留出廠 bgmEnabled:false 相容既有測試');
@@ -83,10 +85,31 @@ test('BGM-2 / BGM-3: scenePacks.json 維持 bgmEnabled:false 且九首 M4A 配�
     'bgm-rainy-night.m4a',
     'bgm-event-tender.m4a',
     'bgm-event-playful.m4a',
-    'bgm-wait.m4a'
+    'bgm-wait.m4a',
+    'bgm-letter.m4a',
+    'bgm-wonder.m4a'
   ];
   for (const file of allTracks) {
     assert.ok(existsSync(join(wwwDir, 'assets/bgm', file)), `配樂檔存在：${file}`);
+  }
+});
+
+test('BGM-C: 場景淡化 1.6s、事件維持 1.2s，減少動態時不做情緒自動切曲', () => {
+  assert.equal(BGM_CROSSFADE_SEC, 1.2);
+  assert.equal(BGM_SCENE_CROSSFADE_SEC, 1.6);
+
+  const originalWindow = globalThis.window;
+  try {
+    globalThis.window = { matchMedia: () => ({ matches: true }) };
+    assert.equal(prefersReducedBgmMotion(), true);
+    const store = makeMemoryStorage();
+    const player = new BgmPlayer({ storage: store, audioBus: makeFakeAudioBus(), crossfadeSec: 0.05 });
+    player.currentSceneKey = 'default';
+    player.applyStoryEmotion('tender');
+    assert.equal(player.emotionTrackKey, '', '減少動態時不自動切曲');
+  } finally {
+    if (originalWindow === undefined) delete globalThis.window;
+    else globalThis.window = originalWindow;
   }
 });
 
@@ -116,7 +139,7 @@ test('BGM-2: 偏好持久化、預設開啟帶入、情緒／等待切歌、手�
   });
 
   // 驗證完整九首配樂清單
-  assert.equal(player.listDistinctTracks().length, 9);
+  assert.equal(player.listDistinctTracks().length, 11);
 
   // 第一次播放 day-default
   const ok1 = await player.syncPlayback();
@@ -153,6 +176,25 @@ test('BGM-2: 偏好持久化、預設開啟帶入、情緒／等待切歌、手�
   player.setManualTrack('rainy-night');
   assert.equal(player.resolveTargetTrack().id, 'bgm-rainy-night');
   player.clearManualTrack();
+  player.applyStoryEmotion('neutral');
+  assert.equal(player.resolveTargetTrack().id, 'bgm-day-default');
+
+  // 事件旗標映射：letter→新曲《信封裡的索引》、moon_bird／magic_touch→新曲《月鳥降臨》
+  player.setEvent('letter');
+  assert.equal(player.resolveTargetTrack().id, 'bgm-letter');
+  player.setEvent('moon_bird');
+  assert.equal(player.resolveTargetTrack().id, 'bgm-wonder');
+  player.setEvent('magic_touch');
+  assert.equal(player.resolveTargetTrack().id, 'bgm-wonder');
+  player.clearEvent();
+
+  // 情緒聯動補足：focused／curious／worried 各有對應曲，neutral 回歸場景
+  player.applyStoryEmotion('focused');
+  assert.equal(player.resolveTargetTrack().id, 'bgm-evening-reading');
+  player.applyStoryEmotion('curious');
+  assert.equal(player.resolveTargetTrack().id, 'bgm-night-magic');
+  player.applyStoryEmotion('worried');
+  assert.equal(player.resolveTargetTrack().id, 'bgm-rainy-night');
   player.applyStoryEmotion('neutral');
   assert.equal(player.resolveTargetTrack().id, 'bgm-day-default');
 

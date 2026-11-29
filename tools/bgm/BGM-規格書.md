@@ -29,6 +29,8 @@
 | `bgm-event-tender` | 沒說出口的那一頁 | `goodnight`、`vow`、`night_chat_reading` | D major / 66 / 4/4 | 2.6 | A–A2 | 主題曲變奏，第 8 小節主音完全解決 |
 | `bgm-event-playful` | 才不是故意的 | `cheek_pinch`、`outing_memory`、`lakeside_sunset` | G major / 112 / 4/4 | 1.4 | A–A2–A3–A4 | 撥弦、低音管斷奏、單簧管、鐘琴、木魚反拍 |
 | `bgm-wait` | 羽毛筆書寫中 | `wait-interlude`（選配） | D major / 72 / 4/4 | 2.0 | A–A | 零旋律馬林巴琶音＋極輕弦樂，任意點可淡入淡出 |
+| `bgm-letter` | 信封裡的索引 | `letter`（神秘信件） | A minor / 58 / 4/4 | 2.8 | A–A2 | 柔音鋼琴下行動機＋稀疏豎琴，A2 改單簧管＋鋼片琴回音；內省、不戲劇化 |
+| `bgm-wonder` | 月鳥降臨 | `moon_bird`、`magic_touch` | D major / 72 / 4/4 | 3.2 | A–A2 | 鋼片琴上行好奇動機＋慢豎琴琶音，A2 改音樂盒＋高音閃光；月夜奇跡 |
 
 ---
 

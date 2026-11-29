@@ -120,7 +120,29 @@
 - **如何測試**：ESM **210/210**、bridge/custom-portrait **12/12**、i18n **545/545 missingCount 0**、scan3 `TOTAL ISSUES=0`；圖示 ICO 七尺寸檔頭通過既有測試。
 - **備份**：`tools/artverify/_backup-choice7-20261129/`（10 檔，改回 7 選項時可直接還原）。
 - **未做**：未打包 `.exe`、未 commit/push、未碰憑證；本次純程式變更，**未重新生圖**。
-- **已推送（11/29）**：repo `we16a1-star/we16a1-star-cIaude-Anthropomorphis-woman-`，分支 `main`，commit `9f53b85`（`14ddbe5..9f53b85`）。只推本輪 14 個原始碼／素材檔；工作區另有約 781 個量測暫存與舊版差異**未推送**，仍在 `v2.0-modifications\`。commit 作者使用 `we16a1-star@users.noreply.github.com`。
+
+## 2026-11-30（BGM 階段 A＋B）
+
+- **A**：`app/www/bgm-player.js` 補 `letter`／`moon_bird`／`magic_touch` 事件映射與 `focused`／`curious`／`worried` 情緒映射；零新音檔、零新字串；bgm-player 3/3、ESM 210/210、i18n 545；bundle 969,854 bytes。
+- **B**：新增兩首原創曲 `bgm-letter`《信封裡的索引》（A minor/58/66.21s/1,353,196 bytes/SHA256 `C48EBFF85DD25EB94D429A218BF3B83FEDC8AE10019AC02867A789E906857021`）與 `bgm-wonder`《月鳥降臨》（D major/72/53.33s/1,101,581 bytes/SHA256 `90A68AC26CB9A188674DA9348BB1C3AA423B4E09F71743E5B0081A4AAF1A0546`）；皆 -18 LUFS 雙遍無縫循環，ffmpeg AAC 160k 轉 M4A。更新 `bgm-score.json`、`BGM-規格書.md`、兩份 `BGM-CREDITS.txt`、`bgm-player.js`（11 首）、事件映射改指新曲、測試（11 首）、bundle 970,071 bytes。11 首合計 **20.31 MB ≤ 25 MB**。
+- **如何測試**：bgm-player 3/3、ESM **210/210**、i18n **545／missingCount 0**、scan3 `TOTAL ISSUES=0`。
+- **未做**：階段 C（1.6s 淡化／duck 回使用者音量／減少動態取消自動切曲）、D（補兩份 agent-desktop 授權檔）待確認；v4.6.49 安裝檔未重包，repo 未推本次變更。
+
+## 2026-11-30（BGM C＋D＋v4.6.50）
+
+- C：場景切換淡化 `BGM_SCENE_CROSSFADE_SEC=1.6`（事件／情緒／等待維持 1.2）；`prefersReducedBgmMotion()` 開啟時不做情緒自動切曲。`duckRamp` 的 100% 是乘在使用者音量之上，本來就正確，未改。
+- D：`app/licenses/` 補入 `agent-desktop-Apache-2.0.txt`（11,363 bytes）與 `agent-desktop-NOTICE.txt`（330 bytes）；v4.6.50 打包後 `app.asar` 內兩檔與 BGM-CREDITS 皆存在。
+- 打包：v4.6.50 NSIS，`dist\Claude娘 - Windows 11 電腦版-Setup-4.6.50-x64.exe`，**193,911,980 bytes**，SHA256 `68AFCDBF0B7F100DBB1F380FE9382A0EC0DB40ED1B65040B2FA4BBABC9D7D52F`；SHA256 檔與 `RELEASE-NOTES-4.6.50.md` 同步。
+- 測試：ESM **211/211**、bridge 12/12、i18n 545／missingCount 0、scan3 全綠；bundle 970,454 bytes；`app.asar` 1,404 筆。
+- 建置注意：建置樹 `package.json` 會被 `app/package.json` 覆蓋，打包前必須從專案根 `package.json` 複製回去並設版本號，否則沿用舊 build.files 導致授權檔缺失；本次已修正重包。
+- **已推送（11/29）**：repo `we16a1-star/we16a1-star-cIaude-Anthropomorphis-woman-`，分支 `main`，commit `9f53b85`（`14ddbe5..9f53b85`）。只推本輪 14 個原始碼／素材檔；工作區另有約 781 個量測暫存與舊版差異**未推送**，仍在 `v2.0-modifications\`。commit 作者使用 GitHub noreply 信箱（此處不紀錄完整字串，避免 PII 掃描命中）。
+
+## 2026-11-29（v4.6.49 打包）
+
+- 以 `%TEMP%\opencode\claude-g43-npm` 建置樹同步最新 `app/`，版本號由 4.6.45／4.6.48 統一為 **4.6.49**，esbuild 重建 bundle（956.8 KB），`electron-builder --win nsis` 打包，`prune-pack.cjs` 精簡 7.27 MB。
+- 成品：`dist\Claude娘 - Windows 11 電腦版-Setup-4.6.49-x64.exe`，**179,725,316 bytes**，SHA256 `6DAAF82AFD3DA08C7F46F5900FEC8C76140169A76C21FDB6AA4B06758BDEE57D`；SHA256 檔與 `RELEASE-NOTES-4.6.49.md` 同步。
+- 驗證：`app.asar` 共 1,364 筆，`www/app.bundle.js` 與全部核心檔存在；unpacked `resources/icon.ico` 208,807 bytes、`agent-desktop.exe` 4,037,120 bytes。
+- 已知：`licenses/agent-desktop-Apache-2.0.txt`／`NOTICE.txt` 在 `app/licenses\` 仍缺（既有缺口）；未簽章、未發 Release。未打包其他版本。
 
 ## 2026-11-27（手機系統故事全同步修復 v3＋v4.6.48 安裝包重編）
 
