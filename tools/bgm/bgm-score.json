@@ -1208,6 +1208,79 @@
         }
       },
       "promptEn": "Quiet wonder cue for a moonlit magical bird, D major, 72 BPM, 4/4. Celesta states a rising curious motif (A-D-F#) over slow harp arpeggios and a deep soft string pad; the second pass hands the melody to a music box with high celesta sparkles, like a small glowing bird landing on the windowsill. Awe, intimacy, candlelight and moonlight, no vocals, no drums, seamless loop, about 55 seconds."
+    },
+    {
+      "id": "bgm-ending",
+      "title": "未竟錄的最後一頁",
+      "use": "結局畫面（ending）",
+      "key": "D major",
+      "bpm": 56,
+      "timeSig": [
+        4,
+        4
+      ],
+      "reverbSec": 3,
+      "form": [
+        "A",
+        "A2"
+      ],
+      "sections": {
+        "A": {
+          "chords": [
+            "D",
+            "Bm",
+            "G",
+            "A",
+            "D/F#",
+            "Em7",
+            "G",
+            "A"
+          ],
+          "melody": [
+            "A4:1 D5:1 F#5:2",
+            "E5:1 D5:1 B4:2",
+            "G4:1 B4:1 D5:1 A5:1",
+            "F#5:2 E5:2",
+            "A4:1 D5:1 F#5:1 A5:1",
+            "G5:2 F#5:1 E5:1",
+            "D5:1 E5:1 F#5:1 A5:1",
+            "D5:4"
+          ],
+          "layers": [
+            {
+              "inst": "felt-piano",
+              "role": "melody",
+              "gainDb": -12,
+              "sendDb": -8
+            },
+            {
+              "inst": "string-pad",
+              "role": "pad",
+              "gainDb": -20,
+              "sendDb": -6
+            },
+            {
+              "inst": "harp",
+              "role": "comp",
+              "pattern": "arp-up-8ths-1-5-8-10",
+              "gainDb": -21,
+              "sendDb": -10
+            },
+            {
+              "inst": "upright-bass",
+              "role": "bass",
+              "pattern": "root-whole-notes",
+              "gainDb": -19,
+              "sendDb": -18
+            }
+          ]
+        },
+        "A2": {
+          "same": "A",
+          "changes": "旋律改由 violin 演奏（-11 dB）；鋼琴改為長和弦（-19 dB）；最後一小節 D5 全音符完全解決至主音，象徵《未竟錄》終於寫完"
+        }
+      },
+      "promptEn": "Tender ending theme for a visual novel finale, D major, 56 BPM, 4/4. Felt piano states the familiar rising motif (A-D-F#) over warm strings and slow harp, then a solo violin carries it home and the final bar resolves fully to the tonic D. Quiet closure after a long shared journey, bittersweet but peaceful, no vocals, no drums, seamless loop, about 65 seconds."
     }
   ],
   "patterns": {

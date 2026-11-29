@@ -1516,6 +1516,9 @@ export class SteinsPhoneStore {
 /**
  * 產生嚴格對齊當前故事與陣容的 AI 劇情指示（只注入尚未消化的動作，且絕不引入未登場角色）。
  */
+/** 手機動作注入共用同步語（精簡版：保留約束、減少每回合重複 token） */
+const PHONE_SYNC_GUARD = '請承接當前場景、世界觀與時間，維持角色人設語氣；勿跳戲或引入未登場角色。';
+
 export function buildPhoneStoryDirectives(state) {
   if (!state || typeof state !== 'object' || state.enabled === false) return [];
   const out = [];
@@ -1525,22 +1528,21 @@ export function buildPhoneStoryDirectives(state) {
 
   const trig = state.pendingTrigger;
   if (trig && typeof trig === 'object') {
-    const syncGuard = '請自然融入當前故事場景、世界觀與時間點承接此事，維持角色既有人設語氣，切勿跳戲或憑空引入本局未出場的角色。';
     if (trig.type === 'quick_msg') {
       out.push(
-        `【手機動作｜主動傳訊給角色】玩家剛透過手機傳了一封即時私訊：「${trig.text}」。請讓收到訊息的角色在本回合對話自然回應，延續當下場景情節；${syncGuard}`,
+        `【手機動作｜主動傳訊給角色】玩家剛透過手機傳了一封即時私訊：「${trig.text}」。請讓收到訊息的角色在本回合對話自然回應，延續當下場景情節；${PHONE_SYNC_GUARD}`,
       );
     } else if (trig.type === 'mail_reply') {
       out.push(
-        `【手機動作｜簡訊回覆選擇】玩家在 ${trig.sender} 的簡訊「${trig.subject}」點選了回覆【${trig.label}】：${trig.storyEffect} ${syncGuard}`,
+        `【手機動作｜簡訊回覆選擇】玩家在 ${trig.sender} 的簡訊「${trig.subject}」點選了回覆【${trig.label}】：${trig.storyEffect} ${PHONE_SYNC_GUARD}`,
       );
     } else if (trig.type === 'call_answer') {
       out.push(
-        `【手機動作｜來電接聽分歧】玩家接起了來自 ${trig.caller} 的通話（通話內容：${trig.prompt}）。請自然延續電話裡談到的線索或情緒推進本回合互動；${syncGuard}`,
+        `【手機動作｜來電接聽分歧】玩家接起了來自 ${trig.caller} 的通話（通話內容：${trig.prompt}）。請自然延續電話裡談到的線索或情緒推進本回合互動；${PHONE_SYNC_GUARD}`,
       );
     } else if (trig.type === 'call_reject') {
       out.push(
-        `【手機動作｜來電未接分歧】玩家掛斷了 ${trig.caller} 的來電，對方本回合可以帶著些許疑問、關心或小賭氣順勢提及此事；${syncGuard}`,
+        `【手機動作｜來電未接分歧】玩家掛斷了 ${trig.caller} 的來電，對方本回合可以帶著些許疑問、關心或小賭氣順勢提及此事；${PHONE_SYNC_GUARD}`,
       );
     }
   }
@@ -1550,11 +1552,11 @@ export function buildPhoneStoryDirectives(state) {
     const castEffects = filterEffectsByActiveCast(imp.effects, activeCast, mainName);
     if (castEffects.length > 0) {
       const desc = castEffects
-        .map((e) => `${e.targetName}【${e.moodTag}｜好感${e.affinityDelta >= 0 ? '+' : ''}${e.affinityDelta}】(${e.note})`)
+        .map((e) => `${e.targetName}：${e.moodTag} 好感${e.affinityDelta >= 0 ? '+' : ''}${e.affinityDelta}（${e.note}）`)
         .join('；');
       const tailHint = activeCast && activeCast.length > 1
-        ? '請在同台互動中自然呈現這些情緒變化。'
-        : '請自然呈現在本回合角色神態與語氣之中。';
+        ? '請在同台互動中自然呈現。'
+        : '請自然呈現在角色神態與語氣。';
       out.push(`【手機動作牽動情緒】：${desc}。${tailHint}`);
     }
   }
@@ -2262,12 +2264,9 @@ function registerPhonePlugin() {
           try {
             slotId = localStorage.getItem('claude_novel_active_slot_v1') || 'default';
           } catch {}
-          if (ctx.state) {
-            phoneStore.syncStoryContext(buildStoryContextFromState(ctx.state, null, slotId));
-          } else if (typeof document !== 'undefined') {
-            phoneStore.syncStoryContext(readDomStoryContext());
-          }
-          const st = phoneStore.read();
+          const st = ctx.state
+            ? (phoneStore.syncStoryContext(buildStoryContextFromState(ctx.state, null, slotId)) || phoneStore.read())
+            : (phoneStore.syncStoryContext(readDomStoryContext()) || phoneStore.read());
           if (st.enabled === false) return;
           const dirs = buildPhoneStoryDirectives(st);
           dirs.forEach((d) => ctx.extraDirectives.push(d));

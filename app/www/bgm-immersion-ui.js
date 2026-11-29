@@ -50,7 +50,14 @@ export function mountBgmImmersionUi({ bgmPlayer, ambienceEngine, audioBus, getUi
   const storyTab = document.getElementById('tab-story');
   if (storyTab && typeof MutationObserver === 'function') {
     let wasOpening = storyTab.classList.contains('story-empty') || storyTab.classList.contains('g43-story-opening');
+    let wasEnding = storyTab.classList.contains('story-ending');
     new MutationObserver(() => {
+      const nowEnding = storyTab.classList.contains('story-ending');
+      if (nowEnding !== wasEnding) {
+        if (nowEnding) bgmPlayer.setEvent('ending');
+        else bgmPlayer.clearEvent();
+        wasEnding = nowEnding;
+      }
       const nowOpening = storyTab.classList.contains('story-empty') || storyTab.classList.contains('g43-story-opening');
       if (wasOpening && !nowOpening) {
         const sceneKey = document.querySelector('#tab-story .vn-stage')?.dataset?.sceneKey || 'default';

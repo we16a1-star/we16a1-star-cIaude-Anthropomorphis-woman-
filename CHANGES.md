@@ -143,6 +143,29 @@
 - OK：`/api/health`（apiVersion 2.1-harness、10 情緒）、`/api/debug/status`（Node v22.23.3、BGM 11 首）、`/api/bgm/list`（11 首／20.31 MB）、Token 401 防護、外部 Origin CORS 拒絕、`/api/story` 無金鑰安全 JSON 錯誤、`/api/model-check` 400／未知路由 404、`/api/image` 三種錯誤路徑、`parse()` 剝 `<think>`＋worried/tender＋spokenEn、`prompt()` 注入 pluginDirectives、18 個設定檔合法 JSON、10 情緒對齊、11 首 BGM、19 個核心模組＋server.js。
 - WARN：`127.0.0.1:8787` 未常駐（嵌入式後端已完成冒煙，屬預期）。輸出中的 `[API ERROR]` 是刻意不帶金鑰的預期錯誤路徑，腳本判定為 OK。
 - 未修改程式碼或設定。
+
+## 2026-11-30（手機功能優化：降低重複勞動與 token）
+
+- `app/www/steins-phone.js`：
+  - 抽出共用同步語 `PHONE_SYNC_GUARD`，由 51 字縮為 38 字，四種手機動作提示不再各自重複長句。
+  - 情緒效果描述由 `target【mood｜好感±n】(note)` 精簡為 `target：mood 好感±n（note）`，tail hint 亦縮短。
+  - `onPrompt` 改用 `syncStoryContext()` 回傳的展開狀態，避免同一回合再 `read()` 一次（少一次 JSON.parse／localStorage 讀取）。
+- `app/tests/story/chess-and-steins-phone.test.js`：補一條斷言鎖定「同步語已改精簡版」，防止日後回退。
+- 驗證：手機測試 **6/6**、ESM **211/211**、i18n 545／missingCount 0、scan3 全綠；bundle 重建 970,454 bytes。
+- 功能與事件判斷不變；不重新產圖、不重新打包、未推送。
+
+## 2026-11-30（補結局 BGM）
+
+- 發現結局畫面沒有專屬配樂，新增第三首原創曲 `bgm-ending`《未竟錄的最後一頁》（D major／56 BPM／68.57s／-18 LUFS／peak -3.38 dBTP／1,415,385 bytes，SHA256 `113BF3D730B7948E5073176436410287EF711ED760F6ED5F3DD62A2168CA6D70`）；末小節完全解決至主音，象徵《未竟錄》寫完。
+- `bgm-player.js` 曲目增至 12 首並註冊 `ending`；`bgm-immersion-ui.js` 監看 `story-ending` class，進出結局自動切歌／還原。兩份 BGM-CREDITS、BGM-規格書同步；12 首合計 21.66 MB ≤ 25 MB。
+- 測試：bgm-player 4/4、ESM 211/211、i18n 545／missingCount 0、scan3 全綠；bundle 970,855 bytes。ffmpeg 解碼 0 錯。
+
+## 2026-11-30（v4.6.51 打包與推送）
+
+- 打包：v4.6.51 NSIS，`dist\Claude娘 - Windows 11 電腦版-Setup-4.6.51-x64.exe`，**195,647,458 bytes**，SHA256 `C22BC7161E670C32C69CCAD237F02E8DEC5D7DDD5BDFB4AB3EB8C82A56DAED1A`；SHA256 檔與 `RELEASE-NOTES-4.6.51.md` 同步。
+- 驗證：`app.asar` 1,405 筆，bundle、12 首 M4A（含 `bgm-ending`）、BGM-CREDITS、兩份 agent-desktop 授權檔皆在；未簽章。
+- 測試：ESM 211/211、i18n 545、scan3 0、後端檢查 13 OK / 1 WARN / 0 FAIL。
+- 完整同步至 `we16a1-star/we16a1-star-cIaude-Anthropomorphis-woman-` `main`，含 dist 與所有本機變更。
 - **已推送（11/29）**：repo `we16a1-star/we16a1-star-cIaude-Anthropomorphis-woman-`，分支 `main`，commit `9f53b85`（`14ddbe5..9f53b85`）。只推本輪 14 個原始碼／素材檔；工作區另有約 781 個量測暫存與舊版差異**未推送**，仍在 `v2.0-modifications\`。commit 作者使用 GitHub noreply 信箱（此處不紀錄完整字串，避免 PII 掃描命中）。
 
 ## 2026-11-29（v4.6.49 打包）

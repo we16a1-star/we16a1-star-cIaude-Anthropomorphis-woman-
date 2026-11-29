@@ -71,7 +71,7 @@ function makeFakeAudioBus() {
   };
 }
 
-test('BGM-2 / BGM-3: scenePacks.json 維持 bgmEnabled:false 且十一首 M4A 配樂全數就位', () => {
+test('BGM-2 / BGM-3: scenePacks.json 維持 bgmEnabled:false 且十二首 M4A 配樂全數就位', () => {
   const packs = JSON.parse(readFileSync(join(wwwDir, 'config/scenePacks.json'), 'utf8'));
   assert.equal(packs.version, 'v2.0-placeholder', '保留 version 相容 v5-art-step2.test.js');
   assert.equal(packs.bgmEnabled, false, '保留出廠 bgmEnabled:false 相容既有測試');
@@ -87,7 +87,8 @@ test('BGM-2 / BGM-3: scenePacks.json 維持 bgmEnabled:false 且十一首 M4A �
     'bgm-event-playful.m4a',
     'bgm-wait.m4a',
     'bgm-letter.m4a',
-    'bgm-wonder.m4a'
+    'bgm-wonder.m4a',
+    'bgm-ending.m4a'
   ];
   for (const file of allTracks) {
     assert.ok(existsSync(join(wwwDir, 'assets/bgm', file)), `配樂檔存在：${file}`);
@@ -139,7 +140,7 @@ test('BGM-2: 偏好持久化、預設開啟帶入、情緒／等待切歌、手�
   });
 
   // 驗證完整九首配樂清單
-  assert.equal(player.listDistinctTracks().length, 11);
+  assert.equal(player.listDistinctTracks().length, 12);
 
   // 第一次播放 day-default
   const ok1 = await player.syncPlayback();
@@ -186,6 +187,8 @@ test('BGM-2: 偏好持久化、預設開啟帶入、情緒／等待切歌、手�
   assert.equal(player.resolveTargetTrack().id, 'bgm-wonder');
   player.setEvent('magic_touch');
   assert.equal(player.resolveTargetTrack().id, 'bgm-wonder');
+  player.setEvent('ending');
+  assert.equal(player.resolveTargetTrack().id, 'bgm-ending');
   player.clearEvent();
 
   // 情緒聯動補足：focused／curious／worried 各有對應曲，neutral 回歸場景

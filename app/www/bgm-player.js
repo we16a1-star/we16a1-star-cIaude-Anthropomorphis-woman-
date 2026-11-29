@@ -41,7 +41,8 @@ export const BGM_TRACK_LIST = Object.freeze([
   { key: 'cheek_pinch',     id: 'bgm-event-playful',   title: '才不是故意的',         mood: '俏皮傲嬌',   file: 'assets/bgm/bgm-event-playful.m4a' },
   { key: 'wait',            id: 'bgm-wait',            title: '羽毛筆書寫中',         mood: '等待思索',   file: 'assets/bgm/bgm-wait.m4a' },
   { key: 'letter',          id: 'bgm-letter',          title: '信封裡的索引',         mood: '神秘信件',   file: 'assets/bgm/bgm-letter.m4a' },
-  { key: 'moon_bird',       id: 'bgm-wonder',          title: '月鳥降臨',             mood: '月夜奇跡',   file: 'assets/bgm/bgm-wonder.m4a' }
+  { key: 'moon_bird',       id: 'bgm-wonder',          title: '月鳥降臨',             mood: '月夜奇跡',   file: 'assets/bgm/bgm-wonder.m4a' },
+  { key: 'ending',          id: 'bgm-ending',          title: '未竟錄的最後一頁',     mood: '故事結局',   file: 'assets/bgm/bgm-ending.m4a' }
 ]);
 
 /** 場景鍵與事件旗標對應之預設曲目註冊表（可由 scenePacks.json 覆寫） */
@@ -64,6 +65,7 @@ export const DEFAULT_BGM_CATALOG = Object.freeze({
   'letter':             { id: 'bgm-letter',           title: '信封裡的索引',         file: 'assets/bgm/bgm-letter.m4a' },
   'moon_bird':          { id: 'bgm-wonder',           title: '月鳥降臨',             file: 'assets/bgm/bgm-wonder.m4a' },
   'magic_touch':        { id: 'bgm-wonder',           title: '月鳥降臨',             file: 'assets/bgm/bgm-wonder.m4a' },
+  'ending':             { id: 'bgm-ending',           title: '未竟錄的最後一頁',     file: 'assets/bgm/bgm-ending.m4a' },
   'cheek_pinch':        { id: 'bgm-event-playful',   title: '才不是故意的',         file: 'assets/bgm/bgm-event-playful.m4a' },
   'outing_memory':      { id: 'bgm-event-playful',   title: '才不是故意的',         file: 'assets/bgm/bgm-event-playful.m4a' },
   'lakeside_sunset':    { id: 'bgm-event-playful',   title: '才不是故意的',         file: 'assets/bgm/bgm-event-playful.m4a' },

@@ -182,6 +182,7 @@ test('手機：單女主預設故事同步、80字私訊檢核與開關控制（
   assert.ok(dirs.some((d) => d.includes('Claude娘') && d.includes('並肩校勘') || d.includes('校勘書頁')));
   assert.ok(!/DeepSeek娘|Gemini娘|GPT娘|Grok娘|同台互動/.test(dirs.join('\n')), '單人線指令不應出現未登場角色');
   assert.ok(!/世界線|變動率|D-Mail|Reading Steiner|命運石/.test(dirs.join('\n')));
+  assert.ok(!dirs.join('\n').includes('切勿跳戲或憑空引入本局未出場的角色'), '同步語已改用精簡版，降低每回合 token');
 
   // 回合結束後消化 pendingTrigger 與 lastActionImpact，避免下回合重複洩漏舊手機動作
   store.consumeTurnImpact({
