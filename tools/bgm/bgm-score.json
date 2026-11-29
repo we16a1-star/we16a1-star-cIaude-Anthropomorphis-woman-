@@ -1281,6 +1281,152 @@
         }
       },
       "promptEn": "Tender ending theme for a visual novel finale, D major, 56 BPM, 4/4. Felt piano states the familiar rising motif (A-D-F#) over warm strings and slow harp, then a solo violin carries it home and the final bar resolves fully to the tonic D. Quiet closure after a long shared journey, bittersweet but peaceful, no vocals, no drums, seamless loop, about 65 seconds."
+    },
+    {
+      "id": "bgm-tears",
+      "title": "雨夜的眼淚",
+      "use": "情緒 CG：midnight-cry、rain-tears",
+      "key": "A minor",
+      "bpm": 58,
+      "timeSig": [
+        4,
+        4
+      ],
+      "reverbSec": 3,
+      "form": [
+        "A",
+        "A2"
+      ],
+      "sections": {
+        "A": {
+          "chords": [
+            "Am",
+            "F",
+            "C",
+            "G",
+            "Am/F",
+            "Dm",
+            "E7",
+            "Am"
+          ],
+          "melody": [
+            "A4:2 E5:1 D5:1",
+            "C5:2 A4:2",
+            "G4:1 A4:1 C5:2",
+            "E5:4",
+            "A4:2 C5:1 E5:1",
+            "F5:2 E5:2",
+            "D5:1 C5:1 B4:2",
+            "A4:4"
+          ],
+          "layers": [
+            {
+              "inst": "cello",
+              "role": "melody",
+              "gainDb": -14,
+              "sendDb": -8
+            },
+            {
+              "inst": "felt-piano",
+              "role": "comp",
+              "pattern": "block-chord-beat2-beat4-soft",
+              "gainDb": -19,
+              "sendDb": -10
+            },
+            {
+              "inst": "string-pad",
+              "role": "pad",
+              "gainDb": -21,
+              "sendDb": -6
+            },
+            {
+              "inst": "upright-bass",
+              "role": "bass",
+              "pattern": "root-whole-notes",
+              "gainDb": -20,
+              "sendDb": -18
+            }
+          ]
+        },
+        "A2": {
+          "same": "A",
+          "changes": "大提琴仍主奏，鋼琴改為單音點綴（-21 dB），弦樂墊變薄；不加任何戲劇性堆疊，保留安靜陪伴感"
+        }
+      },
+      "promptEn": "Quiet tearful cue for a late-night emotional moment, A minor, 58 BPM, 4/4. Solo cello and sparse felt piano over a thin string pad, no drama, no crescendo, just gentle companionship through tears. Rain on the window, candlelight, intimate and restrained. No vocals, no drums, seamless loop, about 65 seconds."
+    },
+    {
+      "id": "bgm-oracle",
+      "title": "神諭的索引",
+      "use": "情緒 CG：greek-oracle、desk-writing、desk-headache",
+      "key": "D dorian",
+      "bpm": 84,
+      "timeSig": [
+        4,
+        4
+      ],
+      "reverbSec": 2.4,
+      "form": [
+        "A",
+        "A2"
+      ],
+      "sections": {
+        "A": {
+          "chords": [
+            "Dm",
+            "Bb",
+            "F",
+            "C",
+            "Dm",
+            "Gm",
+            "Bb",
+            "A"
+          ],
+          "melody": [
+            "A4:0.5 D5:0.5 F5:1 E5:2",
+            "C5:1 A4:1 D5:2",
+            "F5:0.5 E5:0.5 C5:1 D5:2",
+            "G5:2 F5:2",
+            "A4:0.5 D5:0.5 F5:1 A5:2",
+            "G5:1 F5:1 E5:2",
+            "D5:1 E5:1 F5:1 E5:1",
+            "D5:4"
+          ],
+          "layers": [
+            {
+              "inst": "pizzicato",
+              "role": "melody",
+              "gainDb": -13,
+              "sendDb": -9
+            },
+            {
+              "inst": "marimba",
+              "role": "comp",
+              "pattern": "broken-8ths-1-5-8-10-soft",
+              "gainDb": -19,
+              "sendDb": -10
+            },
+            {
+              "inst": "celesta",
+              "role": "pad",
+              "gainDb": -23,
+              "sendDb": -8
+            },
+            {
+              "inst": "upright-bass",
+              "role": "bass",
+              "pattern": "root-fifth-quarters-staccato",
+              "gainDb": -20,
+              "sendDb": -18
+            }
+          ]
+        },
+        "A2": {
+          "same": "A",
+          "changes": "主旋律改由 glockenspiel 演奏（-18 dB）；鋼片琴在每小節第 3 拍加高八度回音（-22 dB），像線索被逐條點亮"
+        }
+      },
+      "promptEn": "Curious clue-solving cue, D dorian, 84 BPM, 4/4. Pizzicato strings and soft marimba trace a quick inquisitive motif, celesta sparkles answer like clues lighting up one by one. Library desk, an old oracle text, focused but playful, no horror, no vocals, no drums, seamless loop, about 45 seconds."
     }
   ],
   "patterns": {

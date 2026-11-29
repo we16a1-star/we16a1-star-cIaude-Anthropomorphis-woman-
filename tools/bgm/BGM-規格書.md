@@ -32,6 +32,8 @@
 | `bgm-letter` | 信封裡的索引 | `letter`（神秘信件） | A minor / 58 / 4/4 | 2.8 | A–A2 | 柔音鋼琴下行動機＋稀疏豎琴，A2 改單簧管＋鋼片琴回音；內省、不戲劇化 |
 | `bgm-wonder` | 月鳥降臨 | `moon_bird`、`magic_touch` | D major / 72 / 4/4 | 3.2 | A–A2 | 鋼片琴上行好奇動機＋慢豎琴琶音，A2 改音樂盒＋高音閃光；月夜奇跡 |
 | `bgm-ending` | 未竟錄的最後一頁 | 結局畫面（`ending`） | D major / 56 / 4/4 | 3.0 | A–A2 | 主題曲動機收束，末小節完全解決至主音；小提琴接手，象徵故事寫完 |
+| `bgm-tears` | 雨夜的眼淚 | 情緒 CG：`midnight-cry`、`rain-tears` | A minor / 58 / 4/4 | 3.0 | A–A2 | 大提琴＋稀疏鋼琴，不堆疊不戲劇化，安靜陪伴淚光 |
+| `bgm-oracle` | 神諭的索引 | 情緒 CG：`greek-oracle`、`desk-writing`、`desk-headache` | D dorian / 84 / 4/4 | 2.4 | A–A2 | 撥弦＋馬林巴好奇動機，鋼片琴逐條點亮線索 |
 
 ---
 

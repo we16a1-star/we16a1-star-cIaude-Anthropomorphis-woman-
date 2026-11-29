@@ -2,7 +2,7 @@
 ================================================================
 
 來源與著作權：
-  本目錄（app/www/assets/bgm/*.m4a）全數 12 首背景音樂均由本專案自製原創，
+  本目錄（app/www/assets/bgm/*.m4a）全數 14 首背景音樂均由本專案自製原創，
   樂譜設計來源為 tools/bgm/bgm-score.json（Antigravity 設計），
   由 tools/bgm/render-bgm.mjs（Neon 實作）以純程式離線 DSP 合成 44.1 kHz 立體聲母帶，
   並經 Windows 系統內建 Media Foundation 轉碼為 160 kbps AAC (.m4a)。
@@ -12,9 +12,11 @@
   MIT License / 專案自有原創（允許自由隨《Claude娘的圖書館》安裝檔散布與衍生修改）。
   取得／製作日期：2026-11-22
   母帶規格：44.1 kHz Stereo / -18 LUFS / True Peak <= -1.0 dBTP / 雙遍無縫循環
-  十二首總體積：21.66 MB（符合 <= 25 MB 預算）
+  十四首總體積：23.84 MB（符合 <= 25 MB 預算）
 
 曲目清單與 SHA256 校驗碼：
+13. bgm-tears.m4a           | 雨夜的眼淚         |  66.21s | 1.28 MB | SHA256: ED686243D664E5F0DB03932C5E26D354D0E75E38E8C33B8419AAAB44BD864757
+14. bgm-oracle.m4a          | 神諭的索引         |  45.71s | 0.90 MB | SHA256: C2FAF575DD0DA3C5B3BCBBB31EDF28408AB55B4CC15A2BA7CA3F99DE25302962
 12. bgm-ending.m4a          | 未竟錄的最後一頁   |  68.57s | 1.35 MB | SHA256: 113BF3D730B7948E5073176436410287EF711ED760F6ED5F3DD62A2168CA6D70
 10. bgm-letter.m4a          | 信封裡的索引       |  66.21s | 1.29 MB | SHA256: C48EBFF85DD25EB94D429A218BF3B83FEDC8AE10019AC02867A789E906857021
 11. bgm-wonder.m4a          | 月鳥降臨           |  53.33s | 1.05 MB | SHA256: 90A68AC26CB9A188674DA9348BB1C3AA423B4E09F71743E5B0081A4AAF1A0546
