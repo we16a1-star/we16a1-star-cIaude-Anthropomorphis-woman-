@@ -3343,6 +3343,33 @@
   transition: opacity .22s ease;
 }
 
+/* ── M. 故事中沉浸：演出時自動收起 HUD、逐句柔和淡入（不需任何開關） ──── */
+#app #tab-story.story-performing .game-hud,
+#app #tab-story.story-performing .story-head,
+#app #tab-story.story-performing .story-tool-status,
+#app #tab-story.story-performing #vnQuickBar {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .38s ease;
+}
+
+#app #tab-story .vn-dialogue-text.is-line-in {
+  animation: storyLineIn 420ms ease-out;
+}
+
+@keyframes storyLineIn {
+  from { opacity: .42; transform: translateY(5px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #app #tab-story .vn-dialogue-text.is-line-in { animation: none; }
+  #app #tab-story.story-performing .game-hud,
+  #app #tab-story.story-performing .story-head,
+  #app #tab-story.story-performing .story-tool-status,
+  #app #tab-story.story-performing #vnQuickBar { transition: none; }
+}
+
 #app #tab-story .vn-show-ui-pill {
   position: absolute;
   top: 14px;

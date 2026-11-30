@@ -62,8 +62,9 @@ if (tab && stage && choices) {
 
   const lang = () => (document.documentElement.lang === 'en' ? 'en' : 'zh');
   const image = file => `assets/${file}`;
+  // 有場景插圖時不再跳過中介畫面：改用該插圖當背景，等待圖當前景，維持故事連續感。
   const hasUserOverride = () => tab.classList.contains('has-custom-portrait') ||
-    tab.classList.contains('has-scene-image') || tab.classList.contains('text-only');
+    tab.classList.contains('text-only');
   // scene-image-swapping 由 app.js 的 g12SceneSwap／loadSceneImage 在插圖換場期間加上：
   // 換場空檔不能讓等待圖閃現，也不能讓它蓋住剛匯入的插圖。
   const blocked = () => hasUserOverride() || tab.classList.contains('has-bundled-cg') ||
@@ -87,7 +88,12 @@ if (tab && stage && choices) {
     theme = pickTheme();
     const spec = ART[theme];
     const src = image(spec.file);
-    if (!art.getAttribute('src') || art.getAttribute('src') !== src) { art.src = src; bg.src = src; }
+    // 前景固定為「思考中」插圖；背景沿用目前場景插圖（若無則用時段圖），避免等待時跳出故事。
+    const sceneImg = document.getElementById('sceneGeneratedImage');
+    const sceneSrc = sceneImg && !sceneImg.hidden && sceneImg.getAttribute('src')
+      ? sceneImg.getAttribute('src') : src;
+    if (art.getAttribute('src') !== src) art.src = src;
+    if (bg.getAttribute('src') !== sceneSrc) bg.src = sceneSrc;
     art.alt = spec.alt;
     overlay.dataset.ratio = spec.ratio;
     overlay.dataset.theme = theme;

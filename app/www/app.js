@@ -98,7 +98,7 @@ import { AMBIENCE_MODES, ambienceEngine } from './ambience.js';
 import { buildBacklogEntries } from './backlog.js';
 // 架構優化（2026-11-22）：事件匯流排、統一音訊協調層、純函式回合回覆解析器與獨立雙語字典
 import { claudeBus } from './event-bus.js';
-import { audioCoordinator } from './audio-coordinator.js'; import { bindQuickVolume, syncQuickVolume } from './vn-quick-volume.js'; import { createBackgroundMuteRow, bindBackgroundMuteSettings } from './bg-mute.js'; import { bindImmersiveBgmVolume } from './bgm-immersion-adjust.js';
+import { audioCoordinator } from './audio-coordinator.js'; import { bindQuickVolume, syncQuickVolume } from './vn-quick-volume.js'; import { createBackgroundMuteRow, bindBackgroundMuteSettings } from './bg-mute.js'; import { bindImmersiveBgmVolume } from './bgm-immersion-adjust.js'; import { bindStoryImmersion } from './story-immersion.js';
 import { parseStoryTurnReply, sanitizeChoices, clampAffectionDelta, isValidStoryTurnReply, extractStoryJson } from './turn-reply-parser.js';
 import { UI_EN } from './ui-en.js';
 // Harness 風格插件系統、後端檢查除錯面板、角色卡匯入（PNG/JSON）與多角色 VN 劇本解析
@@ -118,7 +118,7 @@ import { bandKeyForAffection, buildInspectorData, defaultStageForAffection, rend
 // P1-01 bootstrap：成功→存模組級變數（P1-02 起的消費端使用）；失敗→console 留痕＋可見警示，
 // 遊戲以 app.js 內建提示詞照常運作（不白屏、不擋存檔）。
 // P1-06 逐句演出單例
-let storyLineRunner = null;
+let storyLineRunner = null; let storyImmersion = null;
 // G45：對話框保留已顯示的句子，像打字機一樣往下累積；只自動跟隨最新句子，
 // 玩家往上捲動閱讀時不會被強制拉回底部。
 let storyDialogueTranscript = [];
@@ -514,7 +514,7 @@ function getStoryLineRunner() {
     storyLineRunner = new LineRunner({
       speed: 35,
       isVoiceBusy: () => voicePlayer.isSpeaking(),
-      onLineChange: (text, idx, total, isTyping) => {
+      onLineChange: (text, idx, total, isTyping) => { (storyImmersion ||= bindStoryImmersion()).onLine(text);
         const el = document.getElementById('dialogueText');
         if (!el) return;
         if (!el.dataset.dialogueScrollBound) {
@@ -623,7 +623,7 @@ function getStoryLineRunner() {
           void voicePlayer.speakLine(meta);
         }
       },
-      onFinish: () => {
+      onFinish: () => { (storyImmersion ||= bindStoryImmersion()).onFinish();
         const el = document.getElementById('dialogueText');
         if (el) el.classList.remove('is-line-playing');
         const nameEl = document.getElementById('dialogueName');

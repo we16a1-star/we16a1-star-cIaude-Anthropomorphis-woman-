@@ -263,7 +263,18 @@
 - 使用者澄清：「全域沉浸」指的是**整體遊戲體驗**，不是 `M` 鍵／快速列「沉浸」鈕這個開關。已撤銷 v4.6.57 的沉浸開關改動：`vn-immersion.js`、`event-bus.js`、`bgm-immersion-adjust.js`、`art-plan.css` 還原為 v4.6.56 版本，移除 `cinematic-mode.test.js`，`bgm-immersion-adjust.test.js` 恢復原契約。
 - 重新打包：`dist\Claude娘 - Windows 11 電腦版-Setup-4.6.58-x64.exe`，**186,508,970 bytes**，SHA256 `B9A790164509F3D4042AC69F8A5F09DAF7CC4975DDA98DEF3E032BCFC1227786`。
 - `app.asar` 1,375 筆，確認不含 `cinematic-mode.test.js`，其餘沉浸底層模組／15 首 M4A／授權檔皆保留；backup-old 排除；未簽章。
-- 驗證：ESM **217/217**、i18n 545／missingCount 0、scan3 `TOTAL ISSUES=0`、後端 13 OK / 1 WARN / 0 FAIL。Release 待推送完成後發布。
+- 驗證：ESM **217/217**、i18n 545／missingCount 0、scan3 `TOTAL ISSUES=0`、後端 13 OK / 1 WARN / 0 FAIL。Release 已發布：`https://github.com/we16a1-star/we16a1-star-cIaude-Anthropomorphis-woman-/releases/tag/v4.6.58`。
+
+## 2026-11-30（故事中沉浸）
+
+- 使用者確認要的是「故事進行中」的沉浸，不是開關，並選定四項：演出自動收 HUD、對話更電影感、場景配樂跟旁白走、等待不跳出故事（可顯示思考圖）。
+- 新增 `app/www/story-immersion.js`，由 `app.js` 的 `onLineChange`／`onFinish` 單行接入（app.js 仍 7998 行）：
+  - 演出時 `#tab-story.story-performing` 收起 HUD／工具列；`#dialogueText.is-line-in` 逐句淡入。
+  - 旁白關鍵詞（雨／清晨／黃昏／夜／書庫）→ `window.__storyArt.applyScenePack()` 聯動背景＋BGM＋光影；同場景不重複切換，尊重自訂插圖／CG。
+- `wait-interlude.js`：不再因 `has-scene-image` 跳過等待畫面；前景仍為「思考中」插圖，背景改沿用 `#sceneGeneratedImage` 的目前場景插圖。換場鎖 `scene-image-swapping` 保留。
+- `art-plan.css` 新增故事沉浸樣式與 `prefers-reduced-motion` 保護；新增 `app/tests/story/story-immersion.test.js`。
+- 驗證：ESM **219/219**、i18n 545／missingCount 0、scan3 `TOTAL ISSUES=0`；Runtime 確認關鍵詞聯動與等待背景沿用。
+- 打包：`dist\Claude娘 - Windows 11 電腦版-Setup-4.6.59-x64.exe`，**186,510,630 bytes**，SHA256 `A9C420BF4658E0F6E6B544702A17867B35D38A9DD1D7469B21C5D2BF1846B4CF`；`app.asar` 1,376 筆含 `story-immersion.js`，不含 cinematic 開關。Release 待推送完成後發布。
 
 ## 2026-11-29（v4.6.49 打包）
 
