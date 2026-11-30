@@ -240,7 +240,8 @@
 - 問題：`loadSceneImage()` 在等待Blob讀取前就移除 `has-scene-image`，等待中介畫面的 observer 趁空檔閃現；且換場期間 `.loading-dot` 仍在，等待圖（z-index 4）會蓋住剛匯入的插圖約 1 秒。
 - 修正：`app.js` 新增 `setSceneSwapping(on)`，在 `g12SceneSwap()` 與 `loadSceneImage()` 全程加 `scene-image-swapping` class；`wait-interlude.js` 的 `blocked()` 認這個鎖，換場時 `wait=0` 跳過 `minVisible` 立即淡出。讀取 Blob 失敗由 `finally` 保證解鎖。app.js 7998 行（仍低於 8000 門檻）。
 - 新增 `app/tests/story/wait-scene-transition.test.js`；驗證 ESM **217/217**、i18n 545、scan3 `TOTAL ISSUES=0`。
-- 此修正與 v4.6.56 其餘變更合併打包（尚未發布，避免重複上傳 LFS）：`dist\Claude娘 - Windows 11 電腦版-Setup-4.6.56-x64.exe`，**186,508,909 bytes**，SHA256 `0EB7E3D02A204EBBB3357CC7B30A6B7DF1FC7A5CAFA3F41735A63CCF34232C68`；`app.asar` 1,375 筆，授權檔與 15 首 M4A 齊全。
+- 此修正與 v4.6.56 其餘變更合併打包（避免重複上傳 LFS）：`dist\Claude娘 - Windows 11 電腦版-Setup-4.6.56-x64.exe`，**186,508,909 bytes**，SHA256 `0EB7E3D02A204EBBB3357CC7B30A6B7DF1FC7A5CAFA3F41735A63CCF34232C68`；`app.asar` 1,375 筆，授權檔與 15 首 M4A 齊全。
+- **Release 已發布**：`https://github.com/we16a1-star/we16a1-star-cIaude-Anthropomorphis-woman-/releases/tag/v4.6.56`（assets：`ClaudeNiang-Windows11-Setup-4.6.56-x64.exe`、`SHA256-4.6.56-Setup.txt`、`RELEASE-NOTES-4.6.56.md`）。commit `548aef7` 已同步 `main`（LFS 186 MB）。
 
 ## 2026-11-29（v4.6.49 打包）
 
