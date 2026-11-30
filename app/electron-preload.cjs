@@ -12,6 +12,7 @@
 //   創意工坊    readWorkshopSource／listWorkshopSources／workshopSourceInfo／exportWorkshopCode／
 //               applyWorkshopCode／rebuildFromWorkshop（workshop-code:*）
 //   場景插圖    startSceneIllustration／readLatestDownloadedImage／onSceneImageDownloaded（scene-image:*）
+//   背景靜音    getBackgroundMute／setBackgroundMute（audio:background-mute:*）
 // ─────────────────────────────────────────────────────────────────────────────
 const {contextBridge, ipcRenderer} = require('electron');
 
@@ -43,6 +44,8 @@ contextBridge.exposeInMainWorld('claudeDesktop', {
   focusAutomationBrowser: payload => ipcRenderer.invoke('ai-web:focus-browser', payload),
   setAskGoogleAccount: value => ipcRenderer.invoke('ai-web:set-ask-account', value),
   toggleFullScreen: () => ipcRenderer.invoke('window:toggle-fullscreen'),
+  getBackgroundMute: () => ipcRenderer.invoke('audio:background-mute:get'),
+  setBackgroundMute: enabled => ipcRenderer.invoke('audio:background-mute:set', enabled),
   onWindowFullscreen: callback => {
     const handler = (event, fullscreen) => callback(!!fullscreen);
     ipcRenderer.on('window:fullscreen-changed', handler);

@@ -98,7 +98,7 @@ import { AMBIENCE_MODES, ambienceEngine } from './ambience.js';
 import { buildBacklogEntries } from './backlog.js';
 // 架構優化（2026-11-22）：事件匯流排、統一音訊協調層、純函式回合回覆解析器與獨立雙語字典
 import { claudeBus } from './event-bus.js';
-import { audioCoordinator } from './audio-coordinator.js'; import { bindQuickVolume, syncQuickVolume } from './vn-quick-volume.js';
+import { audioCoordinator } from './audio-coordinator.js'; import { bindQuickVolume, syncQuickVolume } from './vn-quick-volume.js'; import { createBackgroundMuteRow, bindBackgroundMuteSettings } from './bg-mute.js';
 import { parseStoryTurnReply, sanitizeChoices, clampAffectionDelta, isValidStoryTurnReply, extractStoryJson } from './turn-reply-parser.js';
 import { UI_EN } from './ui-en.js';
 // Harness 風格插件系統、後端檢查除錯面板、角色卡匯入（PNG/JSON）與多角色 VN 劇本解析
@@ -4887,7 +4887,7 @@ function ensureVnPerformanceControls() {
     const masterVolVal = document.createElement('span');
     masterVolVal.id = 'vnMasterVolumeVal';
     masterBox.append(masterLabel, masterVol, masterVolVal);
-    secAudio.body.append(masterBox);
+    secAudio.body.append(masterBox, createBackgroundMuteRow(uiText));
 
     const bgmBox = document.createElement('div');
     bgmBox.className = 'vn-bgm-panel';
@@ -5120,7 +5120,7 @@ function ensureVnPerformanceControls() {
     };
   }
 
-  const bgmToggle = $('vnBgmToggle');
+  bindBackgroundMuteSettings({ audioCoordinator }); const bgmToggle = $('vnBgmToggle');
   const bgmVol = $('vnBgmVolume');
   const bgmVolVal = $('vnBgmVolumeVal');
   const bgmPreviewBtn = $('vnBgmPreview');

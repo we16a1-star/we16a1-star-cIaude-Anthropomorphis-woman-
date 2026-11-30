@@ -1379,5 +1379,7 @@ export const UI_EN = {
   '📚 切換圖書館時段背景（即時聯動光影、粒子與環境音）': '📚 Switch Library Time Background (syncs lighting, particles & ambience)',
   '動態光影與環境粒子（陽光浮塵／月光微粒／細雨）': 'Dynamic lighting & ambient particles (sun dust / moonlight / rain)',
   '電影感微呼吸景深與柔和滑鼠視差': 'Cinematic subtle Ken Burns breath & soft mouse parallax',
-  '左側文字保護暗角（左暗護字・右亮透人）': 'Left-side text readability vignette (clearer text & brighter portrait)'
+  '左側文字保護暗角（左暗護字・右亮透人）': 'Left-side text readability vignette (clearer text & brighter portrait)',
+  '背景時靜音': 'Mute in background',
+  '切換到背景時自動靜音所有聲音': 'Automatically mute all sound when the app goes to the background'
 };

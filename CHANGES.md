@@ -201,7 +201,20 @@
 - 打包：`dist\Claude娘 - Windows 11 電腦版-Setup-4.6.54-x64.exe`，**198,278,240 bytes**，SHA256 `6D50B600AA1007CA57C5107F4C4802189EE8B726CC07942D56CE4E120DCA1F01`；SHA256 檔與 `RELEASE-NOTES-4.6.54.md` 同步。
 - 建置修正：根 `package.json` 的 `build.files` 補回 `licenses/BGM-CREDITS.txt`；`app.asar` 1,409 筆，含 `vn-quick-volume.js`、15 首 M4A、BGM-CREDITS、兩份 agent-desktop 授權檔；未簽章。
 - 測試：ESM 212/212、bridge 12/12、i18n 545、scan3 0、後端 13 OK / 1 WARN / 0 FAIL。
-- **已推送（11/29）**：repo `we16a1-star/we16a1-star-cIaude-Anthropomorphis-woman-`，分支 `main`，commit `9f53b85`（`14ddbe5..9f53b85`）。只推本輪 14 個原始碼／素材檔；工作區另有約 781 個量測暫存與舊版差異**未推送**，仍在 `v2.0-modifications\`。commit 作者使用 GitHub noreply 信箱（此處不紀錄完整字串，避免 PII 掃描命中）。
+
+## 2026-11-30（背景自動靜音）
+
+- 設定 →「聲音」新增「背景時靜音」開關（預設開啟）。切換到背景（失焦／縮小／隱藏）時主程序以 `webContents.setAudioMuted` 靜音，回到前景自動解除；不影響使用者主音量設定。
+- 新增 `app/www/bg-mute.js`：設定列、偏好持久化、監聽 `visibilitychange`／`blur`／`focus` 並停止 `speechSynthesis` 語音（不受 webContents 靜音影響）。
+- `electron-main.cjs`：新增 `audio-settings.json` 偏好讀寫、`audio:background-mute:get/set` IPC、`applyBackgroundMute()` 與視窗事件；`electron-preload.cjs` 暴露 `getBackgroundMute`／`setBackgroundMute`。
+- `ui-en.js` 補「背景時靜音」「切換到背景時自動靜音所有聲音」英譯；新增 `background-mute.test.js`。app.js 仍 7997 行（低於 8000 門檻）。
+- 驗證：ESM **214/214**、i18n 545／missingCount 0、scan3 `TOTAL ISSUES=0`；bundle 975,873 bytes。
+
+## 2026-11-30（v4.6.55 打包）
+
+- 打包：`dist\Claude娘 - Windows 11 電腦版-Setup-4.6.55-x64.exe`，**198,277,949 bytes**，SHA256 `9246708F3362C3138A5B28B52CB6C460A8EBD6348E28E6272C21DC62441B54F1`；SHA256 檔與 `RELEASE-NOTES-4.6.55.md` 同步。
+- `app.asar` 1,411 筆，含 `bg-mute.js`、`vn-quick-volume.js`、15 首 M4A、BGM-CREDITS、兩份 agent-desktop 授權檔；未簽章。
+- 本版涵蓋「故事中音量調節」與「背景自動靜音」兩項使用者需求；v4.6.54 已建置但未另發 Release，由本版取代。
 
 ## 2026-11-29（v4.6.49 打包）
 

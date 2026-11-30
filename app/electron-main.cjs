@@ -64,6 +64,7 @@ let localApiBase = '';
 let localApiToken = '';
 let vaultPath = '';
 let mainWindow = null;
+let backgroundMuteEnabled = true; // 背景時靜音： preferences 由 audio-settings.json 還原
 let webCompanionRestore = null;
 let sceneCaptureUntil = 0;   // 玩家按下「插圖提示詞」後一段時間內，官網視窗下載的圖片會自動匯入遊戲
 const SCENE_CAPTURE_MS = 45 * 60 * 1000;
@@ -2209,6 +2210,25 @@ function saveWindowState(win) {
     fs.writeFileSync(windowStatePath(), JSON.stringify(state), 'utf8');
   } catch {}
 }
+// 背景靜音偏好：存在 userData\audio-settings.json，開機即還原，不影響使用者主音量設定。
+const AUDIO_SETTINGS_FILE = 'audio-settings.json';
+function audioSettingsPath() { return path.join(app.getPath('userData'), AUDIO_SETTINGS_FILE); }
+function loadAudioSettings() {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(audioSettingsPath(), 'utf8'));
+    backgroundMuteEnabled = parsed && typeof parsed.backgroundMute === 'boolean' ? parsed.backgroundMute : true;
+  } catch { backgroundMuteEnabled = true; }
+}
+function saveAudioSettings() {
+  try { fs.writeFileSync(audioSettingsPath(), JSON.stringify({backgroundMute: backgroundMuteEnabled}), 'utf8'); } catch {}
+}
+function applyBackgroundMute(win, forceForeground = false) {
+  try {
+    if (!win || win.isDestroyed()) return;
+    const inBackground = !forceForeground && (!win.isFocused() || win.isMinimized() || !win.isVisible());
+    win.webContents.setAudioMuted(backgroundMuteEnabled && inBackground);
+  } catch {}
+}
 function createWindow() {
   const indexUrl = pathToFileURL(path.join(__dirname, 'www', 'index.html')).href;
   const appUrl = `${indexUrl}?apiBase=${encodeURIComponent(localApiBase)}&apiToken=${encodeURIComponent(localApiToken)}`;
@@ -2288,6 +2308,14 @@ try { if (windowIcon) win.setIcon(windowIcon); } catch {}
     setTimeout(applyTaskbarIdentity, 350);
   });
   win.webContents.on('did-finish-load', applyTaskbarIdentity);
+  // 背景時靜音：失焦／縮小／隱藏靜音，取得焦點或還原時解除。
+  win.on('blur', () => applyBackgroundMute(win));
+  win.on('minimize', () => applyBackgroundMute(win));
+  win.on('hide', () => applyBackgroundMute(win));
+  win.on('show', () => applyBackgroundMute(win));
+  win.on('focus', () => applyBackgroundMute(win, true));
+  win.on('restore', () => applyBackgroundMute(win, true));
+  win.webContents.on('did-finish-load', () => applyBackgroundMute(win));
   // 部分 Windows 版本在建立視窗後才決定標題列圖示；再明確套用同一張圖。
   
   // 視窗大小／位置記憶：移動與縮放後防抖寫回；關閉時立即寫回（含最大化狀態）。
@@ -2547,6 +2575,17 @@ function registerWindowIpc() {
     mainWindow.setFullScreen(next);
     return {ok: true, fullscreen: next};
   });
+  ipcMain.handle('audio:background-mute:get', event => {
+    assertTrustedRenderer(event);
+    return {ok: true, enabled: backgroundMuteEnabled};
+  });
+  ipcMain.handle('audio:background-mute:set', (event, value) => {
+    assertTrustedRenderer(event);
+    backgroundMuteEnabled = value === true;
+    saveAudioSettings();
+    applyBackgroundMute(mainWindow, backgroundMuteEnabled ? false : true);
+    return {ok: true, enabled: backgroundMuteEnabled};
+  });
 }
 app.whenReady().then(async () => {
   try {
@@ -2556,6 +2595,7 @@ app.whenReady().then(async () => {
   registerSceneImageIpc();
   attachSceneImageCapture();
   registerWindowIpc();
+  loadAudioSettings();
   // R51｜Google 帳號不預設：renderer 同步「開啟 Gemini 時先選帳號」開關。
   ipcMain.handle('ai-web:set-ask-account', (event, value) => {
     assertTrustedRenderer(event);
