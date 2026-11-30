@@ -44,7 +44,8 @@ export const BGM_TRACK_LIST = Object.freeze([
   { key: 'moon_bird',       id: 'bgm-wonder',          title: '月鳥降臨',             mood: '月夜奇跡',   file: 'assets/bgm/bgm-wonder.m4a' },
   { key: 'ending',          id: 'bgm-ending',          title: '未竟錄的最後一頁',     mood: '故事結局',   file: 'assets/bgm/bgm-ending.m4a' },
   { key: 'tears',           id: 'bgm-tears',           title: '雨夜的眼淚',           mood: '脆弱淚光',   file: 'assets/bgm/bgm-tears.m4a' },
-  { key: 'oracle',          id: 'bgm-oracle',          title: '神諭的索引',           mood: '解謎好奇',   file: 'assets/bgm/bgm-oracle.m4a' }
+  { key: 'oracle',          id: 'bgm-oracle',          title: '神諭的索引',           mood: '解謎好奇',   file: 'assets/bgm/bgm-oracle.m4a' },
+  { key: 'daily',           id: 'bgm-daily',           title: '街角的晚風',           mood: '日常陪伴',   file: 'assets/bgm/bgm-daily.m4a' }
 ]);
 
 /** 場景鍵與事件旗標對應之預設曲目註冊表（可由 scenePacks.json 覆寫） */
@@ -73,6 +74,10 @@ export const DEFAULT_BGM_CATALOG = Object.freeze({
   'claude-mood-greek-oracle': { id: 'bgm-oracle',      title: '神諭的索引',           file: 'assets/bgm/bgm-oracle.m4a' },
   'claude-mood-desk-writing': { id: 'bgm-oracle',      title: '神諭的索引',           file: 'assets/bgm/bgm-oracle.m4a' },
   'claude-mood-desk-headache':{ id: 'bgm-oracle',      title: '神諭的索引',           file: 'assets/bgm/bgm-oracle.m4a' },
+  'claude-mood-konbini-night': { id: 'bgm-daily',      title: '街角的晚風',           file: 'assets/bgm/bgm-daily.m4a' },
+  'claude-mood-station-dusk':  { id: 'bgm-daily',      title: '街角的晚風',           file: 'assets/bgm/bgm-daily.m4a' },
+  'claude-mood-cafe-latte':    { id: 'bgm-daily',      title: '街角的晚風',           file: 'assets/bgm/bgm-daily.m4a' },
+  'claude-mood-kitchen-cook':  { id: 'bgm-daily',      title: '街角的晚風',           file: 'assets/bgm/bgm-daily.m4a' },
   'cheek_pinch':        { id: 'bgm-event-playful',   title: '才不是故意的',         file: 'assets/bgm/bgm-event-playful.m4a' },
   'outing_memory':      { id: 'bgm-event-playful',   title: '才不是故意的',         file: 'assets/bgm/bgm-event-playful.m4a' },
   'lakeside_sunset':    { id: 'bgm-event-playful',   title: '才不是故意的',         file: 'assets/bgm/bgm-event-playful.m4a' },

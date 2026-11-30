@@ -173,6 +173,12 @@
 - `bgm-player.js` 增至 14 首並註冊事件 ID；BGM-CREDITS／BGM-規格書／BGM-規劃同步；bundle 971,702 bytes。
 - 驗證：bgm-player 4/4、ESM 211/211、i18n 545、scan3 全綠；兩檔 ffmpeg 解碼 0 錯。
 - 打包：v4.6.52 NSIS，`dist\Claude娘 - Windows 11 電腦版-Setup-4.6.52-x64.exe`，**197,586,654 bytes**，SHA256 `62370A04E74297A1F94A3D85BFB066D7952191E4683CC2F4538FE8725151281F`；SHA256 檔與 `RELEASE-NOTES-4.6.52.md` 同步。`app.asar` 1,407 筆，14 首 M4A 與授權檔皆在；未簽章。Release 已發布：`https://github.com/we16a1-star/we16a1-star-cIaude-Anthropomorphis-woman-/releases/tag/v4.6.52`。
+
+## 2026-11-30（日常 CG 曲）
+
+- 補 `bgm-daily`《街角的晚風》（C major／88／43.64s／707,964 bytes，SHA256 `B19342D71CAA35CDC1D5C2D3FA5A4CD60D79357D527E2A6F33EE18085AD3EED4`），綁 `konbini-night`／`station-dusk`／`cafe-latte`／`kitchen-cook`；因剩餘體積僅 1.16 MB，改用 128 kbps。BGM 共 15 首、24.51 MB ≤ 25 MB。
+- `bgm-player.js` 增至 15 首並註冊事件 ID；BGM-CREDITS／BGM-規格書／BGM-規劃同步；bundle 972,293 bytes。
+- 測試：bgm-player 4/4、ESM 211/211、i18n 545、scan3 全綠；ffmpeg 解碼 0 錯。
 - **已推送（11/29）**：repo `we16a1-star/we16a1-star-cIaude-Anthropomorphis-woman-`，分支 `main`，commit `9f53b85`（`14ddbe5..9f53b85`）。只推本輪 14 個原始碼／素材檔；工作區另有約 781 個量測暫存與舊版差異**未推送**，仍在 `v2.0-modifications\`。commit 作者使用 GitHub noreply 信箱（此處不紀錄完整字串，避免 PII 掃描命中）。
 
 ## 2026-11-29（v4.6.49 打包）

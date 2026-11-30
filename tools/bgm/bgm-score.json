@@ -1427,6 +1427,80 @@
         }
       },
       "promptEn": "Curious clue-solving cue, D dorian, 84 BPM, 4/4. Pizzicato strings and soft marimba trace a quick inquisitive motif, celesta sparkles answer like clues lighting up one by one. Library desk, an old oracle text, focused but playful, no horror, no vocals, no drums, seamless loop, about 45 seconds."
+    },
+    {
+      "id": "bgm-daily",
+      "title": "街角的晚風",
+      "use": "情緒 CG：konbini-night、station-dusk、cafe-latte、kitchen-cook",
+      "key": "C major",
+      "bpm": 88,
+      "timeSig": [
+        4,
+        4
+      ],
+      "reverbSec": 1.8,
+      "form": [
+        "A",
+        "A2"
+      ],
+      "sections": {
+        "A": {
+          "chords": [
+            "C",
+            "Am",
+            "F",
+            "G",
+            "C/E",
+            "Dm",
+            "F",
+            "G"
+          ],
+          "melody": [
+            "G4:1 C5:1 E5:2",
+            "D5:1 C5:1 A4:2",
+            "F4:1 A4:1 C5:2",
+            "G4:2 E4:2",
+            "G4:1 C5:1 E5:1 G5:1",
+            "F5:2 E5:2",
+            "D5:1 E5:1 C5:1 A4:1",
+            "G4:4"
+          ],
+          "layers": [
+            {
+              "inst": "flute",
+              "role": "melody",
+              "gainDb": -14,
+              "sendDb": -9
+            },
+            {
+              "inst": "felt-piano",
+              "role": "comp",
+              "pattern": "broken-8ths-1-5-8-10-soft",
+              "gainDb": -19,
+              "sendDb": -10
+            },
+            {
+              "inst": "pizzicato",
+              "role": "comp",
+              "pattern": "root-fifth-quarters-staccato",
+              "gainDb": -22,
+              "sendDb": -12
+            },
+            {
+              "inst": "upright-bass",
+              "role": "bass",
+              "pattern": "root-half-notes",
+              "gainDb": -20,
+              "sendDb": -18
+            }
+          ]
+        },
+        "A2": {
+          "same": "A",
+          "changes": "旋律改由 clarinet 接手（-13 dB）；長笛在偶數小節尾加一記上行裝飾音（-20 dB），像晚風掠過街角"
+        }
+      },
+      "promptEn": "Warm everyday slice-of-life cue, C major, 88 BPM, 4/4. Flute and clarinet trade a light rising tune over soft piano and pizzicato, like walking home from a convenience store at dusk or sharing coffee in a quiet cafe. Cozy, unhurried, no vocals, no drums, seamless loop, about 45 seconds."
     }
   ],
   "patterns": {
