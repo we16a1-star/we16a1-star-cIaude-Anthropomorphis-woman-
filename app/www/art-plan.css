@@ -2035,7 +2035,7 @@
   bottom: calc(100% + 6px);
   right: 0;
   z-index: 20;
-  min-width: 156px;
+  min-width: 220px;
   padding: 6px;
   border: 1px solid rgba(212, 185, 117, .55);
   border-radius: 10px;
@@ -2072,6 +2072,33 @@
   border-top: 1px solid rgba(212, 185, 117, .28);
   border-radius: 0 0 7px 7px;
   color: #E9C168;
+}
+
+#app #tab-story .vn-audio-pop-vol {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  font-size: 11px;
+  color: #F3EADB;
+}
+
+#app #tab-story .vn-audio-pop-vol label {
+  flex: 0 0 auto;
+  color: #E9C168;
+  white-space: nowrap;
+}
+
+#app #tab-story .vn-audio-pop-vol input[type="range"] {
+  flex: 1 1 auto;
+  min-width: 70px;
+  accent-color: #C8A24A;
+}
+
+#app #tab-story .vn-audio-pop-vol span {
+  flex: 0 0 36px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .vn-backlog-modal {

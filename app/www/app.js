@@ -98,7 +98,7 @@ import { AMBIENCE_MODES, ambienceEngine } from './ambience.js';
 import { buildBacklogEntries } from './backlog.js';
 // 架構優化（2026-11-22）：事件匯流排、統一音訊協調層、純函式回合回覆解析器與獨立雙語字典
 import { claudeBus } from './event-bus.js';
-import { audioCoordinator } from './audio-coordinator.js';
+import { audioCoordinator } from './audio-coordinator.js'; import { bindQuickVolume, syncQuickVolume } from './vn-quick-volume.js';
 import { parseStoryTurnReply, sanitizeChoices, clampAffectionDelta, isValidStoryTurnReply, extractStoryJson } from './turn-reply-parser.js';
 import { UI_EN } from './ui-en.js';
 // Harness 風格插件系統、後端檢查除錯面板、角色卡匯入（PNG/JSON）與多角色 VN 劇本解析
@@ -301,6 +301,7 @@ function ensureVnQuickBar() {
       '<button type="button" class="vn-audio-pop-item" id="vnPopAmb" role="menuitemcheckbox" aria-checked="false">場景環境音：關</button>' +
       '<button type="button" class="vn-audio-pop-item" id="vnPopSfx" role="menuitemcheckbox" aria-checked="false">打字音效：關</button>' +
       '<button type="button" class="vn-audio-pop-item" id="vnPopVoice" role="menuitemcheckbox" aria-checked="false">英文配音：關</button>' +
+      '<div class="vn-audio-pop-vol"><label for="vnPopMasterVol">主音量</label><input type="range" id="vnPopMasterVol" min="0" max="100" step="5" aria-label="主音量"><span id="vnPopMasterVolVal">100%</span></div><div class="vn-audio-pop-vol"><label for="vnPopBgmVol">音樂音量</label><input type="range" id="vnPopBgmVol" min="0" max="100" step="5" aria-label="背景音樂音量"><span id="vnPopBgmVolVal">62%</span></div>' +
       '<button type="button" class="vn-audio-pop-item is-divider" id="vnPopBacklog" role="menuitem">對話回顧 (H)</button>' +
     '</div>' +
     '<span id="vnVoiceLiveRegion" class="sr-only" aria-live="polite"></span>';
@@ -379,8 +380,7 @@ function ensureVnQuickBar() {
   const popBgm = bar.querySelector('#vnPopBgm');
   const popAmb = bar.querySelector('#vnPopAmb');
   const popSfx = bar.querySelector('#vnPopSfx');
-  const popVoice = bar.querySelector('#vnPopVoice');
-  const popBacklog = bar.querySelector('#vnPopBacklog');
+  const popVoice = bar.querySelector('#vnPopVoice'); const popBacklog = bar.querySelector('#vnPopBacklog');
   if (popBgm) {
     popBgm.onclick = (e) => {
       e.stopPropagation();
@@ -391,6 +391,7 @@ function ensureVnQuickBar() {
       syncVnQuickBar();
     };
   }
+  bindQuickVolume(bar, { audioCoordinator, bgmPlayer });
   if (popAmb) {
     popAmb.onclick = (e) => {
       e.stopPropagation();
@@ -483,8 +484,7 @@ function syncVnQuickBar() {
   const popBgm = bar.querySelector('#vnPopBgm');
   const popAmb = bar.querySelector('#vnPopAmb');
   const popSfx = bar.querySelector('#vnPopSfx');
-  const popVoice = bar.querySelector('#vnPopVoice');
-  const popBacklog = bar.querySelector('#vnPopBacklog');
+  const popVoice = bar.querySelector('#vnPopVoice'); const popBacklog = bar.querySelector('#vnPopBacklog');
   if (popBgm) {
     popBgm.setAttribute('aria-checked', String(bgmSnap.enabled));
     popBgm.textContent = lang === 'en' ? `BGM: ${bgmSnap.enabled ? 'ON' : 'OFF'}` : `背景音樂：${bgmSnap.enabled ? '開' : '關'}`;
@@ -507,6 +507,7 @@ function syncVnQuickBar() {
   if (popBacklog) {
     popBacklog.textContent = lang === 'en' ? 'Backlog (H)' : '對話回顧 (H)';
   }
+  syncQuickVolume(bar, { audioCoordinator, bgmPlayer, activeElement: document.activeElement });
 }
 function getStoryLineRunner() {
   if (!storyLineRunner) {

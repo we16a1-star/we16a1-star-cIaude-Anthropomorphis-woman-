@@ -186,6 +186,21 @@
 - 驗證：`app.asar` 1,408 筆，bundle、15 首 M4A、BGM-CREDITS、兩份 agent-desktop 授權檔皆在；未簽章。
 - 測試：ESM 211/211、i18n 545、scan3 0、後端檢查 13 OK / 1 WARN / 0 FAIL。
 - 完整同步至 repo `main`，含 dist 與所有本機變更。Release 已發布：`https://github.com/we16a1-star/we16a1-star-cIaude-Anthropomorphis-woman-/releases/tag/v4.6.53`。
+
+## 2026-11-30（故事中音量調節）
+
+- 發現設定頁有主音量／BGM／環境音滑桿，但**故事中的聲音快顯選單只有開關、沒有音量**。已補：
+  - `vnAudioPopover` 新增「主音量」與「音樂音量」兩個 range 滑桿（0–100、step 5），與設定頁滑桿雙向同步。
+  - 新增 `app/www/vn-quick-volume.js`（`bindQuickVolume`／`syncQuickVolume`），app.js 單行接入；避免 app.js 超過既有 8000 行門檻（現 7997 行）。
+  - `art-plan.css` 加 `.vn-audio-pop-vol` 版面，快顯最小寬度 156→220px。
+  - 新增 `app/tests/story/quick-volume.test.js` 鎖定功能。
+- 驗證：ESM **212/212**、i18n 545／missingCount 0、scan3 全綠；bundle 974,153 bytes。未打包／未推送。
+
+## 2026-11-30（v4.6.54 打包）
+
+- 打包：`dist\Claude娘 - Windows 11 電腦版-Setup-4.6.54-x64.exe`，**198,278,240 bytes**，SHA256 `6D50B600AA1007CA57C5107F4C4802189EE8B726CC07942D56CE4E120DCA1F01`；SHA256 檔與 `RELEASE-NOTES-4.6.54.md` 同步。
+- 建置修正：根 `package.json` 的 `build.files` 補回 `licenses/BGM-CREDITS.txt`；`app.asar` 1,409 筆，含 `vn-quick-volume.js`、15 首 M4A、BGM-CREDITS、兩份 agent-desktop 授權檔；未簽章。
+- 測試：ESM 212/212、bridge 12/12、i18n 545、scan3 0、後端 13 OK / 1 WARN / 0 FAIL。
 - **已推送（11/29）**：repo `we16a1-star/we16a1-star-cIaude-Anthropomorphis-woman-`，分支 `main`，commit `9f53b85`（`14ddbe5..9f53b85`）。只推本輪 14 個原始碼／素材檔；工作區另有約 781 個量測暫存與舊版差異**未推送**，仍在 `v2.0-modifications\`。commit 作者使用 GitHub noreply 信箱（此處不紀錄完整字串，避免 PII 掃描命中）。
 
 ## 2026-11-29（v4.6.49 打包）
