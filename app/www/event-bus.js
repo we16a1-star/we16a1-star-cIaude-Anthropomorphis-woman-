@@ -9,6 +9,7 @@
  *   - `emotion:changed`     { emotion, intensity, token }
  *   - `audio:state`         { masterVolume, masterMuted, bgm, ambience, voice }
  *   - `turn:applied`        { role, emotion, eventFlag, hasSpokenEn }
+ *   - `immersion:changed`   { enabled, uiHidden, source }  — 全域沉浸模式開關
  *
  * 掛載於 `window.__claudeBus`，讓維持零頂層 import 之 `story-art.js`（相容 CJS 測試）
  * 也能透過統一事件管道與音訊／UI 子系統通訊，不再散落跨模組全域函式呼叫。

@@ -3343,6 +3343,52 @@
   transition: opacity .22s ease;
 }
 
+/* 全域沉浸模式：補齊 body 層浮層（手機面板掛在 body，不受 vn-ui-hidden 影響） */
+body.cinematic-mode #sgPhonePanel {
+  display: none !important;
+}
+
+#app #tab-story.cinematic-mode .vn-show-ui-pill {
+  display: none !important;
+}
+
+#app #tab-story .vn-cinematic-pill {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  padding: 4px 13px;
+  border: 1px solid rgba(233, 193, 104, .55);
+  border-radius: 999px;
+  background: rgba(24, 17, 12, .72);
+  color: #F3EADB;
+  font-size: 11px;
+  cursor: pointer;
+  pointer-events: auto;
+  backdrop-filter: blur(6px);
+  transition: opacity .22s ease, border-color .2s ease, background .2s ease;
+}
+
+#app #tab-story .vn-cinematic-pill[hidden] {
+  display: none !important;
+}
+
+#app #tab-story .vn-cinematic-pill:hover {
+  border-color: #E9C168;
+  background: rgba(42, 30, 20, .9);
+}
+
+#app #tab-story .vn-quick-cinematic-btn[aria-pressed="true"] {
+  border-color: rgba(233, 193, 104, .8);
+  background: rgba(217, 164, 65, .22);
+  color: #FFF2D2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #app #tab-story .vn-cinematic-pill { transition: none; }
+}
+
 #app #tab-story .vn-show-ui-pill {
   position: absolute;
   top: 14px;

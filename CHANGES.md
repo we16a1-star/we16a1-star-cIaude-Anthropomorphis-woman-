@@ -243,6 +243,20 @@
 - 此修正與 v4.6.56 其餘變更合併打包（避免重複上傳 LFS）：`dist\Claude娘 - Windows 11 電腦版-Setup-4.6.56-x64.exe`，**186,508,909 bytes**，SHA256 `0EB7E3D02A204EBBB3357CC7B30A6B7DF1FC7A5CAFA3F41735A63CCF34232C68`；`app.asar` 1,375 筆，授權檔與 15 首 M4A 齊全。
 - **Release 已發布**：`https://github.com/we16a1-star/we16a1-star-cIaude-Anthropomorphis-woman-/releases/tag/v4.6.56`（assets：`ClaudeNiang-Windows11-Setup-4.6.56-x64.exe`、`SHA256-4.6.56-Setup.txt`、`RELEASE-NOTES-4.6.56.md`）。commit `548aef7` 已同步 `main`（LFS 186 MB）。
 
+## 2026-11-30（全域沉浸模式）
+
+- 盤點後確認：底層沉浸素材（15 首 BGM、環境音、光影粒子、CG／表情、立繪、手機、等待插圖）已完備，缺的是**單一有狀態、會持久化、會發事件、且涵蓋 body 層浮層的全域開關**。
+- `vn-immersion.js` 新增全域沉浸模式：`M` 鍵／快速列「沉浸」鈕；狀態存 `claude_novel_cinematic_mode_v1`，重開還原；V／Esc／點舞台退出時連帶關閉並寫回偏好。
+- 廣播 `immersion:changed { enabled, uiHidden, source }`（EventBus＋window CustomEvent），補進 `event-bus.js` 事件約定。
+- `bgm-immersion-adjust.js` 監聽該事件，沉浸期間 `audioBus.setFocus(true)`，與滑桿聚焦共用狀態（`active || cinematicFocus`），互不覆蓋。Runtime 實測開／關觸發 `[true,false]`。
+- `art-plan.css` 補齊 body 層 `#sgPhonePanel` 隱藏、`#vnCinematicPill` 沉浸中標籤、沉浸鈕 pressed 樣式。快捷鍵說明改為「F11 只放大視窗；M 才是完整沉浸」。
+- 新增 `app/tests/story/cinematic-mode.test.js`；`bgm-immersion-adjust.test.js` 同步新契約。驗證：ESM **219/219**、i18n 545／missingCount 0、scan3 `TOTAL ISSUES=0`。
+
+## 2026-11-30（v4.6.57 打包）
+
+- 打包：`dist\Claude娘 - Windows 11 電腦版-Setup-4.6.57-x64.exe`，**186,509,639 bytes**，SHA256 `C22885BDCA98C6CF7A1AE33EDB30AE7230EE1C8E368C7DB44EDDFDEFC7AF1AB9`；SHA256 檔與 `RELEASE-NOTES-4.6.57.md` 同步。
+- `app.asar` 1,375 筆，含 `vn-immersion.js`、`bgm-immersion-adjust.js`、`wait-interlude.js`、`bg-mute.js`、`vn-quick-volume.js`、15 首 M4A、BGM-CREDITS 與兩份 agent-desktop 授權檔；backup-old 排除；未簽章。Release 待推送完成後發布。
+
 ## 2026-11-29（v4.6.49 打包）
 
 - 以 `%TEMP%\opencode\claude-g43-npm` 建置樹同步最新 `app/`，版本號由 4.6.45／4.6.48 統一為 **4.6.49**，esbuild 重建 bundle（956.8 KB），`electron-builder --win nsis` 打包，`prune-pack.cjs` 精簡 7.27 MB。

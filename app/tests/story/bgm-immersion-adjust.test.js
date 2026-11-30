@@ -18,7 +18,8 @@ test('沉浸式 BGM 調整：三處滑桿共用聚焦回饋與曲目標籤', () 
   assert.ok(moduleSource.includes("'vnBgmVolume'"), '應涵蓋設定頁滑桿');
   assert.ok(moduleSource.includes("'vnPopBgmVol'"), '應涵蓋快顯滑桿');
   assert.ok(moduleSource.includes("'vnBgmBoxVol'"), '應涵蓋音樂盒滑桿');
-  assert.ok(moduleSource.includes('audioBus.setFocus(on)'), '調整時應聚焦 BGM');
+  assert.ok(moduleSource.includes('audioBus.setFocus(active || cinematicFocus)'), '調整或沉浸模式時應聚焦 BGM');
+  assert.ok(moduleSource.includes("claudeBus.on('immersion:changed'"), '應監聽全域沉浸模式事件');
   assert.ok(moduleSource.includes('vnPopBgmVolTrack'), '快顯滑桿應顯示目前曲目');
   assert.ok(appSource.includes("from './bgm-immersion-adjust.js'"), 'app.js 應接入模組');
   assert.ok(appSource.includes('bindImmersiveBgmVolume({ audioBus, bgmPlayer })'), 'app.js 應綁定沉浸式調整');

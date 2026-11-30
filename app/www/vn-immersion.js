@@ -1,8 +1,13 @@
 // Galgame 全介面沉浸操控模組（參考 GitHub JayziLi/AnimaVN 互動規範設計）
 // 獨立運作，不修改 app.js / app.bundle.js：
 // - 觀賞／隱藏 UI 模式（V 鍵、舞台空白處右鍵／雙擊、快速列「觀賞」鈕）
+// - 全域沉浸模式（M 鍵／快速列「沉浸」鈕）：收起 HUD、強化音景、持久化並廣播 immersion:changed
 // - 滾輪上滑開啟對話回顧 Backlog（自動避開可捲動文本框內部捲動）
 // - 快捷鍵一覽浮層（? 鍵開啟，Esc 關閉）
+
+import { claudeBus } from './event-bus.js';
+
+const CINEMATIC_STORAGE_KEY = 'claude_novel_cinematic_mode_v1';
 
 const INTERACTIVE_UI_SELECTOR =
   '.vn-dialogue-window, .choices, .pending-turn, #choices, .start-panel, .game-hud, .story-hud, .story-tool-status, #vnQuickBar, .game-menu, .story-exit-screen, summary, details, button, a, input, textarea, select, [role="dialog"]';
@@ -73,6 +78,7 @@ export function createImmersionController({
   isStoryActive,
 } = {}) {
   let uiHidden = false;
+  let cinematic = false;
   let helpOpen = false;
   let hintTimer = null;
 
@@ -134,6 +140,7 @@ export function createImmersionController({
         </div>
         <ul class="vn-shortcuts-list">
           <li><kbd>V</kbd> / <kbd>右鍵空白處</kbd> / <kbd>雙擊空白處</kbd><span>切換純享觀賞模式（隱藏／顯示介面）</span></li>
+          <li><kbd>M</kbd><span>一鍵沉浸模式：收起全部 HUD、強化音景與光影，狀態自動保存（再按一次或點左上角標籤離開）</span></li>
           <li><kbd>滾輪上滑</kbd> / <kbd>H</kbd> / <kbd>回顧</kbd><span>開啟歷史對話回顧（LOG / Backlog）</span></li>
           <li><kbd>[</kbd> / <kbd>]</kbd> / <kbd>A−</kbd> <kbd>A+</kbd><span>即時縮小／放大故事對話與全介面字體大小（85%～200%，點百分比重設 100%）</span></li>
           <li><kbd>快存</kbd> / <kbd>快讀</kbd> / <kbd>存檔</kbd><span>故事對話窗右下 Galgame 指令列一鍵快速存檔（Q.SAVE）、快速讀檔（Q.LOAD）與存讀檔選單（SAVE）</span></li>
@@ -142,7 +149,7 @@ export function createImmersionController({
           <li><kbd>T</kbd><span>開啟／關閉 AI 即時劇情時間軸與動態里程碑</span></li>
           <li><kbd>P</kbd><span>拿出／收起手機（回覆簡訊／來電／傳訊影響劇情；可於選單或設定開關）</span></li>
           <li><kbd>1</kbd>–<kbd>7</kbd><span>切換對話情緒表情與立繪神態</span></li>
-          <li><kbd>F11</kbd><span>切換全視窗沉浸檢視</span></li>
+          <li><kbd>F11</kbd><span>切換全視窗（只放大視窗；要連 HUD 一起收起請按 M）</span></li>
           <li><kbd>?</kbd><span>開啟或關閉本快捷鍵說明</span></li>
         </ul>
       </div>
@@ -155,8 +162,66 @@ export function createImmersionController({
     return modal;
   }
 
-  function setUiHidden(next) {
+  function ensureCinematicPill(stage) {
+    if (!doc || !stage) return null;
+    let pill = stage.querySelector('#vnCinematicPill');
+    if (!pill) {
+      pill = doc.createElement('button');
+      pill.id = 'vnCinematicPill';
+      pill.type = 'button';
+      pill.className = 'vn-cinematic-pill';
+      pill.textContent = '🎬 沉浸中 · 按 M 退出';
+      pill.addEventListener('click', (e) => { e.stopPropagation(); setCinematicMode(false, 'pill'); });
+      stage.appendChild(pill);
+    }
+    return pill;
+  }
+
+  function emitImmersion(source) {
+    const detail = { enabled: cinematic, uiHidden, source };
+    try { claudeBus.emit('immersion:changed', detail); } catch (_) {}
+    try {
+      if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+        window.dispatchEvent(new CustomEvent('immersion:changed', { detail }));
+      }
+    } catch (_) {}
+  }
+
+  function applyCinematicState() {
+    const body = doc?.body || doc?.documentElement;
+    if (body) body.classList.toggle('cinematic-mode', cinematic);
+    const tab = getTab();
+    if (tab) tab.classList.toggle('cinematic-mode', cinematic);
+    const btn = doc?.getElementById('vnQuickCinematic');
+    if (btn) btn.setAttribute('aria-pressed', cinematic ? 'true' : 'false');
+    const pill = ensureCinematicPill(getStage());
+    if (pill) pill.hidden = !cinematic;
+  }
+
+  function loadCinematicPreference() {
+    try {
+      if (typeof localStorage !== 'undefined') cinematic = localStorage.getItem(CINEMATIC_STORAGE_KEY) === '1';
+    } catch (_) { cinematic = false; }
+  }
+
+  function setCinematicMode(next, source = 'api') {
+    cinematic = Boolean(next);
+    try {
+      if (typeof localStorage !== 'undefined') localStorage.setItem(CINEMATIC_STORAGE_KEY, cinematic ? '1' : '0');
+    } catch (_) {}
+    return setUiHidden(cinematic, source, true);
+  }
+
+  function toggleCinematicMode(source = 'shortcut') {
+    return setCinematicMode(!cinematic, source);
+  }
+
+  function setUiHidden(next, source = 'ui', fromCinematic = false) {
     uiHidden = Boolean(next);
+    if (!fromCinematic && !uiHidden && cinematic) {
+      cinematic = false;
+      try { if (typeof localStorage !== 'undefined') localStorage.setItem(CINEMATIC_STORAGE_KEY, '0'); } catch (_) {}
+    }
     const tab = getTab();
     const stage = getStage();
     if (tab) tab.classList.toggle('vn-ui-hidden', uiHidden);
@@ -166,6 +231,11 @@ export function createImmersionController({
     if (pill) pill.hidden = !uiHidden;
 
     const hint = ensureViewHint(stage);
+    if (hint && !hint.hidden) {
+      hint.textContent = cinematic ? '沉浸模式：按 M、V 或 Esc 離開' : '觀賞模式：點擊舞台任意處、按 V 或 Esc 顯示介面';
+    }
+    applyCinematicState();
+    emitImmersion(source);
     if (hintTimer) {
       clearTimeout(hintTimer);
       hintTimer = null;
@@ -452,6 +522,17 @@ export function createImmersionController({
         });
         quickBar.appendChild(btn);
       }
+      if (!quickBar.querySelector('#vnQuickCinematic')) {
+        const cineBtn = doc.createElement('button');
+        cineBtn.id = 'vnQuickCinematic';
+        cineBtn.type = 'button';
+        cineBtn.className = 'vn-quick-btn vn-quick-cinematic-btn';
+        cineBtn.textContent = '沉浸';
+        cineBtn.title = '一鍵沉浸模式（M）：收起 HUD、強化音景與光影';
+        cineBtn.setAttribute('aria-pressed', cinematic ? 'true' : 'false');
+        cineBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleCinematicMode('quickbar'); });
+        quickBar.appendChild(cineBtn);
+      }
       if (!quickBar.querySelector('#vnQuickHelpBtn')) {
         const helpBtn = doc.createElement('button');
         helpBtn.id = 'vnQuickHelpBtn';
@@ -597,7 +678,7 @@ export function createImmersionController({
             return;
           }
 
-          if (uiHidden && (e.key === 'Escape' || e.key === 'v' || e.key === 'V' || e.key === ' ')) {
+          if (uiHidden && (e.key === 'Escape' || e.key === 'v' || e.key === 'V' || e.key === ' ' || e.key === 'm' || e.key === 'M')) {
             e.preventDefault();
             e.stopImmediatePropagation();
             setUiHidden(false);
@@ -609,6 +690,9 @@ export function createImmersionController({
           if (e.key === 'v' || e.key === 'V') {
             e.preventDefault();
             toggleUiHidden();
+          } else if (e.key === 'm' || e.key === 'M') {
+            e.preventDefault();
+            toggleCinematicMode('key');
           } else if (e.key === '[') {
             e.preventDefault();
             stepFontScale(-1);
@@ -627,8 +711,10 @@ export function createImmersionController({
 
   function init() {
     if (!doc) return;
+    loadCinematicPreference();
     bindStageAndKeys();
     mountQuickButton();
+    if (cinematic) setUiHidden(true, 'restore', true);
     if (typeof MutationObserver === 'function') {
       const obs = new MutationObserver(() => {
         bindStageAndKeys();
@@ -640,9 +726,12 @@ export function createImmersionController({
 
   return {
     isUiHidden: () => uiHidden,
+    isCinematicMode: () => cinematic,
     isHelpOpen: () => helpOpen,
     setUiHidden,
     toggleUiHidden,
+    setCinematicMode,
+    toggleCinematicMode,
     openShortcuts,
     closeShortcuts,
     toggleShortcuts,
