@@ -172,7 +172,7 @@
 - 補兩首原創曲：`bgm-tears`《雨夜的眼淚》（A minor／58／66.21s／1,345,514 bytes，SHA256 `ED686243D664E5F0DB03932C5E26D354D0E75E38E8C33B8419AAAB44BD864757`，綁 midnight-cry／rain-tears）、`bgm-oracle`《神諭的索引》（D dorian／84／45.71s／940,902 bytes，SHA256 `C2FAF575DD0DA3C5B3BCBBB31EDF28408AB55B4CC15A2BA7CA3F99DE25302962`，綁 greek-oracle／desk-writing／desk-headache）。BGM 共 14 首、23.84 MB ≤ 25 MB。
 - `bgm-player.js` 增至 14 首並註冊事件 ID；BGM-CREDITS／BGM-規格書／BGM-規劃同步；bundle 971,702 bytes。
 - 驗證：bgm-player 4/4、ESM 211/211、i18n 545、scan3 全綠；兩檔 ffmpeg 解碼 0 錯。
-- 打包：v4.6.52 NSIS，`dist\Claude娘 - Windows 11 電腦版-Setup-4.6.52-x64.exe`，**197,586,654 bytes**，SHA256 `62370A04E74297A1F94A3D85BFB066D7952191E4683CC2F4538FE8725151281F`；SHA256 檔與 `RELEASE-NOTES-4.6.52.md` 同步。`app.asar` 1,407 筆，14 首 M4A 與授權檔皆在；未簽章。
+- 打包：v4.6.52 NSIS，`dist\Claude娘 - Windows 11 電腦版-Setup-4.6.52-x64.exe`，**197,586,654 bytes**，SHA256 `62370A04E74297A1F94A3D85BFB066D7952191E4683CC2F4538FE8725151281F`；SHA256 檔與 `RELEASE-NOTES-4.6.52.md` 同步。`app.asar` 1,407 筆，14 首 M4A 與授權檔皆在；未簽章。Release 已發布：`https://github.com/we16a1-star/we16a1-star-cIaude-Anthropomorphis-woman-/releases/tag/v4.6.52`。
 - **已推送（11/29）**：repo `we16a1-star/we16a1-star-cIaude-Anthropomorphis-woman-`，分支 `main`，commit `9f53b85`（`14ddbe5..9f53b85`）。只推本輪 14 個原始碼／素材檔；工作區另有約 781 個量測暫存與舊版差異**未推送**，仍在 `v2.0-modifications\`。commit 作者使用 GitHub noreply 信箱（此處不紀錄完整字串，避免 PII 掃描命中）。
 
 ## 2026-11-29（v4.6.49 打包）
