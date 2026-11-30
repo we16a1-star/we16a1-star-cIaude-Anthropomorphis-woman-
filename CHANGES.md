@@ -255,7 +255,8 @@
 ## 2026-11-30（v4.6.57 打包）
 
 - 打包：`dist\Claude娘 - Windows 11 電腦版-Setup-4.6.57-x64.exe`，**186,509,639 bytes**，SHA256 `C22885BDCA98C6CF7A1AE33EDB30AE7230EE1C8E368C7DB44EDDFDEFC7AF1AB9`；SHA256 檔與 `RELEASE-NOTES-4.6.57.md` 同步。
-- `app.asar` 1,375 筆，含 `vn-immersion.js`、`bgm-immersion-adjust.js`、`wait-interlude.js`、`bg-mute.js`、`vn-quick-volume.js`、15 首 M4A、BGM-CREDITS 與兩份 agent-desktop 授權檔；backup-old 排除；未簽章。Release 待推送完成後發布。
+- `app.asar` 1,375 筆，含 `vn-immersion.js`、`bgm-immersion-adjust.js`、`wait-interlude.js`、`bg-mute.js`、`vn-quick-volume.js`、15 首 M4A、BGM-CREDITS 與兩份 agent-desktop 授權檔；backup-old 排除；未簽章。
+- **Release 已發布**：`https://github.com/we16a1-star/we16a1-star-cIaude-Anthropomorphis-woman-/releases/tag/v4.6.57`（assets：`ClaudeNiang-Windows11-Setup-4.6.57-x64.exe`、`SHA256-4.6.57-Setup.txt`、`RELEASE-NOTES-4.6.57.md`）。commit `436afb6` 已同步 `main`（LFS 186 MB；第一次上傳逾時中止，重推後完成）。
 
 ## 2026-11-29（v4.6.49 打包）
 
