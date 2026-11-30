@@ -274,7 +274,8 @@
 - `wait-interlude.js`：不再因 `has-scene-image` 跳過等待畫面；前景仍為「思考中」插圖，背景改沿用 `#sceneGeneratedImage` 的目前場景插圖。換場鎖 `scene-image-swapping` 保留。
 - `art-plan.css` 新增故事沉浸樣式與 `prefers-reduced-motion` 保護；新增 `app/tests/story/story-immersion.test.js`。
 - 驗證：ESM **219/219**、i18n 545／missingCount 0、scan3 `TOTAL ISSUES=0`；Runtime 確認關鍵詞聯動與等待背景沿用。
-- 打包：`dist\Claude娘 - Windows 11 電腦版-Setup-4.6.59-x64.exe`，**186,510,630 bytes**，SHA256 `A9C420BF4658E0F6E6B544702A17867B35D38A9DD1D7469B21C5D2BF1846B4CF`；`app.asar` 1,376 筆含 `story-immersion.js`，不含 cinematic 開關。Release 待推送完成後發布。
+- 打包：`dist\Claude娘 - Windows 11 電腦版-Setup-4.6.59-x64.exe`，**186,510,630 bytes**，SHA256 `A9C420BF4658E0F6E6B544702A17867B35D38A9DD1D7469B21C5D2BF1846B4CF`；`app.asar` 1,376 筆含 `story-immersion.js`，不含 cinematic 開關。
+- **Release 已發布**：`https://github.com/we16a1-star/we16a1-star-cIaude-Anthropomorphis-woman-/releases/tag/v4.6.59`（assets：`ClaudeNiang-Windows11-Setup-4.6.59-x64.exe`、`SHA256-4.6.59-Setup.txt`、`RELEASE-NOTES-4.6.59.md`）。commit `f6b3496` 已同步 `main`（LFS 188 MB）。
 
 ## 2026-11-29（v4.6.49 打包）
 
