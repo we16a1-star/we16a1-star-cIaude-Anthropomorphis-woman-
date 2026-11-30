@@ -179,6 +179,13 @@
 - 補 `bgm-daily`《街角的晚風》（C major／88／43.64s／707,964 bytes，SHA256 `B19342D71CAA35CDC1D5C2D3FA5A4CD60D79357D527E2A6F33EE18085AD3EED4`），綁 `konbini-night`／`station-dusk`／`cafe-latte`／`kitchen-cook`；因剩餘體積僅 1.16 MB，改用 128 kbps。BGM 共 15 首、24.51 MB ≤ 25 MB。
 - `bgm-player.js` 增至 15 首並註冊事件 ID；BGM-CREDITS／BGM-規格書／BGM-規劃同步；bundle 972,293 bytes。
 - 測試：bgm-player 4/4、ESM 211/211、i18n 545、scan3 全綠；ffmpeg 解碼 0 錯。
+
+## 2026-11-30（v4.6.53 打包與發布）
+
+- 打包：`dist\Claude娘 - Windows 11 電腦版-Setup-4.6.53-x64.exe`，**198,276,735 bytes**，SHA256 `EB222A7E2861BB64E60639EB7FCA5FF77392236429EF0E7C1DDCD9001B85B2F8`；SHA256 檔與 `RELEASE-NOTES-4.6.53.md` 同步。
+- 驗證：`app.asar` 1,408 筆，bundle、15 首 M4A、BGM-CREDITS、兩份 agent-desktop 授權檔皆在；未簽章。
+- 測試：ESM 211/211、i18n 545、scan3 0、後端檢查 13 OK / 1 WARN / 0 FAIL。
+- 完整同步至 repo `main`，含 dist 與所有本機變更。Release 已發布：`https://github.com/we16a1-star/we16a1-star-cIaude-Anthropomorphis-woman-/releases/tag/v4.6.53`。
 - **已推送（11/29）**：repo `we16a1-star/we16a1-star-cIaude-Anthropomorphis-woman-`，分支 `main`，commit `9f53b85`（`14ddbe5..9f53b85`）。只推本輪 14 個原始碼／素材檔；工作區另有約 781 個量測暫存與舊版差異**未推送**，仍在 `v2.0-modifications\`。commit 作者使用 GitHub noreply 信箱（此處不紀錄完整字串，避免 PII 掃描命中）。
 
 ## 2026-11-29（v4.6.49 打包）
