@@ -218,6 +218,30 @@
 - **Release 已發布**：`https://github.com/we16a1-star/we16a1-star-cIaude-Anthropomorphis-woman-/releases/tag/v4.6.55`（assets：`ClaudeNiang-Windows11-Setup-4.6.55-x64.exe`、`SHA256-4.6.55-Setup.txt`、`RELEASE-NOTES-4.6.55.md`）。
 - 推送：commit `4e64367`（4.6.54）與 `94eef42`（4.6.55）已同步至 `main`；LFS 397 MB 上傳完成。第二次推送因遠端已更新被拒（無影響）。
 
+## 2026-11-30（沉浸式 BGM 調整）
+
+- 發現三處 BGM 音量滑桿（設定頁／故事快顯／沉浸音樂盒）都直接改 level（0.05s 平滑），調整當下其他聲音照樣蓋著，缺乏「調整音樂」的沉浸感。已補分層回饋：
+  - `audio-bus.js` 新增 `setFocus(on)`，`FOCUS_DUCK_LEVEL = 0.55`；調整時 voice／fx／type 短暫退居背景，停止 0.9s 後依原 duck 狀態平滑還原。既有語音 duck 0.35 不變。
+  - `setLevel(channel, level, smoothSec)` 支援自訂平滑；調整期間 BGM 用 0.14s（一般 0.05s）。
+  - 新增 `app/www/bgm-immersion-adjust.js`，綁定三處滑桿的 `pointerdown/keydown/focus/input/change/pointerup/blur`，並在快顯滑桿下即時顯示目前曲目名。
+  - `art-plan.css` 加 `.vn-bgm-now-pill.is-tuning` 呼吸光暈、`.vn-bgm-vol-track` 曲目標籤，尊重 `prefers-reduced-motion`。
+  - app.js 單行接入（仍 7997 行，低於 8000 門檻）；新增 `bgm-immersion-adjust.test.js`。
+- 驗證：ESM **216/216**、i18n 545／missingCount 0、scan3 `TOTAL ISSUES=0`；bundle 977,535 bytes。
+
+## 2026-11-30（v4.6.56 打包）
+
+- 打包：`dist\Claude娘 - Windows 11 電腦版-Setup-4.6.56-x64.exe`，最終 **186,508,909 bytes**，SHA256 `0EB7E3D02A204EBBB3357CC7B30A6B7DF1FC7A5CAFA3F41735A63CCF34232C68`（含下述等待轉場修正）；SHA256 檔與 `RELEASE-NOTES-4.6.56.md` 同步。
+- 建置校正：打包前需從專案根複回 `package.json`（build tree 會被 `app/package.json` 覆蓋）。同步補齊兩份設定檔的 `build.files`：`app/package.json` 補入兩份 agent-desktop 授權檔；根 `package.json` 補入 `!www/assets/backup-old/**`。最終 `app.asar` 1,375 筆，含 `bgm-immersion-adjust.js`、`bg-mute.js`、`vn-quick-volume.js`、15 首 M4A、BGM-CREDITS 與兩份 agent-desktop 授權檔，backup-old 已排除；未簽章。
+- Runtime 驗證（假 DOM）：曲目標籤初始化為「🎵 書頁之間」；拖曳時 `setFocus(true)` + BGM 平滑 0.14s；0.9s 後 `setFocus(false)` 並還原預設平滑。
+- 測試：ESM **217/217**（等待轉場測試加入後）、i18n 545、scan3 0、後端 13 OK / 1 WARN / 0 FAIL。Release 待推送完成後發布。
+
+## 2026-11-30（等待中插圖接入轉場修正）
+
+- 問題：`loadSceneImage()` 在等待Blob讀取前就移除 `has-scene-image`，等待中介畫面的 observer 趁空檔閃現；且換場期間 `.loading-dot` 仍在，等待圖（z-index 4）會蓋住剛匯入的插圖約 1 秒。
+- 修正：`app.js` 新增 `setSceneSwapping(on)`，在 `g12SceneSwap()` 與 `loadSceneImage()` 全程加 `scene-image-swapping` class；`wait-interlude.js` 的 `blocked()` 認這個鎖，換場時 `wait=0` 跳過 `minVisible` 立即淡出。讀取 Blob 失敗由 `finally` 保證解鎖。app.js 7998 行（仍低於 8000 門檻）。
+- 新增 `app/tests/story/wait-scene-transition.test.js`；驗證 ESM **217/217**、i18n 545、scan3 `TOTAL ISSUES=0`。
+- 此修正與 v4.6.56 其餘變更合併打包（尚未發布，避免重複上傳 LFS）：`dist\Claude娘 - Windows 11 電腦版-Setup-4.6.56-x64.exe`，**186,508,909 bytes**，SHA256 `0EB7E3D02A204EBBB3357CC7B30A6B7DF1FC7A5CAFA3F41735A63CCF34232C68`；`app.asar` 1,375 筆，授權檔與 15 首 M4A 齊全。
+
 ## 2026-11-29（v4.6.49 打包）
 
 - 以 `%TEMP%\opencode\claude-g43-npm` 建置樹同步最新 `app/`，版本號由 4.6.45／4.6.48 統一為 **4.6.49**，esbuild 重建 bundle（956.8 KB），`electron-builder --win nsis` 打包，`prune-pack.cjs` 精簡 7.27 MB。

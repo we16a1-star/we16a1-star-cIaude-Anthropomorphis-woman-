@@ -26,7 +26,9 @@ export const DEFAULT_DUCK_LEVEL = 0.35;
 
 const DUCK_DOWN = 0.08;
 const DUCK_UP = 0.15;
-const LEVEL_SMOOTH = 0.05;
+export const LEVEL_SMOOTH = 0.05;
+/** 調整 BGM 時，其它聲道短暫退居背景的倍率（比語音 duck 0.35 溫和）。 */
+export const FOCUS_DUCK_LEVEL = 0.55;
 const RETRY_AFTER_MS = 30000;
 
 /**
@@ -86,6 +88,7 @@ export class AudioBus {
     this.levels = new Map(CHANNELS.map(ch => [ch, 1]));
     this.duckLevel = DEFAULT_DUCK_LEVEL;
     this.ducks = new Map();
+    this.focusOn = false; // 調整 BGM 時短暫聚焦：voice/fx/type 退居背景
     this.isActive = false;
     this.suspendTimer = null;
     this.unlockListeners = new Set();
@@ -179,12 +182,23 @@ export class AudioBus {
     }, Math.max(0, Number(suspendAfterMs) || 0));
   }
 
-  setLevel(channel, level) {
+  setLevel(channel, level, smoothSec) {
     const safe = Math.max(0, Math.min(1, Number(level) || 0));
     this.levels.set(channel, safe);
     const node = this.nodes?.get(channel);
     if (this.ctx && node) {
-      node.input.gain.setTargetAtTime(safe, this.ctx.currentTime, LEVEL_SMOOTH);
+      const smooth = Number.isFinite(smoothSec) ? Math.max(0.01, smoothSec) : LEVEL_SMOOTH;
+      node.input.gain.setTargetAtTime(safe, this.ctx.currentTime, smooth);
+    }
+  }
+
+  /** 調整 BGM 時聚焦音樂：其它聲道平滑壓低；關閉時依原 duck 狀態平滑還原。 */
+  setFocus(on) {
+    const next = Boolean(on);
+    if (this.focusOn === next) return;
+    this.focusOn = next;
+    for (const ch of CHANNELS) {
+      if (ch !== 'bgm') this.applyDuck(ch);
     }
   }
 
@@ -204,8 +218,10 @@ export class AudioBus {
     const g = node.duck.gain;
     const now = this.ctx.currentTime;
     const { target, timeConstant } = duckRamp(this.ducks, channel, this.duckLevel);
+    const focused = this.focusOn && channel !== 'bgm';
+    const finalTarget = focused ? Math.min(target, FOCUS_DUCK_LEVEL) : target;
     g.cancelScheduledValues(now);
-    g.setTargetAtTime(target, now, timeConstant);
+    g.setTargetAtTime(finalTarget, now, focused ? DUCK_DOWN : timeConstant);
   }
 
   shortContext() {

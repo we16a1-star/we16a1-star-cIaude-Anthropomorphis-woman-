@@ -98,7 +98,7 @@ import { AMBIENCE_MODES, ambienceEngine } from './ambience.js';
 import { buildBacklogEntries } from './backlog.js';
 // 架構優化（2026-11-22）：事件匯流排、統一音訊協調層、純函式回合回覆解析器與獨立雙語字典
 import { claudeBus } from './event-bus.js';
-import { audioCoordinator } from './audio-coordinator.js'; import { bindQuickVolume, syncQuickVolume } from './vn-quick-volume.js'; import { createBackgroundMuteRow, bindBackgroundMuteSettings } from './bg-mute.js';
+import { audioCoordinator } from './audio-coordinator.js'; import { bindQuickVolume, syncQuickVolume } from './vn-quick-volume.js'; import { createBackgroundMuteRow, bindBackgroundMuteSettings } from './bg-mute.js'; import { bindImmersiveBgmVolume } from './bgm-immersion-adjust.js';
 import { parseStoryTurnReply, sanitizeChoices, clampAffectionDelta, isValidStoryTurnReply, extractStoryJson } from './turn-reply-parser.js';
 import { UI_EN } from './ui-en.js';
 // Harness 風格插件系統、後端檢查除錯面板、角色卡匯入（PNG/JSON）與多角色 VN 劇本解析
@@ -1264,18 +1264,17 @@ async function loadSceneImage() {
   if(key===loadedSceneImageKey) return;
   loadedSceneImageKey=key;
   const image=$('sceneGeneratedImage');
-  if(!image.hidden&&image.src){image.classList.add('g12-scene-out');await new Promise(r=>setTimeout(r,260));}
-  image.hidden=true;
-  setSceneImageVisible(false);
-  if(sceneImageObjectUrl) URL.revokeObjectURL(sceneImageObjectUrl);
-  sceneImageObjectUrl='';
-  try{
+  let handedOff=false; setSceneSwapping(true); try{
+    if(!image.hidden&&image.src){image.classList.add('g12-scene-out');await new Promise(r=>setTimeout(r,260));}
+    image.hidden=true; setSceneImageVisible(false);
+    if(sceneImageObjectUrl) URL.revokeObjectURL(sceneImageObjectUrl);
+    sceneImageObjectUrl='';
     const blob=await readSceneImageBlob(key);
     if(key!==currentSceneImageKey()||!blob||!(blob instanceof Blob)) return;
     sceneImageObjectUrl=URL.createObjectURL(blob);
-    g12SceneSwap(image,()=>{image.src=sceneImageObjectUrl;image.hidden=false;});
-    setSceneImageVisible(true);
-  }catch{}
+    handedOff=true;
+    g12SceneSwap(image,()=>{image.src=sceneImageObjectUrl;image.hidden=false;}); setSceneImageVisible(true);
+  }catch{}finally{if(!handedOff)setSceneSwapping(false);}
 }
 function buildSceneImagePrompt() {
   const latest=findLastEntry(state.history,x=>x.role==='ai');
@@ -1381,10 +1380,12 @@ function g12UpdatePageHint(){
     w.classList.toggle('page-more',more);
   }catch{}
 }
+function setSceneSwapping(on){try{$('tab-story').classList.toggle('scene-image-swapping',Boolean(on));}catch{}}
 function g12SceneSwap(el,apply){
   if(!el)return;
   let done=false;
-  const unfade=()=>{if(done)return;done=true;requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.remove('g12-scene-out')));};
+  const unfade=()=>{if(done)return;done=true;setSceneSwapping(false);requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.remove('g12-scene-out')));};
+  setSceneSwapping(true);
   el.addEventListener('load',unfade,{once:true});
   el.classList.add('g12-scene-out');
   try{apply();}catch{unfade();}
@@ -6325,7 +6326,7 @@ ensureSceneApiImageGenUi({
 });
 sceneAtmosphere.mount();
 sceneAtmosphere.mountControlsUi(() => uiLanguage);
-mountBgmImmersionUi({ bgmPlayer, ambienceEngine, audioBus, getUiLanguage: () => uiLanguage });
+mountBgmImmersionUi({ bgmPlayer, ambienceEngine, audioBus, getUiLanguage: () => uiLanguage }); bindImmersiveBgmVolume({ audioBus, bgmPlayer });
 $('importLatestImageBtn').onclick=importLatestDownloadedImage;
 $('portraitToggleBtn').onclick=togglePortraitOverScene;
 $('removeSceneImageBtn').onclick=removeSceneIllustration;

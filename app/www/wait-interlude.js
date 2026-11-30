@@ -64,7 +64,10 @@ if (tab && stage && choices) {
   const image = file => `assets/${file}`;
   const hasUserOverride = () => tab.classList.contains('has-custom-portrait') ||
     tab.classList.contains('has-scene-image') || tab.classList.contains('text-only');
-  const blocked = () => hasUserOverride() || tab.classList.contains('has-bundled-cg');
+  // scene-image-swapping 由 app.js 的 g12SceneSwap／loadSceneImage 在插圖換場期間加上：
+  // 換場空檔不能讓等待圖閃現，也不能讓它蓋住剛匯入的插圖。
+  const blocked = () => hasUserOverride() || tab.classList.contains('has-bundled-cg') ||
+    tab.classList.contains('scene-image-swapping');
   const marker = () => choices.querySelector('.loading-dot');
   const pickTheme = () => (tab.dataset.artTone === 'night' && ART.night ? 'night' : 'day');
 
@@ -122,7 +125,9 @@ if (tab && stage && choices) {
     } else {
       clearTimeout(showTimer); showTimer = 0;
       if (shown && !hideTimer) {
-        const wait = Math.max(tuning.hideDelay, tuning.minVisible - (Date.now() - visibleSince));
+        // 插圖換場是用戶可見的動作：立即讓位（只留淡出時間），不受 minVisible 節流。
+        const swapping = tab.classList.contains('scene-image-swapping');
+        const wait = swapping ? 0 : Math.max(tuning.hideDelay, tuning.minVisible - (Date.now() - visibleSince));
         hideTimer = setTimeout(() => { hideTimer = 0; if (!marker() || blocked()) close(); }, wait);
       }
     }

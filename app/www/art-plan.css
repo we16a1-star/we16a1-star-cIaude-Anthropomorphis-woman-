@@ -2781,6 +2781,41 @@
   color: #FFF2D2;
 }
 
+/* 沉浸式音量調整：聚焦 BGM 時給予柔和呼吸光暈 */
+.vn-bgm-now-pill.is-tuning {
+  border-color: rgba(233, 193, 104, .95);
+  box-shadow: 0 0 0 1px rgba(233, 193, 104, .5), 0 0 18px rgba(217, 164, 65, .38);
+  color: #FFF6DF;
+  animation: vn-bgm-breathe 1.4s ease-in-out infinite;
+}
+
+@keyframes vn-bgm-breathe {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(233, 193, 104, .45), 0 0 12px rgba(217, 164, 65, .24); }
+  50% { box-shadow: 0 0 0 1px rgba(233, 193, 104, .7), 0 0 22px rgba(217, 164, 65, .5); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vn-bgm-now-pill.is-tuning { animation: none; }
+}
+
+.vn-bgm-vol-track {
+  display: block;
+  width: 100%;
+  margin-top: 2px;
+  text-align: right;
+  color: #E9C168;
+  font-size: 10px;
+  opacity: .82;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.is-tuning input[type="range"] {
+  filter: drop-shadow(0 0 5px rgba(233, 193, 104, .65));
+  accent-color: #F0C978;
+}
+
 /* 點唱機從對話框左側上方展開，最大高度嚴守「對話框上緣 − 臉部保護線」，超出內部捲動 */
 .vn-bgm-jukebox {
   position: absolute;
