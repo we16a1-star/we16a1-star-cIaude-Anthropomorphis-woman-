@@ -258,6 +258,13 @@
 - `app.asar` 1,375 筆，含 `vn-immersion.js`、`bgm-immersion-adjust.js`、`wait-interlude.js`、`bg-mute.js`、`vn-quick-volume.js`、15 首 M4A、BGM-CREDITS 與兩份 agent-desktop 授權檔；backup-old 排除；未簽章。
 - **Release 已發布**：`https://github.com/we16a1-star/we16a1-star-cIaude-Anthropomorphis-woman-/releases/tag/v4.6.57`（assets：`ClaudeNiang-Windows11-Setup-4.6.57-x64.exe`、`SHA256-4.6.57-Setup.txt`、`RELEASE-NOTES-4.6.57.md`）。commit `436afb6` 已同步 `main`（LFS 186 MB；第一次上傳逾時中止，重推後完成）。
 
+## 2026-11-30（取消全域沉浸開關）
+
+- 使用者澄清：「全域沉浸」指的是**整體遊戲體驗**，不是 `M` 鍵／快速列「沉浸」鈕這個開關。已撤銷 v4.6.57 的沉浸開關改動：`vn-immersion.js`、`event-bus.js`、`bgm-immersion-adjust.js`、`art-plan.css` 還原為 v4.6.56 版本，移除 `cinematic-mode.test.js`，`bgm-immersion-adjust.test.js` 恢復原契約。
+- 重新打包：`dist\Claude娘 - Windows 11 電腦版-Setup-4.6.58-x64.exe`，**186,508,970 bytes**，SHA256 `B9A790164509F3D4042AC69F8A5F09DAF7CC4975DDA98DEF3E032BCFC1227786`。
+- `app.asar` 1,375 筆，確認不含 `cinematic-mode.test.js`，其餘沉浸底層模組／15 首 M4A／授權檔皆保留；backup-old 排除；未簽章。
+- 驗證：ESM **217/217**、i18n 545／missingCount 0、scan3 `TOTAL ISSUES=0`、後端 13 OK / 1 WARN / 0 FAIL。Release 待推送完成後發布。
+
 ## 2026-11-29（v4.6.49 打包）
 
 - 以 `%TEMP%\opencode\claude-g43-npm` 建置樹同步最新 `app/`，版本號由 4.6.45／4.6.48 統一為 **4.6.49**，esbuild 重建 bundle（956.8 KB），`electron-builder --win nsis` 打包，`prune-pack.cjs` 精簡 7.27 MB。

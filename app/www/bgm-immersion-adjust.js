@@ -1,9 +1,6 @@
 // bgm-immersion-adjust.js — 調整 BGM 時的沉浸式聚焦
 // 拖曳任一 BGM 音量滑桿時：voice/fx/type 短暫退居背景、BGM 以較慢的平滑跟手，
 // 曲目膠囊與滑桿列出現柔和脈動；停止操作 0.9 秒後自動還原。
-// 全域沉浸模式（immersion:changed）開啟時持續維持同一聚焦，讓音景不退場。
-
-import { claudeBus } from './event-bus.js';
 
 const SMOOTH_ADJUST = 0.14;
 const RELEASE_MS = 900;
@@ -13,8 +10,6 @@ export function bindImmersiveBgmVolume({ audioBus, bgmPlayer, doc = typeof docum
   if (!doc || !audioBus || !bgmPlayer) return () => {};
   let releaseTimer = 0;
   let active = false;
-  let cinematicFocus = false;
-  const applyFocus = () => { try { audioBus.setFocus(active || cinematicFocus); } catch (_) {} };
 
   const quick = doc.getElementById('vnPopBgmVol');
   let trackLabel = null;
@@ -34,7 +29,7 @@ export function bindImmersiveBgmVolume({ audioBus, bgmPlayer, doc = typeof docum
   const setActive = (on) => {
     if (on === active) return;
     active = on;
-    applyFocus();
+    try { audioBus.setFocus(on); } catch (_) {}
     try { audioBus.setLevel('bgm', bgmPlayer.getSnapshot().volume, on ? SMOOTH_ADJUST : undefined); } catch (_) {}
     const pill = doc.getElementById('vnBgmNowPlayingBtn');
     if (pill) pill.classList.toggle('is-tuning', on);
@@ -80,16 +75,9 @@ export function bindImmersiveBgmVolume({ audioBus, bgmPlayer, doc = typeof docum
     }
   });
 
-  // 全域沉浸模式：與滑桿聚焦共用同一個 focus 狀態，互不覆蓋。
-  const offImmersion = claudeBus.on('immersion:changed', (payload) => {
-    cinematicFocus = Boolean(payload?.enabled);
-    applyFocus();
-  });
-
   return () => {
     clearTimeout(releaseTimer);
     for (const off of offs) off();
-    try { offImmersion(); } catch (_) {}
     try { offSub(); } catch (_) {}
   };
 }
