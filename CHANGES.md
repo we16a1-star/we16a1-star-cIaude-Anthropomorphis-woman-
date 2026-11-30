@@ -215,6 +215,8 @@
 - 打包：`dist\Claude娘 - Windows 11 電腦版-Setup-4.6.55-x64.exe`，**198,277,949 bytes**，SHA256 `9246708F3362C3138A5B28B52CB6C460A8EBD6348E28E6272C21DC62441B54F1`；SHA256 檔與 `RELEASE-NOTES-4.6.55.md` 同步。
 - `app.asar` 1,411 筆，含 `bg-mute.js`、`vn-quick-volume.js`、15 首 M4A、BGM-CREDITS、兩份 agent-desktop 授權檔；未簽章。
 - 本版涵蓋「故事中音量調節」與「背景自動靜音」兩項使用者需求；v4.6.54 已建置但未另發 Release，由本版取代。
+- **Release 已發布**：`https://github.com/we16a1-star/we16a1-star-cIaude-Anthropomorphis-woman-/releases/tag/v4.6.55`（assets：`ClaudeNiang-Windows11-Setup-4.6.55-x64.exe`、`SHA256-4.6.55-Setup.txt`、`RELEASE-NOTES-4.6.55.md`）。
+- 推送：commit `4e64367`（4.6.54）與 `94eef42`（4.6.55）已同步至 `main`；LFS 397 MB 上傳完成。第二次推送因遠端已更新被拒（無影響）。
 
 ## 2026-11-29（v4.6.49 打包）
 
