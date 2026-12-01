@@ -307,7 +307,8 @@
   - 選角大廳頂部加入既有素材 `assets/ai-girls/ai-girls-group-banner.jpg` 的七人合照橫幅；下方八張可點角色卡保留，實測全數正常載入。
   - 新增 `app/tests/story/ui-cleanup.test.js`。
 - 瀏覽器實測：故事畫面無選角鈕；選角大廳無「正宮」／王冠；「＋ 自訂角色」開啟空白表單。ESM **225/225**、i18n 545、scan3 `TOTAL ISSUES=0`。
-- 打包：`dist\Claude娘 - Windows 11 電腦版-Setup-4.6.62-x64.exe`，**186,515,830 bytes**，SHA256 `3121B5D91077CF5BFD542C5507A0EF103E47614807A79799283E63FE69DEE985`（含合照橫幅）；`app.asar` 1,376 筆。Release 待推送完成後發布。
+- 打包：`dist\Claude娘 - Windows 11 電腦版-Setup-4.6.62-x64.exe`，**186,515,830 bytes**，SHA256 `3121B5D91077CF5BFD542C5507A0EF103E47614807A79799283E63FE69DEE985`（含合照橫幅）；`app.asar` 1,376 筆。
+- **Release 已發布**：`https://github.com/we16a1-star/we16a1-star-cIaude-Anthropomorphis-woman-/releases/tag/v4.6.62`（assets：`ClaudeNiang-Windows11-Setup-4.6.62-x64.exe`、`SHA256-4.6.62-Setup.txt`、`RELEASE-NOTES-4.6.62.md`）。commit `f42e16c` 已同步 `main`（LFS 186 MB）。
 
 ## 2026-11-29（v4.6.49 打包）
 
