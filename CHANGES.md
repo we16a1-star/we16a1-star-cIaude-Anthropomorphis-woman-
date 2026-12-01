@@ -277,6 +277,16 @@
 - 打包：`dist\Claude娘 - Windows 11 電腦版-Setup-4.6.59-x64.exe`，**186,510,630 bytes**，SHA256 `A9C420BF4658E0F6E6B544702A17867B35D38A9DD1D7469B21C5D2BF1846B4CF`；`app.asar` 1,376 筆含 `story-immersion.js`，不含 cinematic 開關。
 - **Release 已發布**：`https://github.com/we16a1-star/we16a1-star-cIaude-Anthropomorphis-woman-/releases/tag/v4.6.59`（assets：`ClaudeNiang-Windows11-Setup-4.6.59-x64.exe`、`SHA256-4.6.59-Setup.txt`、`RELEASE-NOTES-4.6.59.md`）。commit `f6b3496` 已同步 `main`（LFS 188 MB）。
 
+## 2026-11-30（HUD 改為設定控制）
+
+- 使用者要求 HUD／工具列要保留，是否自動收起改到設定中設定。已調整：
+  - `story-immersion.js` 新增 `getHudAutoHide`／`setHudAutoHide`（key `claude_novel_story_hud_auto_v1`，**預設 false**）與 `mountHudSetting()`；`setPerforming()` 只有在開關開啟時才加 `story-performing`。
+  - 設定 →「畫面與 CG」新增核取方塊 `#vnStoryHudAuto`「演出時自動收起 HUD（預設關閉）」，中英雙語；關閉時立即移除 class 還原 HUD。
+  - `app.js` 在 `group.append(...)` 同一行掛載設定列（仍 7998 行）。
+- 其餘故事中沉浸不變：逐句淡入、場景關鍵詞聯動、等待背景沿用目前插圖與思考圖。
+- 驗證：ESM **219/219**、i18n 545、scan3 `TOTAL ISSUES=0`；Runtime 確認預設保留、開啟才收起、關閉即還原，場景聯動不受影響。
+- 打包：`dist\Claude娘 - Windows 11 電腦版-Setup-4.6.60-x64.exe`，**186,512,104 bytes**，SHA256 `4DC225E9E5FD8196FD7EE245BB321F70A2404460A172F3BFB6519C353B54B80E`；`app.asar` 1,376 筆，不含 cinematic 開關。Release 待推送完成後發布。
+
 ## 2026-11-29（v4.6.49 打包）
 
 - 以 `%TEMP%\opencode\claude-g43-npm` 建置樹同步最新 `app/`，版本號由 4.6.45／4.6.48 統一為 **4.6.49**，esbuild 重建 bundle（956.8 KB），`electron-builder --win nsis` 打包，`prune-pack.cjs` 精簡 7.27 MB。

@@ -5106,7 +5106,7 @@ function ensureVnPerformanceControls() {
     voicePanel.append(voiceBox, voiceBadge, voiceGrid, voiceActions, bilingualBox, webVoiceBox, backendBox, voiceNote);
     secAudio.body.append(voicePanel);
 
-    group.append(secPresentation.det, secAudio.det, secVisual.det);
+    group.append(secPresentation.det, secAudio.det, secVisual.det); bindStoryImmersion().mountHudSetting();
     settingsRoot.append(group);
   }
 
