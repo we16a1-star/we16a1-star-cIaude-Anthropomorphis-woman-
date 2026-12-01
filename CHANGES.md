@@ -2,6 +2,19 @@
 
 規則（依指示書 §2）：原始碼唯讀；一切修改與新增只寫在本資料夾（同相對路徑）；每筆記「改了什麼／為什麼／如何測試」。金鑰與對話內容不入本資料夾（此處在 OneDrive 同步範圍）。一次只動一個任務的檔案。
 
+## 2026-12-01（BGM 聲學與編曲全面升級、移除圓形頭像顯示但保留素材、移除名字框下方橘線）
+
+- **改了什麼**：
+  - **Claude 娘名字框下橘線去除**：`app/www/claude-editorial.css` 移除 `#app #tab-story:not(.text-only) .vn-speaker` 兩處底部橘色 `inset` 陰影線（`rgba(200, 90, 38, .62)` 與 `var(--heroine-accent, #E06E2C)`），保留左側太陽圖示（`--ce-sunburst-svg`）與靠左定位（`left: 24px !important`）。
+  - **圓形浮動頭像去除、全數素材保留**：`app/www/portrait-anim.js` 新增 `SHOW_CIRCULAR_FACE_BUBBLE = false`，停用 `.pa-face` 圓形頭像掛載並在更新時清除殘留節點；`app/www/claude-editorial.css` 對 `#app #tab-story .pa-face` 加上 `display: none !important;`；`app/www/assets/expressions/**` 全部表情素材檔與立繪情緒狀態／相容 API 完整保留。
+  - **BGM 合成器與播放層升級**：
+    - `tools/bgm/render-bgm.mjs` 補齊 6 首新增曲目（`bgm-letter`、`bgm-wonder`、`bgm-ending`、`bgm-tears`、`bgm-oracle`、`bgm-daily`）原先缺失的 `A2` 編曲段，修正 `bgm-daily` 的 `pizzicato` 伴奏漏音與 `bgm-oracle` 的 `celesta` 塊狀敲擊；新增分數延遲 Karplus-Strong 修正豎琴／撥奏高音區音準、鍵盤泛音動態衰減與毛氈鎚瞬態、弓弦與管樂隨機相位＋S 曲線起音＋抒情樂句弧度、木質圖書館早期反射＋4 kHz 溫暖阻尼混響、3 段母帶 EQ 與 ITU-R BS.1770 K 加權 `-18.0 LUFS` 響度統一（峰值上限 `-1.2 dBTP`）。
+    - 舊版 15 首 `.m4a` 已備份至 `app/www/assets/backup-old/bgm-before-redesign-2026-12-01/`；重新算繪並以 Windows Media Foundation 轉碼全部 15 首 `app/www/assets/bgm/bgm-*.m4a`（統一 160 kbps AAC-LC，總體積 `21.61 MB ≤ 25 MB`），同步更新 `tools/bgm/render-report.json`、`licenses/BGM-CREDITS.txt` 與 `app/licenses/BGM-CREDITS.txt`。
+    - `app/www/bgm-player.js` 升級淡入淡出為等功率曲線（`setValueCurveAtTime` 搭配 `linearRampToValueAtTime` 回退）；`app/www/bgm-immersion-ui.js` 修正點歌機文案（十五首原創配樂、五種情緒）；以 `esbuild`（內聯 `@capacitor/*`，無殘留 bare import）重建 `app/www/app.bundle.js`（`991,352 bytes`）。
+  - **回歸測試**：`app/tests/story/ui-cleanup.test.js` 與 `app/tests/story/bgm-player.test.js` 補齊名字框無橘線、圓形頭像關閉且素材保留、等功率淡入淡出曲線斷言。
+- **為什麼**：依使用者最新指示優化介面俐落度（移除名字框底橘線與多餘圓形浮動頭像，但保留全部表情圖資產以利日後複用），並徹底解決 15 首 BGM 中 6 首 `A2` 未生效、撥奏漏音、高音走音與電子聽感疲勞問題。
+- **如何測試**：ESM 測試 **234/234 PASS**；`i18n-check` **545/545（missingCount 0）**；`scan3.ps1` **TOTAL ISSUES=0**；Chromium 實機載入 `index.html` 零 page error、全部 15 首 `.m4a` WebAudio 解碼通過（`44.1 kHz Stereo`、`43.65s–128.01s`）、`.vn-speaker` 無橘線、`.pa-face` 節點數 0。未重新打包 `.exe` 或發布 Release。
+
 ## 2026-11-28（相簿卡片與選項點擊區 CSS 對齊第二輪視覺稿）
 
 - **改了什麼**：
