@@ -294,7 +294,8 @@
 - 等待畫面角色判定：思考圖是 Claude 專用素材。`wait-interlude.js` 讀 `window.__claudeRuntime.getStoryContext()`。視覺檢查發現思考圖與場景插圖都是「人物＋完整背景」構圖，原先的前景思考圖＋背景場景圖會出現兩個 Claude 且兩套背景打架；改為**只用同一張圖當前景＋模糊背景**：Claude 用思考圖、其他角色用目前場景插圖，都沒有時只留暗色漸層與字幕。Runtime 實測 `art.src === bg.src`。
 - 新增 `app/tests/story/letter-chance-and-wait.test.js`；驗證 ESM **222/222**、i18n 545、scan3 `TOTAL ISSUES=0`。
 - **後端註解**：`app/server/server.js` 補上 30 處說明（服務職責、帳號／金鑰、逾時與錯誤正規化、提示詞組裝順序、JSON 契約驗證、Anthropic／Gemini／OpenAI 相容提供者、SSRF 防護、生圖、API 路由、啟動），純註解不改行為；`node --check`、scan3、後端 13 OK/1 WARN、ESM 222/222 全過。
-- 打包：`dist\Claude娘 - Windows 11 電腦版-Setup-4.6.61-x64.exe`，**186,515,997 bytes**，SHA256 `29DB08213DDF5E6A8DB1F753A287D2F43A27470A4DE825D15C7FEF59412B05F2`（含單一圖修正與後端註解）；`app.asar` 1,376 筆。Release 待推送完成後發布。
+- 打包：`dist\Claude娘 - Windows 11 電腦版-Setup-4.6.61-x64.exe`，**186,515,997 bytes**，SHA256 `29DB08213DDF5E6A8DB1F753A287D2F43A27470A4DE825D15C7FEF59412B05F2`（含單一圖修正與後端註解）；`app.asar` 1,376 筆。
+- **Release 已發布**：`https://github.com/we16a1-star/we16a1-star-cIaude-Anthropomorphis-woman-/releases/tag/v4.6.61`（assets：`ClaudeNiang-Windows11-Setup-4.6.61-x64.exe`、`SHA256-4.6.61-Setup.txt`、`RELEASE-NOTES-4.6.61.md`）。commit `3d92bfc` 已同步 `main`（LFS 186 MB）。
 
 ## 2026-11-29（v4.6.49 打包）
 
