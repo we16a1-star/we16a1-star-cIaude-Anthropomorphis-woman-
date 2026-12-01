@@ -137,7 +137,7 @@
     linear-gradient(180deg, rgba(233, 198, 126, .64) 0 100%) calc(100% - 9px) calc(100% - 9px) / 1.5px 10px no-repeat,
     linear-gradient(90deg, rgba(212, 164, 76, .04), rgba(212, 164, 76, .24) 50%, rgba(212, 164, 76, .04)) 18px calc(100% - var(--ap-status-h) - 8px) / calc(100% - 36px) 1px no-repeat,
     radial-gradient(ellipse 46% 60% at 8% 0%, rgba(233, 198, 126, .08), transparent 72%),
-    linear-gradient(180deg, rgba(28, 21, 16, .90) 0%, rgba(19, 14, 11, .94) 76%, rgba(15, 11, 8, .96) 100%);
+    linear-gradient(180deg, #1C150F 0%, #130E0B 76%, #0F0B08 100%);
   border: 1px solid rgba(212, 164, 76, .50);
   box-shadow: var(--ce-shadow), var(--ce-highlight);
   backdrop-filter: blur(18px) saturate(1.1);
@@ -165,11 +165,15 @@
 #app #tab-story:not(.text-only) .vn-speaker::before {
   content: "";
   display: inline-block;
-  width: 14px;
-  height: 14px;
+  position: relative;
+  left: auto;
+  top: auto;
+  width: 16px;
+  height: 16px;
+  margin-right: 2px;
   flex: none;
   background: var(--ce-sunburst-svg) center / contain no-repeat;
-  filter: drop-shadow(0 0 4px rgba(233, 198, 126, .48));
+  filter: drop-shadow(0 0 5px rgba(233, 198, 126, .55));
 }
 
 #app #tab-story:not(.text-only) .vn-dialogue-text {
@@ -3326,19 +3330,6 @@ body[style*="zoom: 1.6;"] #galHeroineSelectOverlay { zoom: 0.625; }
   -webkit-user-drag: none;
 }
 
-/* 選角大廳主視覺：七位角色合照橫幅，保留下方個別角色卡可點 */
-#galHeroineSelectOverlay .gal-select-hero-banner {
-  display: block;
-  width: 100%;
-  height: clamp(78px, 13vh, 124px);
-  object-fit: cover;
-  object-position: center 26%;
-  border: 1px solid rgba(212, 164, 76, .42);
-  border-radius: 12px;
-  margin-bottom: 10px;
-  pointer-events: none;
-  user-select: none;
-}
 
 .gal-select-columns {
   position: absolute;
@@ -3971,8 +3962,11 @@ body[data-heroine-accent="1"] .heroine-chip.is-active {
     inset 0 2px 22px rgba(233, 198, 126, .10);
 }
 
+/* 名牌靠對話框最左側，並上移避免壓到第一行人文字 */
 #app #tab-story:not(.text-only) .vn-speaker {
-  padding: 5px 18px 5px 14px;
+  left: 24px !important;
+  top: -18px !important;
+  padding: 5px 20px 5px 18px;
   border: 1.5px solid rgba(242, 208, 138, .84);
   background:
     radial-gradient(circle at 18% 50%, rgba(233, 198, 126, .26), transparent 65%),

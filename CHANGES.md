@@ -310,6 +310,14 @@
 - 打包：`dist\Claude娘 - Windows 11 電腦版-Setup-4.6.62-x64.exe`，**186,515,830 bytes**，SHA256 `3121B5D91077CF5BFD542C5507A0EF103E47614807A79799283E63FE69DEE985`（含合照橫幅）；`app.asar` 1,376 筆。
 - **Release 已發布**：`https://github.com/we16a1-star/we16a1-star-cIaude-Anthropomorphis-woman-/releases/tag/v4.6.62`（assets：`ClaudeNiang-Windows11-Setup-4.6.62-x64.exe`、`SHA256-4.6.62-Setup.txt`、`RELEASE-NOTES-4.6.62.md`）。commit `f42e16c` 已同步 `main`（LFS 186 MB）。
 
+## 2026-12-01（名字框與選角入口微調）
+
+- 名字框太陽保留；位置調整為 left: 24px、top: -18px，不再擋文字；移除名字文字底線（`inset 0 -2px 0`）；太陽放大為 16px 並正確置於文字前方。
+- 品牌文字前的 ✦ 圖標移除。
+- 選角大廳按鈕統一命名為「角色界面」，並補上開局頁與設定頁入口（MutationObserver 確保設定 DOM 載入後掛載）。
+- 新增 `ui-cleanup.test.js` 契約。
+- 打包：`dist\Claude娘 - Windows 11 電腦版-Setup-4.6.63-x64.exe`，**186,516,463 bytes**，SHA256 `862B129ABA2F4CE1EEF514CA57E6C9AF2EC3FCEDB927C2D6B43A15DE774FB87F`；`app.asar` 1,376 筆。Release 待推送完成後發布。
+
 ## 2026-11-29（v4.6.49 打包）
 
 - 以 `%TEMP%\opencode\claude-g43-npm` 建置樹同步最新 `app/`，版本號由 4.6.45／4.6.48 統一為 **4.6.49**，esbuild 重建 bundle（956.8 KB），`electron-builder --win nsis` 打包，`prune-pack.cjs` 精簡 7.27 MB。

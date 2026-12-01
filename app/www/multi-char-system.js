@@ -463,7 +463,7 @@ function renderHeroineGroupBannerHtml({ compact = false, currentName = 'Claude�
           <b>${activeSpec.name}</b>
           <span class="gal-caption-quote">${activeSpec.quote}</span>
         </div>
-        ${showLaunchBtn ? `<button type="button" class="gal-open-full-btn" data-open-gal-select="1">🎮 全畫面 Galgame 選角大廳</button>` : ''}
+        ${showLaunchBtn ? `<button type="button" class="gal-open-full-btn" data-open-gal-select="1">角色界面</button>` : ''}
       </div>
     </div>
   `;
@@ -1637,7 +1637,6 @@ function ensureHeroineSelectOverlay() {
           <button id="galOverlayCloseBtn" type="button" class="gal-close-btn" aria-label="返回故事">✕ 返回</button>
         </div>
       </header>
-      <img class="gal-select-hero-banner" src="assets/ai-girls/ai-girls-group-banner.jpg" alt="知識之塔群像劇角色合照" aria-hidden="true" draggable="false">
 
       <div class="gal-select-stage-wrap">
         <div class="gal-select-panorama is-hires-cards">
@@ -2083,6 +2082,7 @@ function mountTriggers() {
         <strong>主角設定（預設女主：Claude娘）</strong>
         <span class="heroine-switcher-sub">本遊戲預設主角為 Claude娘；點選群像海報中的角色或下方名牌可臨時體驗替換，隨時一鍵還原</span>
       </div>
+      <button type="button" class="mc-btn" id="heroineSwitcherOpenGalleryBtn">角色界面</button>
       ${renderHeroineGroupBannerHtml({ compact: false, currentName: getCurrentMainHeroineName() })}
       <div class="heroine-chip-grid">
         ${HEROINE_PRESETS.map((p) => `
@@ -2098,12 +2098,15 @@ function mountTriggers() {
       chip.onclick = () => handleHeroineQuickClick(chip.dataset.hid, chip);
     });
     bindHeroineBannerHotspots(panel);
+    const openGalleryBtn = panel.querySelector('#heroineSwitcherOpenGalleryBtn');
+    if (openGalleryBtn) openGalleryBtn.onclick = () => openHeroineSelectOverlay();
     profileHeading.insertAdjacentElement('afterend', panel);
     refreshHeroineUiState();
   }
 
-  const startAiRow = document.querySelector('#tab-story .start-panel .start-ai-row');
-  if (startAiRow && !document.getElementById('openingHeroineSelector')) {
+  const mountOpeningEntry = () => {
+    const startAiRow = document.querySelector('#tab-story .start-panel .start-ai-row');
+    if (!startAiRow || document.getElementById('openingHeroineSelector')) return;
     const currentName = getCurrentMainHeroineName();
     const box = document.createElement('div');
     box.id = 'openingHeroineSelector';
@@ -2112,6 +2115,7 @@ function mountTriggers() {
       <div class="opening-heroine-head">
         <span class="opening-style-label">角色選擇（本局女主角）</span>
         <small>目前：<b id="openingHeroineCurrentName">${currentName}</b></small>
+        <button type="button" class="mc-btn" id="openingHeroineGalleryBtn">角色界面</button>
       </div>
       ${renderHeroineGroupBannerHtml({ compact: true, currentName })}
       <div class="heroine-chip-grid is-compact opening-heroine-chips">
@@ -2130,7 +2134,39 @@ function mountTriggers() {
       chip.onclick = () => handleHeroineQuickClick(chip.dataset.hid, chip);
     });
     bindHeroineBannerHotspots(box);
+    const openingGalleryBtn = box.querySelector('#openingHeroineGalleryBtn');
+    if (openingGalleryBtn) openingGalleryBtn.onclick = () => openHeroineSelectOverlay();
     startAiRow.insertAdjacentElement('afterend', box);
+  };
+  mountOpeningEntry();
+  setTimeout(mountOpeningEntry, 1200);
+
+  // 設定頁入口：角色界面只在開局與設定提供，故事畫面不再放置圖標按鈕。
+  const mountSettingsEntry = () => {
+    const body = document.querySelector('.vn-settings-section[data-section="visual"] .vn-settings-body');
+    if (!body || document.getElementById('settingsHeroineSelectBtn')) return;
+    const btn = document.createElement('button');
+    btn.id = 'settingsHeroineSelectBtn';
+    btn.type = 'button';
+    btn.className = 'choice-btn';
+    btn.textContent = '角色界面';
+    btn.onclick = () => openHeroineSelectOverlay();
+    body.appendChild(btn);
+  };
+  mountSettingsEntry();
+  setTimeout(mountSettingsEntry, 1200);
+  if (typeof MutationObserver === 'function') {
+    const obs = new MutationObserver(() => {
+      mountOpeningEntry();
+      if (document.getElementById('settingsHeroineSelectBtn')) { obs.disconnect(); return; }
+      mountSettingsEntry();
+    });
+    obs.observe(document.body || document.documentElement, { childList: true, subtree: true });
+  }
+  const settingsTab = document.querySelector('.tab-btn[data-tab="settings"]');
+  if (settingsTab && settingsTab.dataset.mcSettingsEntryBound !== '1') {
+    settingsTab.dataset.mcSettingsEntryBound = '1';
+    settingsTab.addEventListener('click', () => setTimeout(mountSettingsEntry, 0));
   }
 }
 

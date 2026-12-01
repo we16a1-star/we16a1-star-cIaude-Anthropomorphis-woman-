@@ -1695,8 +1695,8 @@ function renderCharacterName(){
   const display=isDefault?uiText(DEFAULT_CHARACTER_NAME):raw;
   const brand=document.querySelector('.brand');
   if(brand){
-    if(isDefault)brand.innerHTML=uiLanguage==='en'?'✦ <span>Claude娘</span>\u2019s Library':'✦ <span>Claude娘</span>的圖書館';
-    else brand.innerHTML=uiLanguage==='en'?'✦ <span>'+esc(display)+'</span>\u2019s Library':'✦ <span>'+esc(display)+'</span>的圖書館';
+    if(isDefault)brand.innerHTML=uiLanguage==='en'?'<span>Claude娘</span>\u2019s Library':'<span>Claude娘</span>的圖書館';
+    else brand.innerHTML=uiLanguage==='en'?'<span>'+esc(display)+'</span>\u2019s Library':'<span>'+esc(display)+'</span>的圖書館';
   }
   try{
     if(isDefault)document.title=uiLanguage==='en'?'Claude娘\u2019s Library':'Claude娘的圖書館';

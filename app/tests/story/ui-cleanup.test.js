@@ -26,8 +26,12 @@ test('正宮文字與王冠圖標已清除，名字框太陽保留', () => {
 test('自訂角色為獨立空白角色卡，不帶入 GLM 人設', () => {
   assert.ok(multi.includes('function openBlankCharacterCreate()'), '應有通用自訂角色入口');
   assert.ok(multi.includes('>＋ 自訂角色</button>'), '選角大廳應顯示自訂角色按鈕');
-  assert.ok(multi.includes('gal-select-hero-banner'), '選角大廳應顯示角色合照橫幅');
-  assert.ok(multi.includes('ai-girls-group-banner.jpg'), '橫幅應使用既有群像素材');
+  assert.ok(!multi.includes('gal-select-hero-banner'), '選角大廳不應有合照橫幅');
+  assert.ok(multi.includes('>角色界面</button>'), '按鈕應名為角色界面');
+  assert.ok(multi.includes('id="openingHeroineGalleryBtn"'), '開局頁應有角色界面入口');
+  assert.ok(multi.includes("id: 'settingsHeroineSelectBtn'") || multi.includes("btn.id = 'settingsHeroineSelectBtn'"), '設定頁應有角色界面入口');
+  assert.ok(!html.includes('class="brand">✦'), '品牌文字前不應有 ✦');
+  assert.ok(editorial.includes('left: 24px !important'), '名牌應靠對話框最左側');
   assert.ok(multi.includes('openBlankCharacterCreate();'), '按鈕應呼叫通用入口');
   const handler = multi.slice(multi.indexOf("overlay.querySelector('#galOverlayQuickZBtn').onclick"), multi.indexOf("overlay.querySelector('#galOverlayOpenCastBtn').onclick"));
   assert.ok(handler.includes('openBlankCharacterCreate()'), '不應呼叫 GLM 專屬建卡');
