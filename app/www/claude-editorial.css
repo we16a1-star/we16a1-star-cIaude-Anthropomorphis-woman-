@@ -3326,6 +3326,20 @@ body[style*="zoom: 1.6;"] #galHeroineSelectOverlay { zoom: 0.625; }
   -webkit-user-drag: none;
 }
 
+/* 選角大廳主視覺：七位角色合照橫幅，保留下方個別角色卡可點 */
+#galHeroineSelectOverlay .gal-select-hero-banner {
+  display: block;
+  width: 100%;
+  height: clamp(78px, 13vh, 124px);
+  object-fit: cover;
+  object-position: center 26%;
+  border: 1px solid rgba(212, 164, 76, .42);
+  border-radius: 12px;
+  margin-bottom: 10px;
+  pointer-events: none;
+  user-select: none;
+}
+
 .gal-select-columns {
   position: absolute;
   inset: 0;
@@ -3869,10 +3883,6 @@ body.theme-dark .heroine-switcher-panel .heroine-chip.is-active {
 }
 
 /* ── 女主主題色微幅點綴（H3：僅調整底線／邊框，不改變文字前景色） ───────── */
-body[data-heroine-accent="1"] #dialogueName {
-  box-shadow: inset 0 -2px 0 var(--heroine-accent);
-}
-
 body[data-heroine-accent="1"] .api-img-heroine-banner {
   border-color: color-mix(in srgb, var(--heroine-accent) 60%, transparent);
 }

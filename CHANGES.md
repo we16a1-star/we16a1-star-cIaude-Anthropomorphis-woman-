@@ -297,6 +297,18 @@
 - 打包：`dist\Claude娘 - Windows 11 電腦版-Setup-4.6.61-x64.exe`，**186,515,997 bytes**，SHA256 `29DB08213DDF5E6A8DB1F753A287D2F43A27470A4DE825D15C7FEF59412B05F2`（含單一圖修正與後端註解）；`app.asar` 1,376 筆。
 - **Release 已發布**：`https://github.com/we16a1-star/we16a1-star-cIaude-Anthropomorphis-woman-/releases/tag/v4.6.61`（assets：`ClaudeNiang-Windows11-Setup-4.6.61-x64.exe`、`SHA256-4.6.61-Setup.txt`、`RELEASE-NOTES-4.6.61.md`）。commit `3d92bfc` 已同步 `main`（LFS 186 MB）。
 
+## 2026-12-01（介面視覺檢查與清理）
+
+- 全面視覺檢查後調整：
+  - 移除故事 HUD／快速列／故事選單的選角入口；選角保留在開局頁與設定頁。
+  - 清除所有「正宮」文字與 👑／🌻 前綴圖標，改為中性的「預設女主／官方預設女主」。
+  - 名字框向日葵太陽保留；移除 `#dialogueName` 的文字底線（`inset 0 -2px 0`）。
+  - 選角大廳「GLM娘自訂建卡」改為「＋ 自訂角色」，新增 `openBlankCharacterCreate()` 開空白角色卡（不帶入 GLM 人設／頭像）；GLM娘仍為可選角色之一。
+  - 選角大廳頂部加入既有素材 `assets/ai-girls/ai-girls-group-banner.jpg` 的七人合照橫幅；下方八張可點角色卡保留，實測全數正常載入。
+  - 新增 `app/tests/story/ui-cleanup.test.js`。
+- 瀏覽器實測：故事畫面無選角鈕；選角大廳無「正宮」／王冠；「＋ 自訂角色」開啟空白表單。ESM **225/225**、i18n 545、scan3 `TOTAL ISSUES=0`。
+- 打包：`dist\Claude娘 - Windows 11 電腦版-Setup-4.6.62-x64.exe`，**186,515,830 bytes**，SHA256 `3121B5D91077CF5BFD542C5507A0EF103E47614807A79799283E63FE69DEE985`（含合照橫幅）；`app.asar` 1,376 筆。Release 待推送完成後發布。
+
 ## 2026-11-29（v4.6.49 打包）
 
 - 以 `%TEMP%\opencode\claude-g43-npm` 建置樹同步最新 `app/`，版本號由 4.6.45／4.6.48 統一為 **4.6.49**，esbuild 重建 bundle（956.8 KB），`electron-builder --win nsis` 打包，`prune-pack.cjs` 精簡 7.27 MB。

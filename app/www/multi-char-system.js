@@ -160,9 +160,9 @@ export const HEROINE_PRESETS = Object.freeze([
     id: 'default_claude',
     isDefault: true,
     name: 'Claude娘',
-    label: '🌻 Claude娘（正宮預設女主）',
+    label: 'Claude娘（預設女主）',
     avatarPath: 'assets/ai-girls/claude-sunflower.jpg',
-    tagline: '書庫守護者・唯一官方預設正宮女主（獨享四階好感表情與 49 張典藏圖庫）',
+    tagline: '書庫守護者・官方預設女主（獨享四階好感表情與 49 張典藏圖庫）',
   },
   ...CHARACTER_TEMPLATES
     .filter((t) => t.id !== 'custom_blank' && t.name)
@@ -245,12 +245,12 @@ const GAL_LOBBY_ROSTER = Object.freeze([
     id: 'default_claude',
     badge: 'Claude',
     name: 'Claude娘',
-    title: '書庫守護者・官方預設正宮女主',
+    title: '書庫守護者・官方預設女主',
     isDefault: true,
     color: '#E27538',
     bubble: '「歡迎來到知識之塔，今晚也陪我讀完這卷書嗎？」',
     quote: '「雨聲沿著古老書庫的彩窗滑落……只要你願意留下，這座書庫的每一頁都為你敞開。」',
-    desc: '書庫守護者・唯一官方預設正宮女主（獨享四階好感表情與 67 張專屬典藏圖庫＆18 張情境 CG）。',
+    desc: '書庫守護者・官方預設女主（獨享四階好感表情與 67 張專屬典藏圖庫＆18 張情境 CG）。',
     portraitArt: 'assets/ai-girls/claude-sunflower.jpg',
     avatarPath: 'assets/ai-girls/claude-sunflower.jpg',
     stagePortrait: 'assets/portrait.webp',
@@ -348,7 +348,7 @@ export const HEROINE_GROUP_HOTSPOTS = Object.freeze([
     id: 'default_claude',
     badge: 'Claude',
     name: 'Claude娘',
-    title: '書庫守護者・官方預設正宮女主',
+    title: '書庫守護者・官方預設女主',
     left: 56,
     width: 15,
     action: 'switch',
@@ -356,7 +356,7 @@ export const HEROINE_GROUP_HOTSPOTS = Object.freeze([
     color: '#E27538',
     bubble: '「歡迎來到知識之塔，今晚也陪我讀完這卷書嗎？」',
     quote: '「雨聲沿著古老書庫的彩窗滑落……只要你願意留下，這座書庫的每一頁都為你敞開。」',
-    desc: '書庫守護者・唯一官方預設正宮女主（獨享四階好感表情與 67 張專屬典藏圖庫＆18 張情境 CG）。',
+    desc: '書庫守護者・官方預設女主（獨享四階好感表情與 67 張專屬典藏圖庫＆18 張情境 CG）。',
     avatarPath: 'assets/ai-girls/claude-sunflower.jpg',
     stagePortrait: 'assets/portrait.webp',
   },
@@ -451,7 +451,7 @@ function renderHeroineGroupBannerHtml({ compact = false, currentName = 'Claude�
                 aria-pressed="${active ? 'true' : 'false'}"
               >
                 <span class="heroine-hotspot-speech">${spot.bubble}</span>
-                <span class="heroine-hotspot-pill">${spot.isDefault ? '👑 Claude' : spot.badge}</span>
+                <span class="heroine-hotspot-pill">${spot.isDefault ? 'Claude' : spot.badge}</span>
               </button>
             `;
           }).join('')}
@@ -459,7 +459,7 @@ function renderHeroineGroupBannerHtml({ compact = false, currentName = 'Claude�
       </div>
       <div class="heroine-group-banner-caption">
         <div class="gal-caption-info">
-          <span class="gal-caption-badge" style="--spot-color:${activeSpec.color}">${activeSpec.isDefault ? '👑 正宮女主' : `✦ ${activeSpec.badge}`}</span>
+          <span class="gal-caption-badge" style="--spot-color:${activeSpec.color}">${activeSpec.isDefault ? '預設女主' : activeSpec.badge}</span>
           <b>${activeSpec.name}</b>
           <span class="gal-caption-quote">${activeSpec.quote}</span>
         </div>
@@ -1027,7 +1027,7 @@ function buildCreatePanel(host) {
     <div class="mc-create-foot">
       <span id="mcCreateStatus" class="mc-status" role="status" aria-live="polite">選擇上方 AI 娘頭像即會一鍵帶入完整人設；未上傳圖片時自訂角色預設採用 GLM娘原畫立繪。</span>
       <div class="mc-create-actions">
-        <button id="mcSetHeroineSubmitBtn" type="button" class="mc-btn">👑 直接設為本局女主</button>
+        <button id="mcSetHeroineSubmitBtn" type="button" class="mc-btn">直接設為本局女主</button>
         <button id="mcCreateSubmitBtn" type="button" class="mc-btn is-primary">✨ 建立並立即啟用同台</button>
       </div>
     </div>
@@ -1178,7 +1178,7 @@ function buildCreatePanel(host) {
           throw new Error('請先輸入角色名稱或點選上方 AI 娘範本');
         }
         const res = await switchMainHeroine(form);
-        statusEl.textContent = `👑 已將本局女主角切換為「${res.name}」，並同步人設與主舞台立繪！`;
+        statusEl.textContent = `已將本局女主角切換為「${res.name}」，並同步人設與主舞台立繪！`;
         setTimeout(() => {
           closeModal();
         }, 280);
@@ -1507,7 +1507,7 @@ async function switchMainHeroineImpl(specOrId) {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('heroine:changed', { detail: { name: merged.name, isDefault: false } }));
   }
-  refreshHeroineUiState(`👑 已切換本局女主角為「${merged.name}」！立繪與人設已保存至目前存檔。`);
+  refreshHeroineUiState(`已切換本局女主角為「${merged.name}」！立繪與人設已保存至目前存檔。`);
   return { ok: true, name: merged.name, isDefault: false };
 }
 
@@ -1520,6 +1520,25 @@ function handleHeroineQuickClick(specOrId, buttonEl) {
     .finally(() => {
       if (buttonEl) buttonEl.disabled = false;
     });
+}
+
+// 自訂角色：開空白角色卡表單，不帶入任何預設角色（含 GLM）的人設或立繪。
+function openBlankCharacterCreate() {
+  openModal('create');
+  const modal = document.getElementById('mcStudioModal');
+  const tplSelect = modal?.querySelector('#mcTplSelect');
+  if (tplSelect) {
+    tplSelect.value = 'custom_blank';
+    tplSelect.dispatchEvent(new Event('change'));
+  }
+  for (const sel of ['#mcNewName', '#mcNewTagline', '#mcNewPersonality', '#mcNewStyle', '#mcNewRelClaude', '#mcNewRelPlayer', '#mcNewPlotHook', '#mcNewFirstMes']) {
+    const el = modal?.querySelector(sel);
+    if (el) el.value = '';
+  }
+  const prevImg = modal?.querySelector('#mcNewAvatarPreview');
+  if (prevImg) prevImg.removeAttribute('src');
+  const statusEl = modal?.querySelector('#mcCreateStatus');
+  if (statusEl) statusEl.textContent = '已開啟空白角色卡，請填寫名稱、人設與立繪。';
 }
 
 function handleHeroineHotspotClick(spotEl) {
@@ -1551,7 +1570,7 @@ function handleHeroineHotspotClick(spotEl) {
     if (prevImg) prevImg.src = 'assets/ai-girls/glm-z.jpg';
     const statusEl = modal?.querySelector('#mcCreateStatus');
     if (statusEl) {
-      statusEl.textContent = '✨ 已帶入「GLM娘（Z娘）」原圖立繪與人設草稿！可點「👑 直接設為本局女主」或「✨ 建立並立即啟用同台」。';
+      statusEl.textContent = '✨ 已帶入「GLM娘（Z娘）」原圖立繪與人設草稿！可點「直接設為本局女主」或「✨ 建立並立即啟用同台」。';
     }
     return;
   }
@@ -1569,7 +1588,7 @@ function bindHeroineBannerHotspots(rootEl) {
     const nameEl = cap.querySelector('b');
     const quoteEl = cap.querySelector('.gal-caption-quote');
     if (badgeEl) {
-      badgeEl.textContent = spec.isDefault ? '👑 正宮女主' : `✦ ${spec.badge}`;
+      badgeEl.textContent = spec.isDefault ? '預設女主' : spec.badge;
       badgeEl.style.setProperty('--spot-color', spec.color);
     }
     if (nameEl) nameEl.textContent = spec.name;
@@ -1608,16 +1627,17 @@ function ensureHeroineSelectOverlay() {
     <div class="gal-select-shell">
       <header class="gal-select-topbar">
         <div class="gal-select-title-block">
-          <span class="gal-select-kicker">✦ HEROINE SELECTION · 知識之塔群像劇</span>
+          <span class="gal-select-kicker">HEROINE SELECTION · 知識之塔群像劇</span>
           <h2>選擇你的本局女主角與同台搭檔</h2>
         </div>
         <div class="gal-select-top-actions">
           <span class="gal-select-current-pill">目前本局女主：<b id="galOverlayCurrentHeroine">Claude娘</b></span>
-          <button id="galOverlayQuickZBtn" type="button" class="gal-top-btn">✦ GLM娘自訂建卡</button>
+          <button id="galOverlayQuickZBtn" type="button" class="gal-top-btn">＋ 自訂角色</button>
           <button id="galOverlayOpenCastBtn" type="button" class="gal-top-btn">👥 多人同台設定</button>
           <button id="galOverlayCloseBtn" type="button" class="gal-close-btn" aria-label="返回故事">✕ 返回</button>
         </div>
       </header>
+      <img class="gal-select-hero-banner" src="assets/ai-girls/ai-girls-group-banner.jpg" alt="知識之塔群像劇角色合照" aria-hidden="true" draggable="false">
 
       <div class="gal-select-stage-wrap">
         <div class="gal-select-panorama is-hires-cards">
@@ -1632,7 +1652,7 @@ function ensureHeroineSelectOverlay() {
               >
                 <img class="gal-col-portrait-img" src="${spot.portraitArt}" alt="${spot.name}" decoding="async">
                 <span class="gal-col-scrim" aria-hidden="true"></span>
-                <span class="gal-col-top-tag">${spot.isDefault ? '👑 DEFAULT HEROINE' : spot.badge}</span>
+                <span class="gal-col-top-tag">${spot.isDefault ? 'DEFAULT HEROINE' : spot.badge}</span>
                 <span class="gal-col-speech">${spot.bubble}</span>
                 <span class="gal-col-bottom-plate">
                   <strong>${spot.name}</strong>
@@ -1650,17 +1670,17 @@ function ensureHeroineSelectOverlay() {
         </div>
         <div class="gal-vn-dialog-box">
           <div class="gal-vn-nameplate">
-            <span id="galDockBadge" class="gal-vn-badge">👑 正宮女主</span>
+            <span id="galDockBadge" class="gal-vn-badge">預設女主</span>
             <strong id="galDockName">Claude娘</strong>
-            <span id="galDockTitle" class="gal-vn-sub">書庫守護者・官方預設正宮女主</span>
+            <span id="galDockTitle" class="gal-vn-sub">書庫守護者・官方預設女主</span>
           </div>
           <p id="galDockQuote" class="gal-vn-quote">「雨聲沿著古老書庫的彩窗滑落……只要你願意留下，這座書庫的每一頁都為你敞開。」</p>
-          <p id="galDockDesc" class="gal-vn-desc">書庫守護者・唯一官方預設正宮女主（獨享四階好感表情與 67 張專屬典藏圖庫＆18 張情境 CG）。</p>
+          <p id="galDockDesc" class="gal-vn-desc">書庫守護者・官方預設女主（獨享四階好感表情與 67 張專屬典藏圖庫＆18 張情境 CG）。</p>
         </div>
         <div class="gal-vn-actions">
-          <button id="galDockConfirmHeroineBtn" type="button" class="gal-action-btn is-primary">👑 以她作為本局女主開局</button>
+          <button id="galDockConfirmHeroineBtn" type="button" class="gal-action-btn is-primary">以她作為本局女主開局</button>
           <button id="galDockAddCompanionBtn" type="button" class="gal-action-btn">✨ 加入同台夥伴</button>
-          <button id="galDockResetClaudeBtn" type="button" class="gal-action-btn is-ghost">🌻 還原正宮 Claude娘</button>
+          <button id="galDockResetClaudeBtn" type="button" class="gal-action-btn is-ghost">還原 Claude娘</button>
         </div>
       </footer>
     </div>
@@ -1674,10 +1694,7 @@ function ensureHeroineSelectOverlay() {
   overlay.querySelector('#galOverlayCloseBtn').onclick = closeHeroineSelectOverlay;
   overlay.querySelector('#galOverlayQuickZBtn').onclick = () => {
     closeHeroineSelectOverlay();
-    const dummy = document.createElement('button');
-    dummy.dataset.hotspotId = 'z_guest';
-    dummy.dataset.hotspotAction = 'create_z';
-    handleHeroineHotspotClick(dummy);
+    openBlankCharacterCreate();
   };
   overlay.querySelector('#galOverlayOpenCastBtn').onclick = () => {
     closeHeroineSelectOverlay();
@@ -1752,7 +1769,7 @@ function updateGalOverlayPreview(spotIdOrName) {
   }
   const badge = overlay.querySelector('#galDockBadge');
   if (badge) {
-    badge.textContent = spec.isDefault ? '👑 官方正宮女主' : `✦ 客串女主 · ${spec.badge}`;
+    badge.textContent = spec.isDefault ? '官方預設女主' : `客串女主 · ${spec.badge}`;
     badge.style.setProperty('--spot-color', spec.color);
   }
   const nameEl = overlay.querySelector('#galDockName');
@@ -1767,11 +1784,11 @@ function updateGalOverlayPreview(spotIdOrName) {
   const confirmBtn = overlay.querySelector('#galDockConfirmHeroineBtn');
   if (confirmBtn) {
     if (spec.id === 'z_guest') {
-      confirmBtn.textContent = '👑 切換「GLM娘（Z娘）」為本局女主';
+      confirmBtn.textContent = '切換「GLM娘（Z娘）」為本局女主';
     } else if (spec.isDefault) {
-      confirmBtn.textContent = '👑 以正宮 Claude娘 進入故事';
+      confirmBtn.textContent = '以 Claude娘 進入故事';
     } else {
-      confirmBtn.textContent = `👑 切換「${spec.name}」為本局女主`;
+      confirmBtn.textContent = `切換「${spec.name}」為本局女主`;
     }
   }
 }
@@ -1842,7 +1859,7 @@ function renderModalContent() {
     </div>
     <div class="mc-heroine-strip" id="mcHeroineStrip">
       <div class="mc-heroine-strip-head">
-        <strong>👑 本局女主角切換</strong>
+        <strong>本局女主角切換</strong>
         <small>目前：<b>${snap.mainCharName}</b>（點選下方群像海報角色或名牌即可立即換角）</small>
       </div>
       ${renderHeroineGroupBannerHtml({ compact: true, currentName: snap.mainCharName })}
@@ -1915,7 +1932,7 @@ function renderModalContent() {
         </div>
         <div class="mc-char-top-actions">
           <div class="mc-char-btn-row">
-            <button type="button" class="mc-heroine-mini-btn" title="將 ${card.name} 設為本局女主角"${card.name === snap.mainCharName ? ' disabled' : ''}>${card.name === snap.mainCharName ? '👑 目前女主' : '👑 設為女主'}</button>
+            <button type="button" class="mc-heroine-mini-btn" title="將 ${card.name} 設為本局女主角"${card.name === snap.mainCharName ? ' disabled' : ''}>${card.name === snap.mainCharName ? '目前女主' : '設為女主'}</button>
             ${phoneEnabled ? `<button type="button" class="mc-call-mini-btn" title="用手機撥號給 ${card.name}">📞 撥號</button>` : ''}
           </div>
           <label class="mc-toggle-pill">
@@ -2016,21 +2033,6 @@ function closeModal() {
 function mountTriggers() {
   if (typeof document === 'undefined') return;
   const quickBar = document.getElementById('vnQuickBar');
-  if (quickBar && !quickBar.querySelector('#vnQuickHeroineSelectBtn')) {
-    const hBtn = document.createElement('button');
-    hBtn.id = 'vnQuickHeroineSelectBtn';
-    hBtn.type = 'button';
-    hBtn.className = 'vn-quick-btn vn-quick-heroine-btn';
-    hBtn.textContent = '👑 選角';
-    hBtn.title = '全畫面 Galgame 女主角選擇大廳（K）';
-    hBtn.onclick = (e) => {
-      e.stopPropagation();
-      openHeroineSelectOverlay();
-    };
-    const hideBtn = quickBar.querySelector('#vnQuickHideUi');
-    if (hideBtn) quickBar.insertBefore(hBtn, hideBtn);
-    else quickBar.appendChild(hBtn);
-  }
   if (quickBar && !quickBar.querySelector('#vnQuickCharsBtn')) {
     const btn = document.createElement('button');
     btn.id = 'vnQuickCharsBtn';
@@ -2047,37 +2049,7 @@ function mountTriggers() {
     else quickBar.appendChild(btn);
   }
 
-  const hudAccountBar = document.querySelector('#tab-story .game-hud .account-bar');
-  if (hudAccountBar && !document.getElementById('hudHeroineSelectBtn')) {
-    const hudBtn = document.createElement('button');
-    hudBtn.id = 'hudHeroineSelectBtn';
-    hudBtn.type = 'button';
-    hudBtn.className = 'story-hud-btn hud-heroine-select-btn';
-    hudBtn.textContent = '👑 選角';
-    hudBtn.title = '開啟全畫面 Galgame 女主角選擇大廳（K）';
-    hudBtn.setAttribute('aria-label', '開啟全畫面 Galgame 女主角選擇大廳');
-    hudBtn.onclick = (e) => {
-      e.stopPropagation();
-      openHeroineSelectOverlay();
-    };
-    const menuBtn = hudAccountBar.querySelector('#gameMenuBtn');
-    if (menuBtn) hudAccountBar.insertBefore(hudBtn, menuBtn);
-    else hudAccountBar.appendChild(hudBtn);
-  }
-
   const menuMain = document.querySelector('#gmMenuMain .game-menu-grid') || document.getElementById('gmMenuMain');
-  if (menuMain && !document.getElementById('gmMenuGalSelectBtn')) {
-    const galBtn = document.createElement('button');
-    galBtn.id = 'gmMenuGalSelectBtn';
-    galBtn.type = 'button';
-    galBtn.className = 'game-menu-item';
-    galBtn.textContent = '👑　Galgame 選角大廳';
-    galBtn.onclick = () => {
-      document.getElementById('gameMenuCloseBtn')?.click();
-      openHeroineSelectOverlay();
-    };
-    menuMain.appendChild(galBtn);
-  }
   if (menuMain && !document.getElementById('gmMenuMultiCharBtn')) {
     const menuBtn = document.createElement('button');
     menuBtn.id = 'gmMenuMultiCharBtn';
@@ -2108,7 +2080,7 @@ function mountTriggers() {
     panel.className = 'character-rename heroine-switcher-panel';
     panel.innerHTML = `
       <div class="heroine-switcher-head">
-        <strong>👑 主角設定（預設正宮女主：Claude娘）</strong>
+        <strong>主角設定（預設女主：Claude娘）</strong>
         <span class="heroine-switcher-sub">本遊戲預設主角為 Claude娘；點選群像海報中的角色或下方名牌可臨時體驗替換，隨時一鍵還原</span>
       </div>
       ${renderHeroineGroupBannerHtml({ compact: false, currentName: getCurrentMainHeroineName() })}
@@ -2116,7 +2088,7 @@ function mountTriggers() {
         ${HEROINE_PRESETS.map((p) => `
           <button type="button" class="heroine-chip" data-hid="${p.id}" title="${p.tagline}">
             <img src="${p.avatarPath}" alt="${p.name}">
-            <span>${p.isDefault ? 'Claude娘（正宮）' : p.name}</span>
+            <span>${p.isDefault ? 'Claude娘（預設）' : p.name}</span>
           </button>
         `).join('')}
       </div>
@@ -2138,7 +2110,7 @@ function mountTriggers() {
     box.className = 'opening-heroine-selector';
     box.innerHTML = `
       <div class="opening-heroine-head">
-        <span class="opening-style-label">👑 角色選擇（本局女主角）</span>
+        <span class="opening-style-label">角色選擇（本局女主角）</span>
         <small>目前：<b id="openingHeroineCurrentName">${currentName}</b></small>
       </div>
       ${renderHeroineGroupBannerHtml({ compact: true, currentName })}
