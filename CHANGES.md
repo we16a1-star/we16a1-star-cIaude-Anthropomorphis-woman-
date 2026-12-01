@@ -285,7 +285,16 @@
   - `app.js` 在 `group.append(...)` 同一行掛載設定列（仍 7998 行）。
 - 其餘故事中沉浸不變：逐句淡入、場景關鍵詞聯動、等待背景沿用目前插圖與思考圖。
 - 驗證：ESM **219/219**、i18n 545、scan3 `TOTAL ISSUES=0`；Runtime 確認預設保留、開啟才收起、關閉即還原，場景聯動不受影響。
-- 打包：`dist\Claude娘 - Windows 11 電腦版-Setup-4.6.60-x64.exe`，**186,512,104 bytes**，SHA256 `4DC225E9E5FD8196FD7EE245BB321F70A2404460A172F3BFB6519C353B54B80E`；`app.asar` 1,376 筆，不含 cinematic 開關。Release 待推送完成後發布。
+- 打包：`dist\Claude娘 - Windows 11 電腦版-Setup-4.6.60-x64.exe`，**186,512,104 bytes**，SHA256 `4DC225E9E5FD8196FD7EE245BB321F70A2404460A172F3BFB6519C353B54B80E`；`app.asar` 1,376 筆，不含 cinematic 開關。Release 已發布：`https://github.com/we16a1-star/we16a1-star-cIaude-Anthropomorphis-woman-/releases/tag/v4.6.60`。
+
+## 2026-11-30（信件機率與等待圖角色判定）
+
+- 特殊一封信機率改為角色卡可調：`anthropic-letter.js` 新增 `LETTER_CHANCE_OPTIONS`（0／1%／5%／10%／25%）與 `normalizeLetterChance()`；`rollAnthropicLetter`／`shouldTriggerAnthropicLetter` 接受可選 chance，向後相容（預設仍 1%）。
+- 「編輯角色卡」對話框新增 `#sheetEditLetterChance` 下拉，隨角色卡／主要角色卡存檔；讀取與觸發都走角色卡機率（目前生效卡為主）。app.js 全部以既有行內改寫，仍 7998 行。
+- 等待畫面角色判定：思考圖是 Claude 專用素材。`wait-interlude.js` 讀 `window.__claudeRuntime.getStoryContext()`。視覺檢查發現思考圖與場景插圖都是「人物＋完整背景」構圖，原先的前景思考圖＋背景場景圖會出現兩個 Claude 且兩套背景打架；改為**只用同一張圖當前景＋模糊背景**：Claude 用思考圖、其他角色用目前場景插圖，都沒有時只留暗色漸層與字幕。Runtime 實測 `art.src === bg.src`。
+- 新增 `app/tests/story/letter-chance-and-wait.test.js`；驗證 ESM **222/222**、i18n 545、scan3 `TOTAL ISSUES=0`。
+- **後端註解**：`app/server/server.js` 補上 30 處說明（服務職責、帳號／金鑰、逾時與錯誤正規化、提示詞組裝順序、JSON 契約驗證、Anthropic／Gemini／OpenAI 相容提供者、SSRF 防護、生圖、API 路由、啟動），純註解不改行為；`node --check`、scan3、後端 13 OK/1 WARN、ESM 222/222 全過。
+- 打包：`dist\Claude娘 - Windows 11 電腦版-Setup-4.6.61-x64.exe`，**186,515,997 bytes**，SHA256 `29DB08213DDF5E6A8DB1F753A287D2F43A27470A4DE825D15C7FEF59412B05F2`（含單一圖修正與後端註解）；`app.asar` 1,376 筆。Release 待推送完成後發布。
 
 ## 2026-11-29（v4.6.49 打包）
 

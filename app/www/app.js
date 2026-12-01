@@ -52,7 +52,7 @@ import { pickSceneImageEvictions, SCENE_IMAGE_BUDGET } from './scene-image-store
 import { translateError } from './ui-error.js'; import { craftRules, filteredPromptRules, promptTweaksExtraLines, normalizePromptTweaks, normalizeAuthorNote, authorNoteLines } from './prompt-rules.js';
 import { advanceStoryClock, affectionStageKeyOf, affectionStageOf, normalizeMilestoneKey, normalizeStoryClock, realSlotIndexAt, realStoryClock, stageByKey, stageIndexByKey, storyClockLabel } from './story-clock.js';
 import { normalizeSpecialEventKey, rollSpecialEvent, specialEventPromptLines } from './special-events.js';
-import { letterEndingPatch, letterEndingText, shouldTriggerAnthropicLetter } from './anthropic-letter.js';
+import { letterEndingPatch, letterEndingText, shouldTriggerAnthropicLetter, normalizeLetterChance } from './anthropic-letter.js';
 import { normalizeStoryEmotion, normalizeStoryEmotionIntensity } from './story-emotion.js';
 import { resolveEmotionWithFallback } from './emotion-fallback.js';
 import { approveStoryEvent, normalizeSeenStoryEventFlags, normalizeStoryEventFlag } from './story-events.js';
@@ -234,7 +234,7 @@ if (typeof window !== 'undefined') {
     atmosphere: sceneAtmosphere,
     typeSound: { TYPE_SOUNDS, load: loadTypeSoundPreference, save: saveTypeSoundPreference, play: playTypeSound },
     macro: { evaluateMacros, createMacroEnv },
-    openBacklog: openBacklogModal
+    openBacklog: openBacklogModal, getStoryContext: () => ({ characterName: state.characterName, activeCards: selectedCharacterCards().map(c => c.name) })
   };
   // 保留既有 window.__* 相容別名
   window.__audioBus = audioBus;
@@ -5910,7 +5910,7 @@ function applyTurn(r, role='ai') {
   // 抽中只進入「好感度 0 的結局」狀態；affection 保留觸發當下數值，不歸零，只能重新開始故事。
   if(undoBefore.action!=='__OPENING__'&&!state.gameOver&&!state.ending){
     state.letterEventTurns=Math.max(0,Math.floor(Number(state.letterEventTurns)||0))+1;
-    if(state.letterEventEnabled===true&&shouldTriggerAnthropicLetter(state.letterEventTurns,true)){
+    if(state.letterEventEnabled===true&&shouldTriggerAnthropicLetter(state.letterEventTurns,true,Math.random,normalizeLetterChance((selectedCharacterCards()[0]||state.characterSheet||{}).letterChance))){
       state.history.push({role:'ending',text:letterEndingText(uiLanguage,state.affection)});
       Object.assign(state,letterEndingPatch());
     }
@@ -6773,7 +6773,7 @@ function normalizeCharacterCards(raw){
       ...sheet,
       ...(avatar?{avatar}:{}),
       ...(firstMes?{firstMes}:{}),
-      ...(sourceSpec?{sourceSpec}:{})
+      ...(sourceSpec?{sourceSpec}:{}),letterChance:normalizeLetterChance(card.letterChance)
     };
   }).filter(Boolean);
 }
@@ -6933,7 +6933,7 @@ function fillSheetEditDialog(){
   const sheet=card||normalizeCharacterSheet(state.characterSheet)||DEFAULT_CHARACTER_SHEET;
   $('sheetEditCardName').value=card?card.name:'';
   $('sheetEditTagline').value=sheet.tagline;
-  $('sheetEditQuote').value=sheet.quote;
+  $('sheetEditQuote').value=sheet.quote; const lcEl=$('sheetEditLetterChance'); if(lcEl) lcEl.value=String(normalizeLetterChance(card?card.letterChance:(state.characterSheet||{}).letterChance));
   $('sheetEditStats').replaceChildren(...sheet.stats.map(item=>makeSheetStatRow(item.label,item.value)));
   $('sheetEditSections').replaceChildren(...sheet.sections.map(item=>makeSheetSectionRow(item.title,item.body)));
 }
@@ -6955,7 +6955,7 @@ function saveSheetEditDialog(){
     tagline:$('sheetEditTagline').value,
     quote:$('sheetEditQuote').value,
     stats:sheetStatRows().map(row=>({label:row.querySelector('.sheet-stat-label').value,value:row.querySelector('.sheet-stat-value').value})),
-    sections:sheetSectionRows().map(row=>({title:row.querySelector('.sheet-sec-title').value,body:row.querySelector('.sheet-sec-body').value}))
+    sections:sheetSectionRows().map(row=>({title:row.querySelector('.sheet-sec-title').value,body:row.querySelector('.sheet-sec-body').value})),letterChance:normalizeLetterChance($('sheetEditLetterChance')?.value)
   };
   const card=sheetEditTargetCard();
   const previous=state.characterSheet,previousCards=state.characterCards;

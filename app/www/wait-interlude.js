@@ -88,12 +88,25 @@ if (tab && stage && choices) {
     theme = pickTheme();
     const spec = ART[theme];
     const src = image(spec.file);
-    // 前景固定為「思考中」插圖；背景沿用目前場景插圖（若無則用時段圖），避免等待時跳出故事。
+    // 思考圖與場景插圖都是「人物＋完整背景」構圖，疊兩層會出現兩個人物且背景打架。
+    // 因此只用同一張圖當前景＋模糊背景：Claude 用思考圖，其它角色用目前場景插圖。
     const sceneImg = document.getElementById('sceneGeneratedImage');
     const sceneSrc = sceneImg && !sceneImg.hidden && sceneImg.getAttribute('src')
-      ? sceneImg.getAttribute('src') : src;
-    if (art.getAttribute('src') !== src) art.src = src;
-    if (bg.getAttribute('src') !== sceneSrc) bg.src = sceneSrc;
+      ? sceneImg.getAttribute('src') : '';
+    const ctx = typeof window !== 'undefined' ? window.__claudeRuntime?.getStoryContext?.() : null;
+    const otherCards = Array.isArray(ctx?.activeCards) ? ctx.activeCards.filter(Boolean) : [];
+    const singleSrc = otherCards.length
+      ? (sceneSrc || document.getElementById('storyDefaultArt')?.getAttribute('src') || '')
+      : src;
+    if (singleSrc) {
+      if (art.getAttribute('src') !== singleSrc) art.src = singleSrc;
+      art.hidden = false;
+      if (bg.getAttribute('src') !== singleSrc) bg.src = singleSrc;
+    } else {
+      // 沒有可用的角色相符插圖時，只保留暗色漸層與字幕，不顯示任何人物。
+      art.hidden = true;
+      bg.removeAttribute('src');
+    }
     art.alt = spec.alt;
     overlay.dataset.ratio = spec.ratio;
     overlay.dataset.theme = theme;

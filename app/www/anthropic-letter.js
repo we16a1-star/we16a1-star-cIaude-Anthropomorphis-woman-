@@ -5,6 +5,16 @@
 export const ANTHROPIC_LETTER_CHANCE = 0.01;
 export const ANTHROPIC_LETTER_INTERVAL = 2;
 
+/** 角色卡可選機率：0 / 1% / 5% / 10% / 25%，預設 1%。 */
+export const LETTER_CHANCE_OPTIONS = [0, 0.01, 0.05, 0.1, 0.25];
+
+export function normalizeLetterChance(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return LETTER_CHANCE_OPTIONS.reduce((best, opt) =>
+    Math.abs(opt - n) < Math.abs(best - n) ? opt : best, ANTHROPIC_LETTER_CHANCE);
+}
+
 function clampRoll(value) {
   return Math.max(0, Math.min(0.999999999, Number(value) || 0));
 }
@@ -17,12 +27,12 @@ export function isAnthropicLetterTurn(turnCount, enabled = true) {
 }
 
 /** 1% 機率；回傳 true＝收到信。 */
-export function rollAnthropicLetter(random = Math.random) {
-  return clampRoll(random()) < ANTHROPIC_LETTER_CHANCE;
+export function rollAnthropicLetter(random = Math.random, chance = ANTHROPIC_LETTER_CHANCE) {
+  return clampRoll(random()) < clampRoll(chance);
 }
 
-export function shouldTriggerAnthropicLetter(turnCount, enabled = true, random = Math.random) {
-  return isAnthropicLetterTurn(turnCount, enabled) && rollAnthropicLetter(random);
+export function shouldTriggerAnthropicLetter(turnCount, enabled = true, random = Math.random, chance = ANTHROPIC_LETTER_CHANCE) {
+  return isAnthropicLetterTurn(turnCount, enabled) && rollAnthropicLetter(random, chance);
 }
 
 /** 只回傳結局狀態，刻意不碰 affection：數值要留在觸發當下。 */

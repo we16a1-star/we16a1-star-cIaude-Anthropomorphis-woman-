@@ -16,6 +16,9 @@ import {normalizeStoryEventFlag,normalizeSeenStoryEventFlags} from '../www/story
 import {splitThinkingText} from '../www/thinking-splitter.js';
 import {normalizeSpokenEnList} from '../www/voice-tts.js';
 import {buildPollinationsUrl,extractFirstPngFromZip,normalizeNovelAiSize,parseImageSize,parseReferenceImageDataUrl} from './image-providers-helper.mjs';
+// 本機 AI 服務：桌面 App 與自架網頁版的唯一後端。
+// 職責：組裝提示詞 → 呼叫 AI 供應商 → 驗證 JSON 契約 → 回傳.token 用量；
+// 另提供模型相容性檢測、圖片生成與 BGM 清單。所有資料都不落盤、不讀玩家存檔。
 const app=express();
 let desktopToken='';
 // CORS：本機 AI 服務只放行本 App 自己的畫面（file:// 的 Origin 是字串 "null"）與本機開發伺服器
@@ -31,9 +34,11 @@ const API_REQUEST_TIMEOUT_MS=120_000;
 app.use('/api',(req,res,next)=>{const origin=req.get('Origin');if((origin==='null'||origin==='file://')&&!desktopToken)return res.status(403).send('file:// 畫面連線需要設定 API_TOKEN');if(desktopToken&&req.get('X-Desktop-Token')!==desktopToken)return res.status(401).send('本機 AI 服務只接受此桌面 App 的請求');next();});
 const API_ENV_PREFIX={anthropic:'ANTHROPIC',openai:'OPENAI',gemini:'GEMINI',openrouter:'OPENROUTER',deepseek:'DEEPSEEK',qwen:'QWEN',groq:'GROQ',mistral:'MISTRAL',xai:'XAI'};
 const API_PROVIDER_BY_ENV_PREFIX=new Map(Object.entries(API_ENV_PREFIX).map(([provider,prefix])=>[prefix,provider]));
+// 帳號代號對應環境變數後綴（例：OPENAI_API_KEY_WORK）。限制格式避免注入到其他變數。
 function normalizeAccountProfile(value){const p=String(value||'').trim().toUpperCase();if(!p)return '';if(!/^[A-Z0-9_]{1,32}$/.test(p))throw Error('AI 帳號代號格式錯誤');return p;}
 function apiKeyName(provider,profile){const prefix=API_ENV_PREFIX[provider];if(!prefix)throw Error(`不支援的 AI 服務：${provider}`);const suffix=normalizeAccountProfile(profile);return `${prefix}_API_KEY${suffix?'_'+suffix:''}`;}
 function requireApiKey(provider,profile){const name=apiKeyName(provider,profile);const key=process.env[name];if(!key)throw Error(`尚未設定 ${name}。請在 AI 帳號設定中新增 API Key，或在伺服器 .env 設定此變數。`);return key;}
+// 列舉已設定 API Key 的供應商與代號，供健康檢查與設定頁顯示；只讀變數名稱，不回傳金鑰內容。
 function configuredProfiles(){
   const result={};
   for(const [provider,prefix] of Object.entries(API_ENV_PREFIX))result[provider]=process.env[`${prefix}_API_KEY`]?['default']:[];
@@ -47,7 +52,9 @@ function configuredProfiles(){
   }
   return result;
 }
+// 所有對外 fetch 都走這裡：統一 120 秒逾時，並把 AbortError 轉成可供前端顯示的 408。
 async function fetchWithTimeout(url,options){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),API_REQUEST_TIMEOUT_MS);try{return await fetch(url,{...options,signal:controller.signal});}catch(error){if(controller.signal.aborted){const timeout=new Error('AI API 等待超過 120 秒，請稍後重試同一回合或改用網頁免費版。');timeout.status=408;throw timeout;}throw error;}finally{clearTimeout(timer);}}
+// 上游錯誤轉成單行訊息：優先取 JSON 的 error.message，避免整段 HTML 塞進 Alert。
 async function throwProviderError(response){const raw=await response.text();let detail=raw;try{const parsed=JSON.parse(raw);detail=parsed.error?.message||parsed.message||raw;}catch{}const error=new Error(`AI 服務回報 HTTP ${response.status}：${detail}`);error.status=response.status;throw error;}
 const DEFAULT_WORLD='知識之塔古老圖書館；始於雨夜古籍閱覽室，以彩窗、木書架、紙墨香、雨聲和茶香營造氛圍，逐步探索樓層、藏書與人物秘密。';
 const DEFAULT_RULES='沉浸式戀愛小說；細寫場景感官、人物位置和反應，承接玩家行動與因果，感情漸進，不替玩家決定行動。';
@@ -93,27 +100,35 @@ function modelCheckPrompt(language='zh'){
   ].join('\n');
 }
 
+// 語言指令：新內容跟隨介面語言，但舊對話仍可被模型讀懂並延續。
 function outputLanguageInstruction(body){
   return body.language==='en'
     ? 'Write all new narration, dialogue, choices, ending text, and memory in natural English; understand earlier Chinese and continue faithfully.'
     : '所有新旁白、對話、選項、結局文字與記憶均用繁體中文。';
 }
+// 依字數預算裁剪文字；fromEnd=true 時保留結尾（記憶常用），其餘保留開頭。
 function compactPromptText(value, limit, fallback='', fromEnd=false) {
   const text=String(value||fallback).trim();
   if(text.length<=limit)return text;
   const clipped=fromEnd?text.slice(-limit):text.slice(0,limit);
   return clipped.trim()+'…';
 }
+// 基礎人格與角色設定：所有請求都帶這段，模型才會維持 Claude娘的身分與說話方式。
 export function systemInstruction(body={}) {
   const profile=String(body.characterProfile||COMPACT_DEFAULT_CHARACTER_PROFILE).trim();
   return [SYSTEM,'角色設定：',profile,outputLanguageInstruction(body)].join('\n');
 }
+// 完整系統指令：人格 + 世界觀 + 劇情規則 + 輸出契約 + 時間／事件提示。
+// probe（模型檢測）只回傳極短的 JSON 契約測試員指令，不帶玩家設定。
 export function requestSystemInstruction(body={}) {
   if(body.probe)return MODEL_CHECK_SYSTEM;
   const world=String(body.worldSetting||DEFAULT_WORLD).trim();
   const rules=String(body.storyTemplate||DEFAULT_RULES).trim(); const craft=craftRules(body.language);
   return [systemInstruction(body),'世界觀：',world,'劇情規則：',rules,CONTINUITY_RULE,...filteredPromptRules(craft,body.promptTweaks),...promptTweaksExtraLines(body.promptTweaks,body.language),craft.json,outputContract(body.language,realStoryClock(body.storyClock).mode)].join('\n');
 }
+// 組合使用者訊息：角色／好感 → 時間 → 里程碑／事件 → 記憶 → 近期對話 →
+// 世界書 → 序章或玩家行動 → Author Note → Harness 外掛指令 → 字數與結局規則。
+// compact=true 用在模型檢測與探測，省略靜態設定以壓低 token。
 function buildPrompt(body={},compact=false){
   const fast=body.responseMode==='fast';
   const characterName=String(body.characterName||'Claude娘').slice(0,60);
@@ -176,9 +191,12 @@ function buildPrompt(body={},compact=false){
       :size+' 正文先描寫場景和角色反應再推進行動；不重述既有設定或抄錄台詞。'+endingRule+' '+outputTargetLines(body.language).length+' '+outputTargetLines(body.language).memory+' choices恰好7個彼此明顯不同。'
   ].join('\n');
 }
+// prompt() 給除錯面板看完整提示詞；requestPrompt() 才是實際送出給模型的版本。
 export function prompt(body={}){return buildPrompt(body,false);}
 function compactRequestPrompt(body={}){return body.probe?modelCheckPrompt(body.language==='en'?'en':'zh'):buildPrompt(body,true);}
 export function requestPrompt(body={}){return compactRequestPrompt(body);}
+// 從模型回傳中取出第一個完整 JSON 物件：先剝掉 <think> 偽思考，再移除 Markdown 柵欄，
+// 最後用括號深度掃描（正確跳過字串內的括號），並清掉尾端多餘逗號。
 function extractJsonObject(value){const stripped=splitThinkingText(String(value||'')).body;const raw=stripped.replace(/```(?:json)?\s*/gi,'').replace(/```/g,'');const source=raw;let start=-1,depth=0,inString=false,escaped=false;for(let i=0;i<source.length;i++){const ch=source[i];if(start<0){if(ch==='{'){start=i;depth=1;}continue;}if(inString){if(escaped)escaped=false;else if(ch==='\\')escaped=true;else if(ch==='"')inString=false;continue;}if(ch==='"')inString=true;else if(ch==='{')depth++;else if(ch==='}'&&--depth===0)return source.slice(start,i+1).replace(/,\s*([}\]])/g,'$1');}throw Error('模型未回傳完整JSON物件');}
 // 選項太長（模型沒照 15～40 字寫）只截短、不整回合丟錯：
 // 丟錯＝使用者得手動重打整個回合＝雙倍花費，代價遠大於一顆按鈕字數多幾個字。
@@ -190,7 +208,12 @@ function trimChoice(value){
   const clipped=cut>=OUTPUT_TARGET.choiceMin?head.slice(0,cut):head;
   return clipped.replace(/[，、；。\s]+$/,'')+'…';
 }
+// 契約驗證器：與 outputContract() 共用 OUTPUT_TARGET 數字。
+// 檢查 narration/memory、恰好 7 個相異選項，並正規化情緒／強度／事件旗標／好感與 timeAdvance。
+// 選項過長只截短不整回合丟錯，避免使用者浪費一次生成。
 export function parse(s){const j=JSON.parse(extractJsonObject(s)); if(!j||typeof j!=='object'||Array.isArray(j)||typeof j.narration!=='string'||!j.narration.trim()||typeof j.memory!=='string')throw Error('模型未提供有效故事正文或記憶更新'); if(!Array.isArray(j.choices)||j.choices.length!==7)throw Error('模型必須提供恰好7個選項'); const choices=j.choices.map(x=>typeof x==='string'?trimChoice(x):''); const normalized=choices.map(x=>x.toLocaleLowerCase()); if(choices.some(x=>!x)||new Set(normalized).size!==7)throw Error('模型選項必須是7個非空且彼此不同的文字'); j.choices=choices; j.emotion=normalizeStoryEmotion(j.emotion); j.intensity=normalizeStoryEmotionIntensity(j.intensity); j.eventFlag=normalizeStoryEventFlag(j.eventFlag); const delta=Number(j.affectionDelta); j.affectionDelta=Number.isFinite(delta)?Math.max(-5,Math.min(5,Math.round(delta*100)/100)):0; const advance=Number(j.timeAdvance); if(Number.isFinite(advance))j.timeAdvance=Math.max(0,Math.min(6,Math.round(advance))); else delete j.timeAdvance; const spokenEn=normalizeSpokenEnList(j.spokenEn); if(spokenEn.length)j.spokenEn=spokenEn; else delete j.spokenEn; return j;}
+// 各供應商的 usage 欄位名稱不同，統一成正規化的 {input,output,cached,reasoning}，
+// 讓前端能一致顯示 token 用量。
 function usageOf(provider,raw){
   if(!raw||typeof raw!=='object')return null;
   const n=v=>Number.isFinite(Number(v))?Number(v):0;
@@ -201,7 +224,10 @@ function usageOf(provider,raw){
   return u.input||u.output?u:null;
 }
 function withUsage(story,provider,raw){const usage=usageOf(provider,raw);if(usage)story._usage=usage;return story;}
+// 生成參數：fast/quality 兩組預設，_probe 強制壓到 1024 tokens；
+// 使用者自訂值只在不合理時被夾到安全範圍。
 function generationConfig(body){const mode=body.responseMode==='fast'?'fast':'quality'; const cap=OUTPUT_TARGET.maxTokens; const defaults=mode==='fast'?{temperature:1.0,topP:0.9,maxTokens:cap.fast}:{temperature:0.85,topP:0.95,maxTokens:cap.quality}; const requested=Number(body.maxTokens); const configured=Number.isFinite(requested)?Math.max(256,Math.min(8192,requested)):defaults.maxTokens; return {mode,temperature:Math.max(0,Math.min(2,Number(body.temperature ?? defaults.temperature))),top_p:Math.max(0,Math.min(1,Number(body.topP ?? defaults.topP))),max_tokens:body.probe?Math.min(configured,MODEL_CHECK_MAX_TOKENS):mode==='fast'?Math.min(configured,cap.fast):configured}}
+// Anthropic 適配器：支援 cache_control 暫時快取系統指令；部分型號不收 temperature 時略過。
 async function anthropic(body){
   const profile=normalizeAccountProfile(body.accountProfile);const apiKey=requireApiKey('anthropic',profile);const baseURL=process.env[`ANTHROPIC_BASE_URL${profile?'_'+profile:''}`]||process.env.ANTHROPIC_BASE_URL;const c=new Anthropic({apiKey,baseURL,timeout:API_REQUEST_TIMEOUT_MS,maxRetries:1});const g=generationConfig(body);const model=body.model||'claude-sonnet-5';
   const system=requestSystemInstruction(body);
@@ -209,7 +235,11 @@ async function anthropic(body){
   if(!/^claude-(?:opus|sonnet|fable)-5|^claude-(?:opus|sonnet)-4-[78]/i.test(model))request.temperature=g.temperature;
   const r=await c.messages.create(request);const text=r.content?.map(x=>x.text||'').join('')||'';const story=body.probe?{__raw:text}:parse(text);return withUsage(story,'anthropic',r.usage);
 }
+// Gemini 適配器：responseMimeType=application/json 強制 JSON；Gemini 3 系列不另送 temperature/topP。
 async function gemini(body){const profile=normalizeAccountProfile(body.accountProfile);const apiKey=requireApiKey('gemini',profile);const baseUrl=process.env[`GEMINI_BASE_URL${profile?'_'+profile:''}`]||process.env.GEMINI_BASE_URL;const ai=new GoogleGenAI({apiKey,httpOptions:{baseUrl,timeout:API_REQUEST_TIMEOUT_MS,retryOptions:{attempts:2}}});const g=generationConfig(body);const model=body.model||'gemini-3.8-flash';const config={systemInstruction:requestSystemInstruction(body),responseMimeType:'application/json',maxOutputTokens:g.max_tokens};if(!/^gemini-3(?:\.|-)/i.test(model)){config.temperature=g.temperature;config.topP=g.top_p;}const r=await ai.models.generateContent({model,contents:compactRequestPrompt(body),config});const text=r.text||'';const story=body.probe?{__raw:text}:parse(text);return withUsage(story,'gemini',r.usageMetadata)}
+// OpenAI 相容適配器：openai / openrouter / deepseek / groq / mistral / xai / qwen 共用同一流程。
+// OpenAI 走 /responses（含 reasoning.effort）；其餘走 /chat/completions。
+// DeepSeek 關閉 thinking 並要求 json_object，遇到舊端點 400 時移除選用欄位重試一次。
 async function compatible(body){
   const provider=body.provider||'openai';
   const configs={
@@ -266,6 +296,7 @@ async function compatible(body){
     throw error;
   }
 }
+// 模型檢測回覆容錯：空內容或格式錯誤都要回傳可讀的 error，而不是直接丟例外給前端。
 function parseProbeReply(raw){
   const text=String(raw||'');
   if(!text.trim())return {story:null,error:'模型沒有回傳內容（可能被輸出上限截斷或服務未回傳正文）。'};
@@ -292,6 +323,7 @@ export async function probeModel(body={}){
   return evaluateModelCheck(parsed.story,{provider,model,latencyMs:Date.now()-started,connected:true,parseError:parsed.error});
 }
 const IMAGE_REQUEST_TIMEOUT_MS=90_000;
+// SSRF 防護：自訂圖片端點只允許 https 或本機迴圈位址，擋掉內網／file/gopher 等協定。
 function isSafeCustomImageBaseUrl(raw){
   try{
     const u=new URL(String(raw||'').trim());
@@ -300,6 +332,8 @@ function isSafeCustomImageBaseUrl(raw){
     return false;
   }catch{return false;}
 }
+// 場景生圖：gemini / imagen / openai / pollinations / novelai / 自訂相容端點。
+// 統一處理尺寸、參考圖 Data URL 與 90 秒逾時；回傳資料 URL／錯誤給前端自動匯入舞台。
 async function generateImage(body={}){
   const provider=String(body.provider||'gemini').trim().toLowerCase();
   const promptText=String(body.prompt||'').trim().slice(0,4000);
@@ -456,6 +490,7 @@ async function generateImage(body={}){
 }
 const SERVER_DIR=path.dirname(fileURLToPath(import.meta.url));
 const BGM_DIR=path.resolve(SERVER_DIR,'../www/assets/bgm');
+// 掃描 www/assets/bgm 的實際檔案，供 /api/health 與 /api/bgm/list 驗證 15 首配樂就位。
 function listBgmAssets(){
   try{
     if(!fs.existsSync(BGM_DIR))return {ok:false,count:0,totalMb:0,tracks:[]};
@@ -470,11 +505,14 @@ function listBgmAssets(){
     return {ok:tracks.length>0,count:tracks.length,totalMb:Math.round(totalBytes/(1024*1024)*100)/100,tracks};
   }catch{return {ok:false,count:0,totalMb:0,tracks:[]};}
 }
+// 結構化單行錯誤日誌：5xx 標 ERROR，其餘 WARN；訊息截到 180 字避免刷屏。
 function logApiError(route,status,message){
   const tag=status>=500?'ERROR':'WARN';
   console.warn(`[API ${tag}] ${route} -> HTTP ${status}: ${String(message||'').slice(0,180)}`);
 }
+// 健康檢查：給前端與 tools/backend-check.mjs 判斷能力、BGM 數量、情緒白名單與可用帳號。
 app.get('/api/health',(req,res)=>{const bgm=listBgmAssets();res.json({ok:true,apiVersion:'2.1-harness',capabilities:{story:true,modelCheck:true,imageGen:true,bgmList:true},bgmCount:bgm.count,emotions:STORY_EMOTIONS,profiles:configuredProfiles()});});
+// 除錯面板用：在健康檢查之外補上 Node 版本、uptime 與 BGM 總體積。
 app.get('/api/debug/status',(req,res)=>{const bgm=listBgmAssets();res.json({
   ok:true,
   apiVersion:'2.1-harness',
@@ -486,10 +524,15 @@ app.get('/api/debug/status',(req,res)=>{const bgm=listBgmAssets();res.json({
   emotions:STORY_EMOTIONS,
   profiles:configuredProfiles()
 });});
+// BGM 清單：前端音樂盒與後端檢查共用，直接反映資料夾現況。
 app.get('/api/bgm/list',(req,res)=>res.json(listBgmAssets()));
+// 故事回合：依 provider 分派到對應適配器；上游 4xx/5xx 原碼透傳，其餘知名額度訊息轉 429。
 app.post('/api/story',async(req,res)=>{try{const b=req.body||{};let out=b.provider==='gemini'?await gemini(b):b.provider==='anthropic'?await anthropic(b):await compatible(b);res.json(out)}catch(e){const message=String(e?.message||'AI error');const upstreamStatus=Number(e?.status||e?.statusCode||0);const status=upstreamStatus>=400&&upstreamStatus<=599?upstreamStatus:(/RESOURCE_EXHAUSTED|rate.?limit|quota|too many requests|usage limit/i.test(message)?429:500);logApiError('/api/story',status,message);res.status(status).json({error:message,status})}});
+// 場景插圖生成：成功回傳圖片資料，失敗轉成單行 structured error 給前端顯示。
 app.post('/api/image',async(req,res)=>{try{res.json(await generateImage(req.body||{}));}catch(e){const message=String(e?.message||'image generation failed');const upstreamStatus=Number(e?.status||e?.statusCode||0);const status=upstreamStatus>=400&&upstreamStatus<=599?upstreamStatus:(/RESOURCE_EXHAUSTED|rate.?limit|quota/i.test(message)?429:500);logApiError('/api/image',status,message);res.status(status).json({error:message,status});}});
+// 模型相容性檢測：只送固定短場景，回傳 JSON 契約各欄位的通過／失敗結果。
 app.post('/api/model-check',async(req,res)=>{try{res.json(await probeModel(req.body||{}));}catch(e){res.status(400).json({error:String(e?.message||'model check failed')})}});
+// 由 Electron 主程序呼叫：隨機 token 只存在記憶體，綁 127.0.0.1，回傳 http.Server 供關閉。
 export function startApiServer({port=PORT,host='127.0.0.1',token=''}={}){desktopToken=String(token||'');return new Promise((resolve,reject)=>{const server=app.listen(port,host);server.once('listening',()=>resolve(server));server.once('error',reject);});}
 // 直接執行（自架網頁版）模式：預設只綁 127.0.0.1（「自架者自己的機器」＝僅本機可用）。
 // 要讓同區網的其他裝置連線，必須明確設定 HOST=0.0.0.0（或實際網卡位址），且務必同時
