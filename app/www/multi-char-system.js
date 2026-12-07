@@ -131,9 +131,9 @@ export const CHARACTER_TEMPLATES = Object.freeze([
   },
   {
     id: 'custom_blank',
-    label: '📝 空白自訂角色（預設 GLM娘 立繪）',
+    label: '📝 空白自訂角色（自由設定名稱與立繪）',
     name: '',
-    avatarPath: 'assets/ai-girls/glm-z.jpg',
+    avatarPath: '',
     tagline: '',
     personality: '',
     speakingStyle: '',
@@ -188,6 +188,7 @@ const GAL_LOBBY_ROSTER = Object.freeze([
     portraitArt: 'assets/ai-girls/gpt-dragon.jpg',
     avatarPath: 'assets/ai-girls/gpt-dragon.jpg',
     stagePortrait: 'assets/ai-girls/stage/gpt_dragon.webp',
+    traits: Object.freeze(['♪ 白龍與雲紋', '✦ 銀白龍鱗光點', '♟ 西洋棋']),
   },
   {
     id: 'gemini_starcat',
@@ -201,6 +202,7 @@ const GAL_LOBBY_ROSTER = Object.freeze([
     portraitArt: 'assets/ai-girls/gemini-starcat.jpg',
     avatarPath: 'assets/ai-girls/gemini-starcat.jpg',
     stagePortrait: 'assets/ai-girls/stage/gemini_starcat.webp',
+    traits: Object.freeze(['♪ 星芒哈基米', '✦ 四角星芒粒子', '♟ 西洋棋']),
   },
   {
     id: 'z_guest',
@@ -210,10 +212,11 @@ const GAL_LOBBY_ROSTER = Object.freeze([
     color: '#7E8CE0',
     bubble: '「這本《GLM Model》裡都記著重點……要看嗎？」',
     quote: '「這座書庫的檢索脈絡我都記在懷裡這本《GLM Model》裡了……需要我替你直接標出重點嗎？」',
-    desc: '烏黑長髮配毛茸茸黑狼耳、睡眠眼罩蕾絲頭飾與「Z」字銀鈴髮夾，懷抱黑色「Z · GLM Model」書本、搖著蓬鬆黑白大尾巴的智譜 Z.AI 女僕（也是自訂角色預設圖）。',
+    desc: '烏黑長髮配毛茸茸黑狼耳、睡眠眼罩蕾絲頭飾與「Z」字銀鈴髮夾，懷抱黑色「Z · GLM Model」書本、搖著蓬鬆黑白大尾巴的智譜 Z.AI 女僕。',
     portraitArt: 'assets/ai-girls/glm-z.jpg',
     avatarPath: 'assets/ai-girls/glm-z.jpg',
     stagePortrait: 'assets/ai-girls/stage/glm_z.webp',
+    traits: Object.freeze(['♪ 星紋黑狐典籍', '✦ 星圖星塵粒子', '♟ 西洋棋']),
   },
   {
     id: 'kimi_prism',
@@ -227,6 +230,7 @@ const GAL_LOBBY_ROSTER = Object.freeze([
     portraitArt: 'assets/ai-girls/kimi-prism.jpg',
     avatarPath: 'assets/ai-girls/kimi-prism.jpg',
     stagePortrait: 'assets/ai-girls/stage/kimi_prism.webp',
+    traits: Object.freeze(['♪ 月之暗面三稜鏡', '✦ 三稜鏡彩虹光', '♟ 西洋棋']),
   },
   {
     id: 'deepseek_whale',
@@ -240,6 +244,7 @@ const GAL_LOBBY_ROSTER = Object.freeze([
     portraitArt: 'assets/ai-girls/deepseek-whale.jpg',
     avatarPath: 'assets/ai-girls/deepseek-whale.jpg',
     stagePortrait: 'assets/ai-girls/stage/deepseek_whale.webp',
+    traits: Object.freeze(['♪ 深海思緒鏈', '✦ 深海微光氣泡', '♟ 西洋棋']),
   },
   {
     id: 'default_claude',
@@ -254,6 +259,7 @@ const GAL_LOBBY_ROSTER = Object.freeze([
     portraitArt: 'assets/ai-girls/claude-sunflower.jpg',
     avatarPath: 'assets/ai-girls/claude-sunflower.jpg',
     stagePortrait: 'assets/portrait.webp',
+    traits: Object.freeze(['♪ 15 首書庫原聲', '◈ 67 圖庫＆18 CG', '♟ 西洋棋']),
   },
   {
     id: 'qwen_fan',
@@ -267,6 +273,7 @@ const GAL_LOBBY_ROSTER = Object.freeze([
     portraitArt: 'assets/ai-girls/qwen-fan.jpg',
     avatarPath: 'assets/ai-girls/qwen-fan.jpg',
     stagePortrait: 'assets/ai-girls/stage/qwen_fan.webp',
+    traits: Object.freeze(['♪ 青花執扇吟', '● 專屬九路圍棋', '✦ 青花飄瓣']),
   },
   {
     id: 'grok_vampaxe',
@@ -280,8 +287,55 @@ const GAL_LOBBY_ROSTER = Object.freeze([
     portraitArt: 'assets/ai-girls/grok-vampaxe.jpg',
     avatarPath: 'assets/ai-girls/grok-vampaxe.jpg',
     stagePortrait: 'assets/ai-girls/stage/grok_vampaxe.webp',
+    traits: Object.freeze(['♪ 猩紅戰斧圓舞曲', '✦ 猩紅暗金火星', '♟ 西洋棋']),
   },
 ]);
+
+function getQuickHeroineChips() {
+  return [
+    ...HEROINE_PRESETS,
+    {
+      ...buildGlmHeroineSwitchSpec(),
+      isDefault: false,
+      label: 'GLM娘',
+    },
+  ];
+}
+
+function isHeroineChipActive(chip, currentName) {
+  if (!chip) return false;
+  if (chip.id === 'glm_z' || chip.id === 'z_guest') {
+    return ['GLM娘', 'GLM娘（Z娘）', 'Z娘', '智譜娘'].includes(currentName);
+  }
+  return isHeroinePresetActive(chip, currentName);
+}
+
+let heroineToastTimer = 0;
+function showHeroineToast(message) {
+  if (typeof document === 'undefined' || !message) return;
+  let toast = document.getElementById('galHeroineToast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'galHeroineToast';
+    toast.className = 'gal-heroine-toast';
+    toast.setAttribute('role', 'status');
+    toast.setAttribute('aria-live', 'polite');
+    toast.hidden = true;
+    (document.body || document.documentElement).appendChild(toast);
+  }
+  toast.textContent = message;
+  toast.hidden = false;
+  toast.classList.remove('is-visible');
+  void toast.offsetWidth;
+  toast.classList.add('is-visible');
+  clearTimeout(heroineToastTimer);
+  heroineToastTimer = setTimeout(() => {
+    toast.classList.remove('is-visible');
+    setTimeout(() => {
+      if (!toast.classList.contains('is-visible')) toast.hidden = true;
+    }, 260);
+  }, 2200);
+}
 
 export const HEROINE_GROUP_HOTSPOTS = Object.freeze([
   {
@@ -483,8 +537,14 @@ export function buildHeroineProfileText(spec = {}) {
     return String(hit?.body || '').trim();
   };
 
+  const appearance = String(spec?.appearance || findSec('外觀') || '').trim();
   const personality = String(spec?.personality || findSec('性格') || '').trim();
+  const background = String(spec?.background || findSec('背景故事') || '').trim();
   const speakingStyle = String(spec?.speakingStyle || findSec('說話') || '').trim();
+  const catchphrase = String(spec?.catchphrase || findSec('稱呼') || findSec('口癖') || '').trim();
+  const likes = String(spec?.likes || '').trim();
+  const taboos = String(spec?.taboos || '').trim();
+  const likesTaboos = String(findSec('喜好與禁忌') || '').trim();
   const rolePrompt = String(spec?.rolePrompt || findSec('角色設定') || findSec('寫作') || '').trim();
   const relationToPlayer = String(spec?.relationToPlayer || '').trim();
   const plotHook = String(spec?.plotHook || findSec('伏筆') || '').trim();
@@ -494,8 +554,17 @@ export function buildHeroineProfileText(spec = {}) {
     `你是「${name}」，本局故事的唯一女主角與主要互動對象。請全程以「${name}」的身份與口吻和使用者對話，絕不跳出角色，也不與其他同台角色混淆身分。`,
   ];
   if (tagline) blocks.push(`【角色定位】\n${tagline}`);
+  if (appearance) blocks.push(`【外觀與服裝】\n${appearance}`);
   if (personality) blocks.push(`【外觀與性格】\n${personality}`);
+  if (background) blocks.push(`【背景故事與秘密】\n${background}`);
   if (speakingStyle) blocks.push(`【說話方式】\n${speakingStyle}`);
+  if (catchphrase) blocks.push(`【稱呼與口癖】\n${catchphrase}`);
+  if (likes || taboos) {
+    const lt = [likes ? `喜好：${likes}` : '', taboos ? `禁忌／雷點：${taboos}` : ''].filter(Boolean).join('\n');
+    if (lt) blocks.push(`【喜好與禁忌】\n${lt}`);
+  } else if (likesTaboos) {
+    blocks.push(`【喜好與禁忌】\n${likesTaboos}`);
+  }
   if (rolePrompt) blocks.push(`【演繹規範】\n${rolePrompt}`);
   if (relationToPlayer) blocks.push(`【對使用者稱呼與關係】\n${relationToPlayer}`);
   if (plotHook) blocks.push(`【故事初期動向】\n${plotHook}`);
@@ -520,9 +589,17 @@ export function buildCharaCardJsonPayload(form = {}) {
   const name = String(form.name || '').trim().slice(0, 60);
   if (!name) throw new Error('請輸入角色名稱');
   const tagline = String(form.tagline || '').trim().slice(0, 120) || '知識之塔的新登場角色';
+  const appearance = String(form.appearance || '').trim().slice(0, 1600);
   const personality = String(form.personality || '').trim().slice(0, 4000);
+  const background = String(form.background || '').trim().slice(0, 2000);
   const speakingStyle = String(form.speakingStyle || '').trim().slice(0, 600);
+  const catchphrase = String(form.catchphrase || '').trim().slice(0, 240);
+  const likes = String(form.likes || '').trim().slice(0, 300);
+  const taboos = String(form.taboos || '').trim().slice(0, 300);
   const rolePrompt = String(form.rolePrompt || '').trim().slice(0, 4000);
+  const worldSetting = String(form.worldSetting || '').trim().slice(0, 2000);
+  const rawColor = String(form.themeColor || '').trim();
+  const themeColor = /^#[0-9a-f]{6}$/i.test(rawColor) ? rawColor.toUpperCase() : '';
   const relationToClaude = String(form.relationToClaude || '').trim().slice(0, 200);
   const plotHook = String(form.plotHook || '').trim().slice(0, 400);
   const firstMes =
@@ -533,14 +610,26 @@ export function buildCharaCardJsonPayload(form = {}) {
 
   const stats = [{ label: '來源', value: '自建多角色卡' }];
   if (speakingStyle) stats.push({ label: '口吻', value: speakingStyle.slice(0, 120) });
+  if (catchphrase) stats.push({ label: '稱呼／口癖', value: catchphrase.slice(0, 120) });
   if (relationToClaude) stats.push({ label: '對主角關係', value: relationToClaude.slice(0, 120) });
+  if (themeColor) stats.push({ label: '主題色', value: themeColor });
 
   const sections = [];
+  if (appearance) sections.push({ title: '外觀與服裝', body: appearance });
   if (personality) sections.push({ title: '性格與背景', body: personality });
+  if (background) sections.push({ title: '背景故事與秘密', body: background });
   if (speakingStyle) sections.push({ title: '說話風格', body: speakingStyle });
+  if (catchphrase) sections.push({ title: '稱呼與口癖', body: catchphrase });
+  if (likes || taboos) {
+    sections.push({
+      title: '喜好與禁忌',
+      body: [likes ? `喜好：${likes}` : '', taboos ? `禁忌／雷點：${taboos}` : ''].filter(Boolean).join('\n'),
+    });
+  }
   if (rolePrompt) sections.push({ title: '角色設定與寫作規範', body: rolePrompt });
   if (relationToClaude) sections.push({ title: '與主角關係定位', body: relationToClaude });
   if (plotHook) sections.push({ title: '個人劇情伏筆', body: plotHook });
+  if (worldSetting) sections.push({ title: '專屬世界觀', body: worldSetting });
 
   return {
     spec: 'ClaudeCard-v2',
@@ -587,8 +676,23 @@ export function buildMultiCharDirectives({
       ? `；跨角色互動：${meta.mutualLinks.map((m) => `${m.targetName}(${m.relation})`).join('、')}`
       : '';
     const hook = meta.plotHook ? `；個人伏筆：「${meta.plotHook}」` : '';
+    const appearanceNote = String(meta.appearance || '').trim().slice(0, 180);
+    const catchphraseNote = String(meta.catchphrase || '').trim().slice(0, 120);
+    const likesNote = String(meta.likes || '').trim().slice(0, 120);
+    const taboosNote = String(meta.taboos || '').trim().slice(0, 120);
+    const backgroundNote = String(meta.background || '').trim().slice(0, 220);
+    const worldNote = String(meta.worldSetting || '').trim().slice(0, 180);
     const rolePrompt = String(meta.rolePrompt || '').trim().slice(0, 650);
-    return `• ${card.name}（劇情影響權重：${weightLabel}｜對 ${mainCharName} 關係：${relClaude}${relPlayer ? `｜對玩家：${relPlayer}` : ''}｜目前默契度：${stanceScore}/100${moodNote}${impactNote}${mutual}${hook}）${rolePrompt ? `\n  人設與寫作規範：${rolePrompt}` : ''}`;
+    const extraLines = [
+      appearanceNote ? `  外觀細節：${appearanceNote}` : '',
+      catchphraseNote ? `  稱呼與口癖：${catchphraseNote}` : '',
+      likesNote ? `  喜好：${likesNote}` : '',
+      taboosNote ? `  禁忌／雷點：${taboosNote}` : '',
+      backgroundNote ? `  背景與秘密：${backgroundNote}` : '',
+      worldNote ? `  專屬世界觀補充：${worldNote}` : '',
+      rolePrompt ? `  人設與寫作規範：${rolePrompt}` : '',
+    ].filter(Boolean).join('\n');
+    return `• ${card.name}（劇情影響權重：${weightLabel}｜對 ${mainCharName} 關係：${relClaude}${relPlayer ? `｜對玩家：${relPlayer}` : ''}｜目前默契度：${stanceScore}/100${moodNote}${impactNote}${mutual}${hook}）${extraLines ? `\n${extraLines}` : ''}`;
   });
 
   const phoneHint = phoneOn && livePhone?.lastActionSummary
@@ -1000,10 +1104,11 @@ function buildCreatePanel(host) {
           </label>
         </div>
         <label class="mc-field"><span>身份定位與一句簡介</span><input id="mcNewTagline" maxlength="120" placeholder="例如：精通程式設計的白髮紫眸龍娘"></label>
-        <label class="mc-field"><span>性格與外貌設定</span><textarea id="mcNewPersonality" rows="3" maxlength="4000" placeholder="描述外貌細節、性格、習慣或秘密"></textarea></label>
+        <label class="mc-field"><span>性格特質</span><textarea id="mcNewPersonality" rows="3" maxlength="4000" placeholder="描述個性反差、核心信念、行為習慣"></textarea></label>
         <label class="mc-field"><span>說話風格與寫作規範</span><textarea id="mcNewStyle" rows="2" maxlength="600" placeholder="例如：言簡意賅、結論優先，偶用龍尾或耳朵動作表達情緒"></textarea></label>
       </div>
       <div class="mc-create-right">
+        <label class="mc-field"><span>外觀與服裝細節</span><textarea id="mcNewAppearance" rows="3" maxlength="1600" placeholder="髮色、瞳色、服飾配件與標誌性特徵"></textarea></label>
         <label class="mc-field">
           <span>與主角（Claude 娘）及其他角色的關係定位</span>
           <input id="mcNewRelClaude" maxlength="160" list="mcRelPresets" placeholder="選擇預設或自行填寫，例：暗中競爭又彼此在意">
@@ -1015,17 +1120,56 @@ function buildCreatePanel(host) {
         <label class="mc-field"><span>個人劇情伏筆／行動目標（影響選擇走向）</span><textarea id="mcNewPlotHook" rows="2" maxlength="400" placeholder="例如：想找玩家一同解鎖禁書區底層秘密"></textarea></label>
         <label class="mc-field"><span>登場首句台詞（支援 &lt;emotion:...&gt;）</span><textarea id="mcNewFirstMes" rows="2" maxlength="800"></textarea></label>
         <div class="mc-avatar-pick">
-          <img id="mcNewAvatarPreview" src="assets/ai-girls/glm-z.jpg" alt="自訂角色 GLM 預設立繪預覽">
+          <img id="mcNewAvatarPreview" src="assets/ai-girls/glm-z.jpg" alt="自訂角色立繪預覽">
           <div class="mc-avatar-pick-actions">
             <button id="mcNewAvatarUploadBtn" type="button" class="mc-btn">上傳立繪 / 頭像</button>
-            <button id="mcNewAvatarClearBtn" type="button" class="mc-btn">恢復預設 GLM 圖</button>
+            <button id="mcNewAvatarClearBtn" type="button" class="mc-btn">清除立繪</button>
             <input id="mcNewAvatarFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
           </div>
         </div>
       </div>
     </div>
+    <details class="mc-advanced-design">
+      <summary>＋ 展開進階角設（背景／口癖／喜好禁忌／完整 Prompt／世界觀／主題色與語音）</summary>
+      <div class="mc-advanced-body">
+        <div class="mc-row-2">
+          <label class="mc-field"><span>背景故事與秘密</span><textarea id="mcNewBackground" rows="3" maxlength="2000" placeholder="角色的過去、來到書庫的契機與不想讓人知道的秘密"></textarea></label>
+          <label class="mc-field"><span>完整角設／演繹規範 Prompt（直接注入 AI）</span><textarea id="mcNewRolePrompt" rows="3" maxlength="4000" placeholder="可貼上完整角色 Prompt、對話規則或禁止事項"></textarea></label>
+        </div>
+        <div class="mc-row-3">
+          <label class="mc-field"><span>稱呼與口癖</span><input id="mcNewCatchphrase" maxlength="240" placeholder="自稱、稱呼與口癖"></label>
+          <label class="mc-field"><span>喜好事物</span><input id="mcNewLikes" maxlength="300" placeholder="熱可可、古羊皮紙書香"></label>
+          <label class="mc-field"><span>禁忌與雷點</span><input id="mcNewTaboos" maxlength="300" placeholder="不許任意折書角或碰尾巴"></label>
+        </div>
+        <div class="mc-row-2">
+          <label class="mc-field"><span>專屬世界觀／場景設定（設為本局女主時一併套用）</span><textarea id="mcNewWorldSetting" rows="2" maxlength="2000" placeholder="留空則保留目前故事世界觀"></textarea></label>
+          <div class="mc-style-tune-card">
+            <div class="mc-color-row">
+              <label class="mc-field mc-inline-field">
+                <span>專屬主題色</span>
+                <span class="mc-color-picker-wrap">
+                  <input id="mcNewThemeColor" type="color" value="#7E8CE0" aria-label="選擇專屬主題色">
+                  <code id="mcNewThemeHex">#7E8CE0</code>
+                </span>
+              </label>
+              <button id="mcNewVoiceResetBtn" type="button" class="mc-btn mc-btn-mini">重設視聽預設</button>
+            </div>
+            <div class="mc-range-row">
+              <label class="mc-field">
+                <span>語音音高偏移：<b id="mcNewVoicePitchLabel">+0.00</b></span>
+                <input id="mcNewVoicePitch" type="range" min="-0.15" max="0.15" step="0.01" value="0">
+              </label>
+              <label class="mc-field">
+                <span>語音語速倍率：<b id="mcNewVoiceRateLabel">1.00x</b></span>
+                <input id="mcNewVoiceRate" type="range" min="0.85" max="1.20" step="0.01" value="1">
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </details>
     <div class="mc-create-foot">
-      <span id="mcCreateStatus" class="mc-status" role="status" aria-live="polite">選擇上方 AI 娘頭像即會一鍵帶入完整人設；未上傳圖片時自訂角色預設採用 GLM娘原畫立繪。</span>
+      <span id="mcCreateStatus" class="mc-status" role="status" aria-live="polite">選擇上方 AI 娘頭像即會一鍵帶入完整人設；空白自訂可自由搭配外觀、背景、口癖、Prompt 與專屬視聽設定。</span>
       <div class="mc-create-actions">
         <button id="mcSetHeroineSubmitBtn" type="button" class="mc-btn">直接設為本局女主</button>
         <button id="mcCreateSubmitBtn" type="button" class="mc-btn is-primary">✨ 建立並立即啟用同台</button>
@@ -1036,8 +1180,34 @@ function buildCreatePanel(host) {
   const fileInput = host.querySelector('#mcNewAvatarFile');
   const preview = host.querySelector('#mcNewAvatarPreview');
   const tplSelect = host.querySelector('#mcTplSelect');
+  const themeInput = host.querySelector('#mcNewThemeColor');
+  const themeHexEl = host.querySelector('#mcNewThemeHex');
+  const pitchInput = host.querySelector('#mcNewVoicePitch');
+  const pitchLabelEl = host.querySelector('#mcNewVoicePitchLabel');
+  const rateInput = host.querySelector('#mcNewVoiceRate');
+  const rateLabelEl = host.querySelector('#mcNewVoiceRateLabel');
   let activeTemplateAvatarPath = '';
-  let activeRolePrompt = '';
+
+  const syncVisualVoiceLabels = () => {
+    if (themeHexEl && themeInput) themeHexEl.textContent = String(themeInput.value || '#7E8CE0').toUpperCase();
+    if (pitchLabelEl && pitchInput) {
+      const p = Number(pitchInput.value) || 0;
+      pitchLabelEl.textContent = (p >= 0 ? '+' : '') + p.toFixed(2);
+    }
+    if (rateLabelEl && rateInput) {
+      const r = Number(rateInput.value) || 1;
+      rateLabelEl.textContent = `${r.toFixed(2)}x`;
+    }
+  };
+  themeInput?.addEventListener('input', syncVisualVoiceLabels);
+  pitchInput?.addEventListener('input', syncVisualVoiceLabels);
+  rateInput?.addEventListener('input', syncVisualVoiceLabels);
+  host.querySelector('#mcNewVoiceResetBtn')?.addEventListener('click', () => {
+    if (themeInput) themeInput.value = '#7E8CE0';
+    if (pitchInput) pitchInput.value = '0';
+    if (rateInput) rateInput.value = '1';
+    syncVisualVoiceLabels();
+  });
 
   const applyTemplate = (tplId) => {
     const tpl = CHARACTER_TEMPLATES.find((t) => t.id === tplId) || CHARACTER_TEMPLATES[0];
@@ -1047,17 +1217,28 @@ function buildCreatePanel(host) {
     });
     host.querySelector('#mcNewName').value = tpl.name;
     host.querySelector('#mcNewTagline').value = tpl.tagline;
+    host.querySelector('#mcNewAppearance').value = tpl.appearance || '';
     host.querySelector('#mcNewPersonality').value = tpl.personality;
+    host.querySelector('#mcNewBackground').value = tpl.background || '';
     host.querySelector('#mcNewStyle').value = tpl.speakingStyle;
+    host.querySelector('#mcNewCatchphrase').value = tpl.catchphrase || '';
+    host.querySelector('#mcNewLikes').value = tpl.likes || '';
+    host.querySelector('#mcNewTaboos').value = tpl.taboos || '';
+    host.querySelector('#mcNewRolePrompt').value = tpl.rolePrompt || '';
+    host.querySelector('#mcNewWorldSetting').value = tpl.worldSetting || '';
     host.querySelector('#mcNewRelClaude').value = tpl.relationToClaude;
     host.querySelector('#mcNewRelPlayer').value = tpl.relationToPlayer;
     host.querySelector('#mcNewWeight').value = tpl.plotWeight;
     host.querySelector('#mcNewPlotHook').value = tpl.plotHook;
     host.querySelector('#mcNewFirstMes').value = tpl.firstMes;
-    activeRolePrompt = tpl.rolePrompt || '';
-    activeTemplateAvatarPath = tpl.avatarPath || 'assets/ai-girls/glm-z.jpg';
+    if (themeInput) themeInput.value = tpl.themeColor || '#7E8CE0';
+    if (pitchInput) pitchInput.value = String(Number.isFinite(Number(tpl.voicePitchOffset)) ? Number(tpl.voicePitchOffset) : 0);
+    if (rateInput) rateInput.value = String(Number.isFinite(Number(tpl.voiceRateMul)) ? Number(tpl.voiceRateMul) : 1);
+    syncVisualVoiceLabels();
+    activeTemplateAvatarPath = tpl.avatarPath || '';
     draftAvatarDataUrl = '';
-    preview.src = activeTemplateAvatarPath;
+    if (activeTemplateAvatarPath) preview.src = activeTemplateAvatarPath;
+    else preview.removeAttribute('src');
   };
   applyTemplate(CHARACTER_TEMPLATES[0].id);
 
@@ -1083,15 +1264,17 @@ function buildCreatePanel(host) {
   host.querySelector('#mcNewAvatarUploadBtn').onclick = () => fileInput.click();
   host.querySelector('#mcNewAvatarClearBtn').onclick = () => {
     draftAvatarDataUrl = '';
-    activeTemplateAvatarPath = 'assets/ai-girls/glm-z.jpg';
-    preview.src = 'assets/ai-girls/glm-z.jpg';
+    activeTemplateAvatarPath = '';
+    preview.removeAttribute('src');
   };
   fileInput.onchange = async (e) => {
     const f = e.target.files?.[0];
     if (!f) return;
     try {
       draftAvatarDataUrl = await fileToCompactAvatarDataUrl(f);
-      preview.src = draftAvatarDataUrl || activeTemplateAvatarPath || 'assets/ai-girls/glm-z.jpg';
+      const nextSrc = draftAvatarDataUrl || activeTemplateAvatarPath;
+      if (nextSrc) preview.src = nextSrc;
+      else preview.removeAttribute('src');
     } catch {}
   };
 
@@ -1109,9 +1292,18 @@ function buildCreatePanel(host) {
       const form = {
         name: host.querySelector('#mcNewName').value,
         tagline: host.querySelector('#mcNewTagline').value,
+        appearance: host.querySelector('#mcNewAppearance').value,
         personality: host.querySelector('#mcNewPersonality').value,
+        background: host.querySelector('#mcNewBackground').value,
         speakingStyle: host.querySelector('#mcNewStyle').value,
-        rolePrompt: activeRolePrompt,
+        catchphrase: host.querySelector('#mcNewCatchphrase').value,
+        likes: host.querySelector('#mcNewLikes').value,
+        taboos: host.querySelector('#mcNewTaboos').value,
+        rolePrompt: host.querySelector('#mcNewRolePrompt').value,
+        worldSetting: host.querySelector('#mcNewWorldSetting').value,
+        themeColor: host.querySelector('#mcNewThemeColor')?.value || '',
+        voicePitchOffset: Number(host.querySelector('#mcNewVoicePitch')?.value || 0),
+        voiceRateMul: Number(host.querySelector('#mcNewVoiceRate')?.value || 1),
         relationToClaude: host.querySelector('#mcNewRelClaude').value,
         relationToPlayer: host.querySelector('#mcNewRelPlayer').value,
         plotWeight: host.querySelector('#mcNewWeight').value,
@@ -1121,16 +1313,34 @@ function buildCreatePanel(host) {
       };
       const payload = buildCharaCardJsonPayload(form);
       const imported = dispatchJsonCardImport(payload);
-      // 以名稱作為補償索引持久化關係、完整人設規範與劇情權重，待讀取卡片 ID 後亦會對齊
+      // 以名稱作為補償索引持久化關係、完整人設規範、角設細節與劇情權重，待讀取卡片 ID 後亦會對齊
       multiCharStore.patchCardMeta(payload.name, {
+        appearance: form.appearance,
+        background: form.background,
+        catchphrase: form.catchphrase,
+        likes: form.likes,
+        taboos: form.taboos,
+        worldSetting: form.worldSetting,
+        themeColor: form.themeColor,
+        voicePitchOffset: form.voicePitchOffset,
+        voiceRateMul: form.voiceRateMul,
         relationToClaude: form.relationToClaude,
         relationToPlayer: form.relationToPlayer,
         plotWeight: form.plotWeight,
         plotHook: form.plotHook,
-        rolePrompt: activeRolePrompt,
+        rolePrompt: form.rolePrompt,
         avatarPath: activeTemplateAvatarPath,
         affinity: 50,
       });
+      if (form.themeColor) {
+        window.__heroineArt?.setCustomHeroineThemeColor?.(payload.name, form.themeColor);
+      }
+      if (form.voicePitchOffset !== 0 || form.voiceRateMul !== 1) {
+        window.__voiceTts?.setCustomCharacterProfile?.(payload.name, {
+          pitchOffset: form.voicePitchOffset,
+          rateMul: form.voiceRateMul,
+        });
+      }
       if (!imported) {
         throw new Error('找不到原生角色卡匯入通道 (#sheetImportCardFile)');
       }
@@ -1159,14 +1369,23 @@ function buildCreatePanel(host) {
         const glmSpec = buildGlmHeroineSwitchSpec();
         const rawName = String(host.querySelector('#mcNewName').value || '').trim();
         const isGlmTarget = ['GLM娘', 'GLM娘（Z娘）', 'Z娘', '智譜娘'].includes(rawName);
-        const resolvedAvatarPath = draftAvatarDataUrl ? '' : (activeTemplateAvatarPath || 'assets/ai-girls/glm-z.jpg');
+        const resolvedAvatarPath = draftAvatarDataUrl ? '' : (activeTemplateAvatarPath || (isGlmTarget ? 'assets/ai-girls/glm-z.jpg' : ''));
         const form = {
           id: isGlmTarget ? 'glm_z' : (tplSelect.value || 'custom_blank'),
           name: rawName,
           tagline: host.querySelector('#mcNewTagline').value,
+          appearance: host.querySelector('#mcNewAppearance').value,
           personality: host.querySelector('#mcNewPersonality').value,
+          background: host.querySelector('#mcNewBackground').value,
           speakingStyle: host.querySelector('#mcNewStyle').value,
-          rolePrompt: activeRolePrompt,
+          catchphrase: host.querySelector('#mcNewCatchphrase').value,
+          likes: host.querySelector('#mcNewLikes').value,
+          taboos: host.querySelector('#mcNewTaboos').value,
+          rolePrompt: host.querySelector('#mcNewRolePrompt').value,
+          worldSetting: host.querySelector('#mcNewWorldSetting').value,
+          themeColor: host.querySelector('#mcNewThemeColor')?.value || '',
+          voicePitchOffset: Number(host.querySelector('#mcNewVoicePitch')?.value || 0),
+          voiceRateMul: Number(host.querySelector('#mcNewVoiceRate')?.value || 1),
           relationToPlayer: host.querySelector('#mcNewRelPlayer').value,
           plotHook: host.querySelector('#mcNewPlotHook').value,
           firstMes: host.querySelector('#mcNewFirstMes').value,
@@ -1327,12 +1546,29 @@ function isHeroinePresetActive(preset, currentName) {
 function refreshHeroineUiState(statusMessage = '') {
   if (typeof document === 'undefined') return;
   const currentName = getCurrentMainHeroineName();
+  const quickChips = getQuickHeroineChips();
+  const resolveAvatarSrc = () => {
+    const spec = getGalSpotSpec(currentName);
+    if (spec && (spec.name === currentName || ['克勞德', 'GLM娘（Z娘）', 'Z娘', '智譜娘'].includes(currentName))) {
+      return spec.avatarPath || spec.stagePortrait || 'assets/ai-girls/claude-sunflower.jpg';
+    }
+    const profileImg = document.getElementById('profilePortrait')?.getAttribute('src') || '';
+    return profileImg && !profileImg.startsWith('data:image/gif') ? profileImg : 'assets/portrait.webp';
+  };
+  const resolveTaglineText = () => {
+    const chip = quickChips.find((p) => isHeroineChipActive(p, currentName));
+    if (chip?.tagline) return chip.tagline;
+    const spec = getGalSpotSpec(currentName);
+    if (spec && spec.name === currentName) return spec.title || '';
+    return '自訂原創女主角・已套用專屬人設與舞台';
+  };
+
   const panel = document.getElementById('heroineSwitcherPanel');
   if (panel) {
     panel.querySelectorAll('.heroine-chip').forEach((btn) => {
       const pid = btn.dataset.hid;
-      const preset = HEROINE_PRESETS.find((p) => p.id === pid);
-      const active = isHeroinePresetActive(preset, currentName);
+      const chip = quickChips.find((p) => p.id === pid);
+      const active = isHeroineChipActive(chip, currentName);
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
@@ -1358,24 +1594,27 @@ function refreshHeroineUiState(statusMessage = '') {
   }
   const startHeroineBox = document.getElementById('openingHeroineSelector');
   if (startHeroineBox) {
-    startHeroineBox.querySelectorAll('.heroine-hotspot').forEach((spotBtn) => {
-      const sid = spotBtn.dataset.hotspotId;
-      const preset = HEROINE_PRESETS.find((p) => p.id === sid);
-      const active = preset
-        ? isHeroinePresetActive(preset, currentName)
-        : (sid === 'z_guest' && ['GLM娘', 'GLM娘（Z娘）', 'Z娘', '智譜娘'].includes(currentName));
-      spotBtn.classList.toggle('is-active', active);
-      spotBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
-    });
-    startHeroineBox.querySelectorAll('.heroine-chip').forEach((btn) => {
+    startHeroineBox.querySelectorAll('.heroine-chip, .opening-heroine-avatar-btn').forEach((btn) => {
       const pid = btn.dataset.hid;
-      const preset = HEROINE_PRESETS.find((p) => p.id === pid);
-      const active = isHeroinePresetActive(preset, currentName);
+      if (!pid || pid === '__custom__') return;
+      const chip = quickChips.find((p) => p.id === pid);
+      const active = isHeroineChipActive(chip, currentName);
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
     const curLabel = startHeroineBox.querySelector('#openingHeroineCurrentName');
     if (curLabel) curLabel.textContent = currentName;
+    const avatarEl = startHeroineBox.querySelector('#openingHeroineAvatar');
+    if (avatarEl) {
+      avatarEl.src = resolveAvatarSrc();
+      avatarEl.alt = currentName;
+    }
+    const tagEl = startHeroineBox.querySelector('#openingHeroineTagline');
+    if (tagEl) tagEl.textContent = resolveTaglineText();
+    const hintEl = startHeroineBox.querySelector('#openingHeroineHoverHint');
+    if (hintEl) {
+      hintEl.textContent = `點大卡開 8 人大廳（K），或點頭像切換 · 目前：${currentName}`;
+    }
   }
   const createBanner = document.getElementById('mcCreateGroupBannerWrap');
   if (createBanner) {
@@ -1480,6 +1719,29 @@ async function switchMainHeroineImpl(specOrId) {
     saveProfileBtn.click();
   }
 
+  const worldInput = document.getElementById('profileWorldSetting');
+  const saveWorldBtn = document.getElementById('saveProfileWorldBtn');
+  const customWorldSetting = String(merged.worldSetting || '').trim();
+  if (worldInput && saveWorldBtn && customWorldSetting) {
+    worldInput.value = customWorldSetting.slice(0, 10000);
+    saveWorldBtn.click();
+  }
+
+  if (typeof window !== 'undefined') {
+    if (merged.themeColor) {
+      window.__heroineArt?.setCustomHeroineThemeColor?.(merged.name, merged.themeColor);
+    }
+    if (
+      Number.isFinite(Number(merged.voicePitchOffset)) ||
+      Number.isFinite(Number(merged.voiceRateMul))
+    ) {
+      window.__voiceTts?.setCustomCharacterProfile?.(merged.name, {
+        pitchOffset: Number(merged.voicePitchOffset) || 0,
+        rateMul: Number(merged.voiceRateMul) || 1,
+      });
+    }
+  }
+
   // 若切換對象原本在同台夥伴欄打勾，自動取消以避免舞台左右出現重影
   const domCards = readCardsFromDomFallback().cards;
   const dupActive = domCards.find((c) => c.name === merged.name && c._domBox?.checked);
@@ -1489,8 +1751,9 @@ async function switchMainHeroineImpl(specOrId) {
 
   const officialStage =
     merged.stagePortrait ||
+    (typeof window !== 'undefined' ? window.__heroineArt?.getHeroineStagePortrait?.(merged.name) : '') ||
     (typeof window !== 'undefined' ? window.__heroineArt?.HEROINE_ART?.[merged.id]?.stagePortrait : '');
-  const nativeFallbackSrc = merged.avatarPath || storedMeta.avatarPath || merged.avatar || officialStage || 'assets/ai-girls/glm-z.jpg';
+  const nativeFallbackSrc = officialStage || merged.avatar || merged.avatarPath || storedMeta.avatarPath || '';
   if (nativeFallbackSrc) {
     if (typeof window !== 'undefined') window.__heroineArt?.setSuppressManualClear?.(true);
     try {
@@ -1498,6 +1761,10 @@ async function switchMainHeroineImpl(specOrId) {
     } finally {
       if (typeof window !== 'undefined') window.__heroineArt?.setSuppressManualClear?.(false);
     }
+  } else {
+    lastNativePortraitSource = '';
+    lastNativePortraitDataUrl = '';
+    document.getElementById('resetCharacterPortraitBtn')?.click();
   }
   if (typeof window !== 'undefined' && officialStage) {
     window.__heroineArt?.setStagePortraitOverride?.(merged.name, officialStage);
@@ -1531,10 +1798,12 @@ function openBlankCharacterCreate() {
     tplSelect.value = 'custom_blank';
     tplSelect.dispatchEvent(new Event('change'));
   }
-  for (const sel of ['#mcNewName', '#mcNewTagline', '#mcNewPersonality', '#mcNewStyle', '#mcNewRelClaude', '#mcNewRelPlayer', '#mcNewPlotHook', '#mcNewFirstMes']) {
+  for (const sel of ['#mcNewName', '#mcNewTagline', '#mcNewAppearance', '#mcNewPersonality', '#mcNewBackground', '#mcNewStyle', '#mcNewCatchphrase', '#mcNewLikes', '#mcNewTaboos', '#mcNewRolePrompt', '#mcNewWorldSetting', '#mcNewRelClaude', '#mcNewRelPlayer', '#mcNewPlotHook', '#mcNewFirstMes']) {
     const el = modal?.querySelector(sel);
     if (el) el.value = '';
   }
+  const resetBtn = modal?.querySelector('#mcNewVoiceResetBtn');
+  if (resetBtn) resetBtn.click();
   const prevImg = modal?.querySelector('#mcNewAvatarPreview');
   if (prevImg) prevImg.removeAttribute('src');
   const statusEl = modal?.querySelector('#mcCreateStatus');
@@ -1562,10 +1831,13 @@ function handleHeroineHotspotClick(spotEl) {
     setVal('#mcNewTagline', glmSpec.tagline);
     setVal('#mcNewPersonality', glmSpec.personality);
     setVal('#mcNewStyle', glmSpec.speakingStyle);
+    setVal('#mcNewRolePrompt', glmSpec.rolePrompt || '');
     setVal('#mcNewRelClaude', glmSpec.relationToClaude);
     setVal('#mcNewRelPlayer', glmSpec.relationToPlayer);
     setVal('#mcNewPlotHook', glmSpec.plotHook);
     setVal('#mcNewFirstMes', '<emotion:curious>GLM娘：（懷裡輕輕抱著黑色《Z · GLM Model》筆記書，黑狼耳與雙銀鈴髮夾微動）「這座書庫的檢索脈絡我都掃過一遍了……需要我替你標出重點嗎？」');
+    setVal('#mcNewThemeColor', glmSpec.themeColor || '#7E8CE0');
+    modal?.querySelector('#mcNewThemeColor')?.dispatchEvent(new Event('input'));
     const prevImg = modal?.querySelector('#mcNewAvatarPreview');
     if (prevImg) prevImg.src = 'assets/ai-girls/glm-z.jpg';
     const statusEl = modal?.querySelector('#mcCreateStatus');
@@ -1633,7 +1905,7 @@ function ensureHeroineSelectOverlay() {
         <div class="gal-select-top-actions">
           <span class="gal-select-current-pill">目前本局女主：<b id="galOverlayCurrentHeroine">Claude娘</b></span>
           <button id="galOverlayQuickZBtn" type="button" class="gal-top-btn">＋ 自訂角色</button>
-          <button id="galOverlayOpenCastBtn" type="button" class="gal-top-btn">👥 多人同台設定</button>
+          <button id="galOverlayOpenCastBtn" type="button" class="gal-top-btn">◈ 多人同台設定</button>
           <button id="galOverlayCloseBtn" type="button" class="gal-close-btn" aria-label="返回故事">✕ 返回</button>
         </div>
       </header>
@@ -1641,7 +1913,7 @@ function ensureHeroineSelectOverlay() {
       <div class="gal-select-stage-wrap">
         <div class="gal-select-panorama is-hires-cards">
           <div class="gal-select-columns" id="galSelectColumns">
-            ${GAL_LOBBY_ROSTER.map((spot) => `
+            ${GAL_LOBBY_ROSTER.map((spot, idx) => `
               <button
                 type="button"
                 class="gal-select-col${spot.isDefault ? ' is-claude-main' : ''}"
@@ -1649,12 +1921,15 @@ function ensureHeroineSelectOverlay() {
                 style="--spot-color:${spot.color};"
                 aria-label="選擇 ${spot.name}（${spot.title}）"
               >
-                <img class="gal-col-portrait-img" src="${spot.portraitArt}" alt="${spot.name}" decoding="async">
+                <img class="gal-col-portrait-img" src="${spot.stagePortrait || spot.portraitArt}" alt="${spot.name}" decoding="async">
                 <span class="gal-col-scrim" aria-hidden="true"></span>
-                <span class="gal-col-top-tag">${spot.isDefault ? 'DEFAULT HEROINE' : spot.badge}</span>
-                <span class="gal-col-speech">${spot.bubble}</span>
+                <span class="gal-col-key-hint" aria-hidden="true">${idx + 1}</span>
+                <span class="gal-col-active-ribbon" aria-hidden="true">✓ 目前女主</span>
                 <span class="gal-col-bottom-plate">
-                  <strong>${spot.name}</strong>
+                  <span class="gal-col-name-row">
+                    <strong>${spot.name}</strong>
+                    <em class="gal-col-role-badge">${spot.isDefault ? '預設' : spot.badge}</em>
+                  </span>
                   <small>${spot.title}</small>
                 </span>
               </button>
@@ -1673,12 +1948,14 @@ function ensureHeroineSelectOverlay() {
             <strong id="galDockName">Claude娘</strong>
             <span id="galDockTitle" class="gal-vn-sub">書庫守護者・官方預設女主</span>
           </div>
+          <div id="galDockTraits" class="gal-vn-traits" aria-label="角色特色"></div>
           <p id="galDockQuote" class="gal-vn-quote">「雨聲沿著古老書庫的彩窗滑落……只要你願意留下，這座書庫的每一頁都為你敞開。」</p>
           <p id="galDockDesc" class="gal-vn-desc">書庫守護者・官方預設女主（獨享四階好感表情與 67 張專屬典藏圖庫＆18 張情境 CG）。</p>
         </div>
         <div class="gal-vn-actions">
-          <button id="galDockConfirmHeroineBtn" type="button" class="gal-action-btn is-primary">以她作為本局女主開局</button>
-          <button id="galDockAddCompanionBtn" type="button" class="gal-action-btn">✨ 加入同台夥伴</button>
+          <button id="galDockStartNowBtn" type="button" class="gal-action-btn is-start-now">✦ 以她立即開局</button>
+          <button id="galDockConfirmHeroineBtn" type="button" class="gal-action-btn is-primary">切換為本局女主</button>
+          <button id="galDockAddCompanionBtn" type="button" class="gal-action-btn">✦ 加入同台夥伴</button>
           <button id="galDockResetClaudeBtn" type="button" class="gal-action-btn is-ghost">還原 Claude娘</button>
         </div>
       </footer>
@@ -1704,14 +1981,15 @@ function ensureHeroineSelectOverlay() {
     const sid = colBtn.dataset.galSpot;
     colBtn.onmouseenter = () => updateGalOverlayPreview(sid);
     colBtn.onfocus = () => updateGalOverlayPreview(sid);
-    colBtn.onclick = () => {
-      updateGalOverlayPreview(sid);
-      confirmGalOverlaySelection(sid);
-    };
+    colBtn.onclick = () => updateGalOverlayPreview(sid);
+    colBtn.ondblclick = () => confirmGalOverlaySelection(sid, { startAfter: false });
   });
 
   overlay.querySelector('#galDockConfirmHeroineBtn').onclick = () => {
-    confirmGalOverlaySelection(activeGalPreviewId);
+    confirmGalOverlaySelection(activeGalPreviewId, { startAfter: false });
+  };
+  overlay.querySelector('#galDockStartNowBtn').onclick = () => {
+    confirmGalOverlaySelection(activeGalPreviewId, { startAfter: true });
   };
   overlay.querySelector('#galDockAddCompanionBtn').onclick = () => {
     closeHeroineSelectOverlay();
@@ -1775,38 +2053,69 @@ function updateGalOverlayPreview(spotIdOrName) {
   if (nameEl) nameEl.textContent = spec.name;
   const titleEl = overlay.querySelector('#galDockTitle');
   if (titleEl) titleEl.textContent = spec.title;
+  const traitsEl = overlay.querySelector('#galDockTraits');
+  if (traitsEl) {
+    const traits = Array.isArray(spec.traits) ? spec.traits : [];
+    traitsEl.innerHTML = traits.map((t) => `<span class="gal-vn-trait">${t}</span>`).join('');
+  }
   const quoteEl = overlay.querySelector('#galDockQuote');
   if (quoteEl) quoteEl.textContent = spec.quote;
   const descEl = overlay.querySelector('#galDockDesc');
   if (descEl) descEl.textContent = spec.desc;
 
+  const isPreviewCurrentlyActive = isHeroineChipActive(spec, currentName);
+  const isAtOpening = Boolean(document.getElementById('tab-story')?.classList.contains('story-empty') && document.getElementById('startStoryBtn'));
+  const startNowBtn = overlay.querySelector('#galDockStartNowBtn');
+  if (startNowBtn) {
+    startNowBtn.hidden = !isAtOpening;
+    startNowBtn.textContent = `✦ 以「${spec.name}」立即開局`;
+  }
+
   const confirmBtn = overlay.querySelector('#galDockConfirmHeroineBtn');
   if (confirmBtn) {
-    if (spec.id === 'z_guest') {
+    confirmBtn.disabled = isPreviewCurrentlyActive;
+    confirmBtn.classList.toggle('is-current-state', isPreviewCurrentlyActive);
+    if (isPreviewCurrentlyActive) {
+      confirmBtn.textContent = `✓ 已是目前女主（${spec.name}）`;
+    } else if (spec.id === 'z_guest') {
       confirmBtn.textContent = '切換「GLM娘（Z娘）」為本局女主';
     } else if (spec.isDefault) {
-      confirmBtn.textContent = '以 Claude娘 進入故事';
+      confirmBtn.textContent = '切換回預設女主 Claude娘';
     } else {
       confirmBtn.textContent = `切換「${spec.name}」為本局女主`;
     }
   }
+  const resetClaudeBtn = overlay.querySelector('#galDockResetClaudeBtn');
+  if (resetClaudeBtn) {
+    resetClaudeBtn.hidden = currentName === 'Claude娘' || currentName === '克勞德';
+  }
 }
 
-function confirmGalOverlaySelection(spotId) {
+function confirmGalOverlaySelection(spotId, { startAfter = false } = {}) {
   const spec = getGalSpotSpec(spotId);
   const targetArg = spec.id === 'z_guest' ? 'glm_z' : spec.id;
   const overlay = document.getElementById('galHeroineSelectOverlay');
   const confirmBtn = overlay?.querySelector('#galDockConfirmHeroineBtn');
-  if (confirmBtn) confirmBtn.disabled = true;
+  const startNowBtn = overlay?.querySelector('#galDockStartNowBtn');
+  if (confirmBtn) {
+    confirmBtn.disabled = true;
+    confirmBtn.textContent = '… 切換中';
+  }
+  if (startNowBtn) startNowBtn.disabled = true;
   Promise.resolve(switchMainHeroine(targetArg))
-    .then(() => {
+    .then((res) => {
       updateGalOverlayPreview(spec.id);
+      if (res?.name) showHeroineToast(`✦ 本局女主角已切換為「${res.name}」`);
       setTimeout(() => {
         closeHeroineSelectOverlay();
-      }, 220);
+        if (startAfter) {
+          document.getElementById('startStoryBtn')?.click();
+        }
+      }, 140);
     })
     .finally(() => {
-      if (confirmBtn) confirmBtn.disabled = false;
+      updateGalOverlayPreview(activeGalPreviewId || spec.id);
+      if (startNowBtn) startNowBtn.disabled = false;
     });
 }
 
@@ -1863,8 +2172,8 @@ function renderModalContent() {
       </div>
       ${renderHeroineGroupBannerHtml({ compact: true, currentName: snap.mainCharName })}
       <div class="heroine-chip-grid is-compact">
-        ${HEROINE_PRESETS.map((p) => {
-          const active = isHeroinePresetActive(p, snap.mainCharName);
+        ${getQuickHeroineChips().map((p) => {
+          const active = isHeroineChipActive(p, snap.mainCharName);
           return `
             <button type="button" class="heroine-chip${active ? ' is-active' : ''}" data-hid="${p.id}" title="${p.tagline}" aria-pressed="${active ? 'true' : 'false'}">
               <img src="${p.avatarPath}" alt="${p.name}">
@@ -2085,7 +2394,7 @@ function mountTriggers() {
       <button type="button" class="mc-btn" id="heroineSwitcherOpenGalleryBtn">角色界面</button>
       ${renderHeroineGroupBannerHtml({ compact: false, currentName: getCurrentMainHeroineName() })}
       <div class="heroine-chip-grid">
-        ${HEROINE_PRESETS.map((p) => `
+        ${getQuickHeroineChips().map((p) => `
           <button type="button" class="heroine-chip" data-hid="${p.id}" title="${p.tagline}">
             <img src="${p.avatarPath}" alt="${p.name}">
             <span>${p.isDefault ? 'Claude娘（預設）' : p.name}</span>
@@ -2111,32 +2420,83 @@ function mountTriggers() {
     const box = document.createElement('div');
     box.id = 'openingHeroineSelector';
     box.className = 'opening-heroine-selector';
+    const quickChips = getQuickHeroineChips();
+    const orderedRoster = GAL_LOBBY_ROSTER.map((spot) => {
+      const hid = spot.id === 'z_guest' ? 'glm_z' : spot.id;
+      const chip = quickChips.find((p) => p.id === hid);
+      return {
+        hid,
+        name: spot.name,
+        title: spot.title,
+        tagline: chip?.tagline || `${spot.name}｜${spot.title}`,
+        avatarPath: spot.avatarPath || chip?.avatarPath || spot.stagePortrait || 'assets/portrait.webp',
+        color: spot.color,
+        chip,
+      };
+    });
     box.innerHTML = `
       <div class="opening-heroine-head">
-        <span class="opening-style-label">角色選擇（本局女主角）</span>
-        <small>目前：<b id="openingHeroineCurrentName">${currentName}</b></small>
-        <button type="button" class="mc-btn" id="openingHeroineGalleryBtn">角色界面</button>
+        <span class="opening-style-label">本局女主角</span>
+        <button type="button" class="mc-btn is-accent" id="openingHeroineGalleryBtn" title="開啟 8 位女主角選角大廳（快速鍵 K）">角色界面</button>
       </div>
-      ${renderHeroineGroupBannerHtml({ compact: true, currentName })}
-      <div class="heroine-chip-grid is-compact opening-heroine-chips">
-        ${HEROINE_PRESETS.map((p) => {
-          const active = isHeroinePresetActive(p, currentName);
+      <div class="opening-heroine-spotlight" role="button" tabindex="0" aria-label="開啟角色選擇大廳（快速鍵 K）">
+        <img id="openingHeroineAvatar" src="assets/ai-girls/claude-sunflower.jpg" alt="${currentName}">
+        <div class="opening-heroine-meta">
+          <b id="openingHeroineCurrentName">${currentName}</b>
+          <small id="openingHeroineTagline">書庫守護者・官方預設女主</small>
+        </div>
+        <span class="opening-spotlight-cue" aria-hidden="true">切換</span>
+      </div>
+      <div class="opening-heroine-avatar-strip" role="group" aria-label="快速切換本局女主角">
+        ${orderedRoster.map((item) => {
+          const active = isHeroineChipActive(item.chip, currentName);
           return `
-            <button type="button" class="heroine-chip${active ? ' is-active' : ''}" data-hid="${p.id}" title="${p.tagline}" aria-pressed="${active ? 'true' : 'false'}">
-              <img src="${p.avatarPath}" alt="${p.name}">
-              <span>${p.isDefault ? 'Claude娘' : p.name}</span>
+            <button type="button" class="opening-heroine-avatar-btn${active ? ' is-active' : ''}" data-hid="${item.hid}" data-hover-hint="${item.name}｜${item.title}" title="${item.tagline}" aria-label="切換為 ${item.name}" aria-pressed="${active ? 'true' : 'false'}" style="--spot-color:${item.color};">
+              <img src="${item.avatarPath}" alt="${item.name}">
             </button>
           `;
         }).join('')}
+        <button type="button" class="opening-heroine-avatar-btn is-custom-trigger" id="openingCustomHeroineBtn" data-hid="__custom__" data-hover-hint="＋ 自訂全新空白女主角與專屬立繪" title="建立專屬空白自訂角色" aria-label="建立專屬空白自訂角色">
+          <span class="heroine-chip-plus" aria-hidden="true">＋</span>
+        </button>
       </div>
+      <p id="openingHeroineHoverHint" class="opening-heroine-hover-hint">點大卡開 8 人大廳（K），或點頭像切換 · 目前：${currentName}</p>
     `;
-    box.querySelectorAll('.heroine-chip').forEach((chip) => {
-      chip.onclick = () => handleHeroineQuickClick(chip.dataset.hid, chip);
+    const spotlight = box.querySelector('.opening-heroine-spotlight');
+    if (spotlight) {
+      spotlight.addEventListener('click', () => openHeroineSelectOverlay());
+      spotlight.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openHeroineSelectOverlay();
+        }
+      });
+    }
+    const hintEl = box.querySelector('#openingHeroineHoverHint');
+    const resetHint = () => {
+      if (hintEl) {
+        hintEl.textContent = `點大卡開 8 人大廳（K），或點頭像切換 · 目前：${getCurrentMainHeroineName()}`;
+      }
+    };
+    box.querySelectorAll('.opening-heroine-avatar-btn').forEach((btn) => {
+      const hid = btn.dataset.hid;
+      btn.addEventListener('mouseenter', () => {
+        if (hintEl && btn.dataset.hoverHint) hintEl.textContent = btn.dataset.hoverHint;
+      });
+      btn.addEventListener('focus', () => {
+        if (hintEl && btn.dataset.hoverHint) hintEl.textContent = btn.dataset.hoverHint;
+      });
+      btn.addEventListener('mouseleave', resetHint);
+      btn.addEventListener('blur', resetHint);
+      if (hid && hid !== '__custom__') {
+        btn.onclick = () => handleHeroineQuickClick(hid, btn);
+      }
     });
-    bindHeroineBannerHotspots(box);
+    box.querySelector('#openingCustomHeroineBtn')?.addEventListener('click', () => openBlankCharacterCreate());
     const openingGalleryBtn = box.querySelector('#openingHeroineGalleryBtn');
     if (openingGalleryBtn) openingGalleryBtn.onclick = () => openHeroineSelectOverlay();
-    startAiRow.insertAdjacentElement('afterend', box);
+    startAiRow.insertAdjacentElement('beforebegin', box);
+    refreshHeroineUiState();
   };
   mountOpeningEntry();
   setTimeout(mountOpeningEntry, 1200);
@@ -2182,6 +2542,39 @@ function installKeys() {
           e.preventDefault();
           e.stopImmediatePropagation();
           closeHeroineSelectOverlay();
+          return;
+        }
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          const curIdx = Math.max(0, GAL_LOBBY_ROSTER.findIndex((s) => s.id === activeGalPreviewId));
+          const step = e.key === 'ArrowRight' ? 1
+            : e.key === 'ArrowLeft' ? -1
+            : e.key === 'ArrowDown' ? 4 : -4;
+          const next = GAL_LOBBY_ROSTER[(curIdx + step + GAL_LOBBY_ROSTER.length) % GAL_LOBBY_ROSTER.length];
+          if (next) {
+            updateGalOverlayPreview(next.id);
+            galOverlay.querySelector(`.gal-select-col[data-gal-spot="${next.id}"]`)?.focus?.();
+          }
+          return;
+        }
+        if (/^[1-8]$/.test(String(e.key || ''))) {
+          const picked = GAL_LOBBY_ROSTER[Number(e.key) - 1];
+          if (picked) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            updateGalOverlayPreview(picked.id);
+            galOverlay.querySelector(`.gal-select-col[data-gal-spot="${picked.id}"]`)?.focus?.();
+          }
+          return;
+        }
+        if (e.key === 'Enter') {
+          const tag = String(e.target?.tagName || '').toUpperCase();
+          if (tag !== 'BUTTON' || e.target?.classList?.contains('gal-select-col')) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            confirmGalOverlaySelection(activeGalPreviewId);
+          }
         }
         return;
       }
@@ -2280,6 +2673,7 @@ if (typeof window !== 'undefined') {
     resetMainHeroineToClaude,
     HEROINE_PRESETS,
     HEROINE_GROUP_HOTSPOTS,
+    patchCardMeta: (idOrName, patch) => multiCharStore.patchCardMeta(idOrName, patch),
     store: multiCharStore,
   };
 }

@@ -6,8 +6,8 @@
 // 兩種環境執行，行為與判斷完全一致；測試可直接載入本模組檢查腳本語法與流程判斷。
 //
 // ── 官網改版時要改哪裡？（給要修改程式碼的人）──────────────────────────────
-// 下面 SITE_HINTS 是唯一要動的地方：支援的官網（ChatGPT／Claude／Gemini／DeepSeek／
-// Grok／Qwen／Mistral／Copilot／Perplexity／Meta AI／Kimi／Z.ai／Doubao 共 13 家）的送出鈕
+// 下面 SITE_HINTS 是唯一要動的地方：支援的官網（ChatGPT／Claude／Gemini／Google AI Studio／
+// DeepSeek／Grok／Qwen／Mistral／Copilot／Perplexity／Meta AI／Kimi／Z.ai／Doubao 共 14 家）的送出鈕
 // 字樣、回覆容器、停止鈕字樣、複製鈕字樣與輸入框選擇器全部集中在這裡。
 // 改完請跑 `npm test`（app/tests/web-auto-flow.test.js 會驗證腳本語法與判斷邏輯），
 // 再做一次真實瀏覽器端到端測試：`node verify-web-auto.cjs`（專案最上層）。
@@ -64,6 +64,13 @@ const GEMINI_REPLY_SELECTORS = Object.freeze([
   '[data-test-id="response-container"]',
   '[class*="response-container" i]',
   '.conversation-container .markdown'
+]);
+
+const AISTUDIO_REPLY_SELECTORS = Object.freeze([
+  'ms-chat-turn .chat-turn-container.model',
+  'ms-chat-turn[data-turn-role="Model"]',
+  'ms-chat-turn:has([data-turn-role="Model"])',
+  '.model-prompt-container'
 ]);
 
 // DeepSeek 的回覆只認最外層的 div.ds-markdown。官方版面的卡片引用、程式碼複製鈕
@@ -132,6 +139,30 @@ function deepseekDomHelperSource() {
         const p=e.parentElement;
         try{return !(p&&p.closest('.ds-markdown,[class*="ds-markdown"]'));}catch{return true;}
       });
+    };
+  `;
+}
+
+// Google AI Studio（aistudio.google.com）專用 DOM 輔助：排除系統指令輸入框，改認主對話輸入框與 Run 按鈕。
+function aistudioDomHelperSource() {
+  return `
+    const asPageHost=typeof location!=='undefined'?String(location.hostname||''):'';
+    const asHost=/(^|\\.)aistudio\\.google\\.com$/i.test(asPageHost);
+    const asEditorAllowed=e=>{
+      if(!asHost)return true;
+      try{if(e&&e.closest&&e.closest('ms-system-instructions'))return false;}catch{}
+      const desc=String(e?.getAttribute?.('aria-label')||e?.getAttribute?.('placeholder')||'');
+      return !/(system\\s*instruction|系統指令)/i.test(desc);
+    };
+    const asPickEditor=list=>{
+      if(!asHost)return list[0]||null;
+      const filtered=list.filter(asEditorAllowed);
+      return filtered.find(e=>/start\\s*typing\\s*a\\s*prompt|type\\s*something|prompt/i.test(String(e?.getAttribute?.('aria-label')||e?.getAttribute?.('placeholder')||'')))||filtered[0]||null;
+    };
+    const asFindRunButton=({allowDisabled=false}={})=>{
+      if(!asHost)return null;
+      const nodes=[...document.querySelectorAll('ms-run-button button, button.ctrl-enter-submits')].filter(visible);
+      return nodes.find(e=>allowDisabled||(!e.disabled&&e.getAttribute('aria-disabled')!=='true'))||null;
     };
   `;
 }
@@ -246,12 +277,13 @@ function buildFillScript(text) {
     const text=${JSON.stringify(text)};
     const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
     const visible=e=>!!(e&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden'&&getComputedStyle(e).display!=='none');
+    ${aistudioDomHelperSource()}
     // 官網是 SPA：輸入框有時在頁面載入後才掛上來（例如 Perplexity），找不到時先等最多約 3 秒。
     const findEditor=()=>{
-      const editors=[...document.querySelectorAll(${quote(SITE_HINTS.editorSelectors)})].filter(e=>visible(e)&&!e.disabled&&!e.readOnly&&e.tagName.toLowerCase()!=='input');
+      const editors=[...document.querySelectorAll(${quote(SITE_HINTS.editorSelectors)})].filter(e=>visible(e)&&!e.disabled&&!e.readOnly&&e.tagName.toLowerCase()!=='input'&&asEditorAllowed(e));
       const candidates=editors.filter(e=>!/${SITE_HINTS.editorSearchFilter}/i.test(String(e.getAttribute('aria-label')||e.getAttribute('placeholder')||'')));
       candidates.sort((a,b)=>{const ar=a.getBoundingClientRect(),br=b.getBoundingClientRect();return br.width*br.height-ar.width*ar.height;});
-      return candidates[0];
+      return asPickEditor(candidates);
     };
     let editor=findEditor();
     for(let i=0;i<10&&!editor;i++){ await wait(300); editor=findEditor(); }
@@ -311,11 +343,12 @@ function buildPrepareFillScript(text) {
     const text=${JSON.stringify(text)};
     const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
     const visible=e=>!!(e&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden'&&getComputedStyle(e).display!=='none');
+    ${aistudioDomHelperSource()}
     const findEditor=()=>{
-      const editors=[...document.querySelectorAll(${quote(SITE_HINTS.editorSelectors)})].filter(e=>visible(e)&&!e.disabled&&!e.readOnly&&e.tagName.toLowerCase()!=='input');
+      const editors=[...document.querySelectorAll(${quote(SITE_HINTS.editorSelectors)})].filter(e=>visible(e)&&!e.disabled&&!e.readOnly&&e.tagName.toLowerCase()!=='input'&&asEditorAllowed(e));
       const candidates=editors.filter(e=>!/${SITE_HINTS.editorSearchFilter}/i.test(String(e.getAttribute('aria-label')||e.getAttribute('placeholder')||'')));
       candidates.sort((a,b)=>{const ar=a.getBoundingClientRect(),br=b.getBoundingClientRect();return br.width*br.height-ar.width*ar.height;});
-      return candidates[0];
+      return asPickEditor(candidates);
     };
     const norm=s=>String(s||'').replace(/[\\u200b-\\u200d\\ufeff]/g,'').replace(/\\s+/g,' ').trim();
     let editor=null;
@@ -343,10 +376,11 @@ function buildVerifyFillScript(text) {
     const text=${JSON.stringify(text)};
     const visible=e=>!!(e&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden'&&getComputedStyle(e).display!=='none');
     ${deepseekDomHelperSource()}
-    const editors=[...document.querySelectorAll(${quote(SITE_HINTS.editorSelectors)})].filter(e=>visible(e)&&!e.disabled&&!e.readOnly&&e.tagName.toLowerCase()!=='input');
+    ${aistudioDomHelperSource()}
+    const editors=[...document.querySelectorAll(${quote(SITE_HINTS.editorSelectors)})].filter(e=>visible(e)&&!e.disabled&&!e.readOnly&&e.tagName.toLowerCase()!=='input'&&asEditorAllowed(e));
     const candidates=editors.filter(e=>!/${SITE_HINTS.editorSearchFilter}/i.test(String(e.getAttribute('aria-label')||e.getAttribute('placeholder')||'')));
     candidates.sort((a,b)=>{const ar=a.getBoundingClientRect(),br=b.getBoundingClientRect();return br.width*br.height-ar.width*ar.height;});
-    const editor=candidates[0]||null;
+    const editor=asPickEditor(candidates);
     if(!editor)return {ok:false,error:'no-editor',editorEmpty:true};
     const norm=s=>String(s||'').replace(/[\\u200b-\\u200d\\ufeff]/g,'').replace(/\\s+/g,' ').trim();
     const current=norm('value' in editor?editor.value:editor.innerText||editor.textContent);
@@ -363,6 +397,7 @@ function buildVerifyFillScript(text) {
     for(let depth=0;depth<8&&scope&&!sendReady;depth++,scope=scope.parentElement){sendReady=pick(scope).length>0;}
     if(!sendReady)sendReady=[...document.querySelectorAll(${quote(SITE_HINTS.strictSendSelectors)})].filter(e=>visible(e)&&!e.disabled&&e.getAttribute('aria-disabled')!=='true').length>0;
     if(dsHost){const main=dsMainButton(editor);sendReady=!!(main&&!dsDisabled(main));}
+    if(asHost){sendReady=!!asFindRunButton({allowDisabled:false});}
     return {ok:verified,verified,editorEmpty:!current,length:current.length,expected:wanted.length,sendReady};
   })()`;
 }
@@ -373,10 +408,11 @@ function buildClearScript(text) {
   return `(()=>{
     const text=${JSON.stringify(text)};
     const visible=e=>!!(e&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden'&&getComputedStyle(e).display!=='none');
-    const editors=[...document.querySelectorAll(${quote(SITE_HINTS.editorSelectors)})].filter(e=>visible(e)&&!e.disabled&&!e.readOnly&&e.tagName.toLowerCase()!=='input');
+    ${aistudioDomHelperSource()}
+    const editors=[...document.querySelectorAll(${quote(SITE_HINTS.editorSelectors)})].filter(e=>visible(e)&&!e.disabled&&!e.readOnly&&e.tagName.toLowerCase()!=='input'&&asEditorAllowed(e));
     const candidates=editors.filter(e=>!/${SITE_HINTS.editorSearchFilter}/i.test(String(e.getAttribute('aria-label')||e.getAttribute('placeholder')||'')));
     candidates.sort((a,b)=>{const ar=a.getBoundingClientRect(),br=b.getBoundingClientRect();return br.width*br.height-ar.width*ar.height;});
-    const editor=candidates[0]||null;
+    const editor=asPickEditor(candidates);
     if(!editor)return {ok:false,error:'no-editor'};
     const norm=s=>String(s||'').replace(/[\\u200b-\\u200d\\ufeff]/g,'').replace(/\\s+/g,' ').trim();
     const current=norm('value' in editor?editor.value:editor.innerText||editor.textContent);
@@ -405,12 +441,13 @@ function buildSubmitScript() {
   return `(()=>{
     const visible=e=>!!(e&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden'&&getComputedStyle(e).display!=='none');
     ${deepseekDomHelperSource()}
+    ${aistudioDomHelperSource()}
     const label=e=>String(e?.getAttribute?.('aria-label')||e?.getAttribute?.('title')||e?.getAttribute?.('data-testid')||e?.innerText||e?.textContent||'').replace(/\\s+/g,' ').trim();
     const unavailable=e=>!!(e.disabled||e.getAttribute('aria-disabled')==='true');
-    const editors=[...document.querySelectorAll(${quote(SITE_HINTS.editorSelectors)})].filter(e=>visible(e)&&!e.disabled&&!e.readOnly&&e.tagName.toLowerCase()!=='input');
+    const editors=[...document.querySelectorAll(${quote(SITE_HINTS.editorSelectors)})].filter(e=>visible(e)&&!e.disabled&&!e.readOnly&&e.tagName.toLowerCase()!=='input'&&asEditorAllowed(e));
     const candidates=editors.filter(e=>!/${SITE_HINTS.editorSearchFilter}/i.test(String(e.getAttribute('aria-label')||e.getAttribute('placeholder')||'')));
     candidates.sort((a,b)=>{const ar=a.getBoundingClientRect(),br=b.getBoundingClientRect();return br.width*br.height-ar.width*ar.height;});
-    const editor=candidates[0];
+    const editor=asPickEditor(candidates);
     if(!editor)return {ok:false,error:'no-editor'};
     const current=String(('value' in editor?editor.value:editor.innerText||editor.textContent)||'').trim();
     if(!current)return {ok:false,error:'editor-empty'};
@@ -419,6 +456,10 @@ function buildSubmitScript() {
     if(dsHost){
       const main=dsMainButton(editor);
       if(main&&!dsDisabled(main))target=main;
+      if(!target)return {ok:false,error:'no-send-button'};
+    }
+    if(asHost&&!target){
+      target=asFindRunButton({allowDisabled:false});
       if(!target)return {ok:false,error:'no-send-button'};
     }
     const sendWords=/${SITE_HINTS.sendWords}/i;
@@ -431,7 +472,7 @@ function buildSubmitScript() {
       const found=pick(scope);
       if(found.length){target=found[found.length-1];break;}
     }
-    if(!target&&!dsHost){
+    if(!target&&!dsHost&&!asHost){
       const strict=[...document.querySelectorAll(${quote(SITE_HINTS.strictSendSelectors)})].filter(e=>visible(e)&&!unavailable(e));
       if(strict.length)target=strict[strict.length-1];
     }
@@ -448,10 +489,11 @@ function buildSubmitScript() {
 function buildAppPromptClearScript() {
   return `(()=>{
     const visible=e=>!!(e&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden'&&getComputedStyle(e).display!=='none');
-    const editors=[...document.querySelectorAll(${quote(SITE_HINTS.editorSelectors)})].filter(e=>visible(e)&&!e.disabled&&!e.readOnly&&e.tagName.toLowerCase()!=='input');
+    ${aistudioDomHelperSource()}
+    const editors=[...document.querySelectorAll(${quote(SITE_HINTS.editorSelectors)})].filter(e=>visible(e)&&!e.disabled&&!e.readOnly&&e.tagName.toLowerCase()!=='input'&&asEditorAllowed(e));
     const candidates=editors.filter(e=>!/${SITE_HINTS.editorSearchFilter}/i.test(String(e.getAttribute('aria-label')||e.getAttribute('placeholder')||'')));
     candidates.sort((a,b)=>{const ar=a.getBoundingClientRect(),br=b.getBoundingClientRect();return br.width*br.height-ar.width*ar.height;});
-    const editor=candidates[0]||null;
+    const editor=asPickEditor(candidates);
     if(!editor)return {ok:false,error:'no-editor'};
     const current=String(('value' in editor?editor.value:editor.innerText||editor.textContent)||'').trim();
     const looksLikeAppPrompt=current.length>=300&&/JSON/i.test(current)&&/(選項|選\u9879|options|choices)/i.test(current);
@@ -484,14 +526,15 @@ function buildReplyProbeScript() {
   return `(()=>{
     const visible=e=>!!(e&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden'&&getComputedStyle(e).display!=='none');
     ${deepseekDomHelperSource()}
+    ${aistudioDomHelperSource()}
     const label=e=>String(e?.getAttribute?.('aria-label')||e?.getAttribute?.('title')||e?.getAttribute?.('data-testid')||e?.innerText||e?.textContent||'').replace(/\\s+/g,' ').trim();
     // 先找出目前的輸入框：回覆容器若「就是輸入框、包著輸入框、或與輸入框大幅重疊」就不算回覆。
     // 例如 Grok 的輸入框外框帶 prose 類名（回覆後備選擇器之一）；不排除的話，「最後一則」
     // 會變成頁面底部的輸入框區域，自動接回永遠抓不到回覆。
-    const editors=[...document.querySelectorAll(${quote(SITE_HINTS.editorSelectors)})].filter(e=>visible(e)&&!e.disabled&&!e.readOnly&&e.tagName.toLowerCase()!=='input');
+    const editors=[...document.querySelectorAll(${quote(SITE_HINTS.editorSelectors)})].filter(e=>visible(e)&&!e.disabled&&!e.readOnly&&e.tagName.toLowerCase()!=='input'&&asEditorAllowed(e));
     const candidates=editors.filter(e=>!/${SITE_HINTS.editorSearchFilter}/i.test(String(e.getAttribute('aria-label')||e.getAttribute('placeholder')||'')));
     candidates.sort((a,b)=>{const ar=a.getBoundingClientRect(),br=b.getBoundingClientRect();return br.width*br.height-ar.width*ar.height;});
-    const editor=candidates[0]||null;
+    const editor=asPickEditor(candidates);
     const inEditorArea=e=>{
       if(!editor)return false;
       if(e===editor||e.contains(editor)||editor.contains(e))return true;
@@ -505,9 +548,11 @@ function buildReplyProbeScript() {
     };
     const selectors=dsHost
       ? [${quoteList(DEEPSEEK_REPLY_SELECTORS)},${quoteList(SITE_HINTS.replySelectors)}]
-      : (/gemini\\.google\\.com$/i.test(String(location.hostname||'')))
-        ? [${quoteList(GEMINI_REPLY_SELECTORS)},${quoteList(SITE_HINTS.replySelectors)}]
-        : [${quoteList(SITE_HINTS.replySelectors)}];
+      : asHost
+        ? [${quoteList(AISTUDIO_REPLY_SELECTORS)},${quoteList(SITE_HINTS.replySelectors)}]
+        : (/gemini\\.google\\.com$/i.test(String(location.hostname||'')))
+          ? [${quoteList(GEMINI_REPLY_SELECTORS)},${quoteList(SITE_HINTS.replySelectors)}]
+          : [${quoteList(SITE_HINTS.replySelectors)}];
     let nodes=[];
     // 較舊的回覆可能被官網移出畫面（virtualized／content-visibility），但仍屬於基準。
     // 只排除真正隱藏的節點，避免把上一則舊回覆誤認成本回合的新回覆。
@@ -528,7 +573,17 @@ function buildReplyProbeScript() {
     // 的類名也含 ds-markdown，若不濾掉會讓「最後一則」變成卡片文字（誤接）。
     if(dsHost)nodes=nodes.filter(e=>{const p=e.parentElement;try{return !(p&&p.closest('.ds-markdown,[class*="ds-markdown"]'));}catch{return true;}});
     const last=nodes.length?nodes[nodes.length-1]:null;
-    const text=last?String(last.innerText||last.textContent||'').trim():'';
+    const extractAsText=root=>{
+      if(!root)return '';
+      const chunks=[...root.querySelectorAll('ms-text-chunk')].filter(c=>!c.closest('ms-thought-chunk')&&!(c.parentElement&&c.parentElement.closest('ms-text-chunk')));
+      const pick=(chunks.length?chunks:[root]).map(el=>{
+        const clone=el.cloneNode(true);
+        clone.querySelectorAll('.author-label, ms-chat-loading-indicator, .thinking-shimmer, ms-thought-chunk, .actions-container, ms-chat-turn-options, button').forEach(n=>n.remove());
+        return String(clone.innerText||clone.textContent||'').trim();
+      }).filter(Boolean);
+      return pick.join('\\n').trim();
+    };
+    const text=last?(asHost?extractAsText(last):String(last.innerText||last.textContent||'').trim()):'';
     const stopWords=/${SITE_HINTS.stopWords}/i;
     const stopButton=[...document.querySelectorAll(${quote(SITE_HINTS.buttonSelectorsBasic)})].filter(visible).find(e=>{
       const l=label(e);
@@ -568,7 +623,12 @@ function buildReplyProbeScript() {
     // 閒置送出的主按鈕則帶 ds-button--disabled。不需要依賴會被改版換掉的圖示或字串。
     const dsMain=dsHost?dsMainButton(editor):null;
     const dsGenerating=!!(dsMain&&editorEmpty&&!dsDisabled(dsMain));
-    const generating=!!(stopButton||streaming||dsGenerating);
+    const asRunBtn=asHost?asFindRunButton({allowDisabled:true}):null;
+    const asGenerating=asHost&&(
+      [...document.querySelectorAll('ms-chat-loading-indicator, .thinking-shimmer')].some(visible)
+      || (asRunBtn&&/stop|停止|progress_activity/i.test(String(asRunBtn.innerText||asRunBtn.getAttribute('aria-label')||'')))
+    );
+    const generating=!!(stopButton||streaming||dsGenerating||asGenerating);
     return {ok:true,generating,stopVisible:!!stopButton,streaming:!!streaming,editor:!!editor,editorEmpty,editorLength:editorText.length,copyReady,count:nodes.length,text};
   })()`;
 }
@@ -579,11 +639,12 @@ function buildHealthScript() {
   return `(()=>{
     const visible=e=>!!(e&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden'&&getComputedStyle(e).display!=='none');
     ${deepseekDomHelperSource()}
+    ${aistudioDomHelperSource()}
     const label=e=>String(e?.getAttribute?.('aria-label')||e?.getAttribute?.('title')||e?.getAttribute?.('data-testid')||e?.innerText||e?.textContent||'').replace(/\\s+/g,' ').trim();
-    const editors=[...document.querySelectorAll(${quote(SITE_HINTS.editorSelectors)})].filter(e=>visible(e)&&!e.disabled&&!e.readOnly&&e.tagName.toLowerCase()!=='input');
+    const editors=[...document.querySelectorAll(${quote(SITE_HINTS.editorSelectors)})].filter(e=>visible(e)&&!e.disabled&&!e.readOnly&&e.tagName.toLowerCase()!=='input'&&asEditorAllowed(e));
     const candidates=editors.filter(e=>!/${SITE_HINTS.editorSearchFilter}/i.test(String(e.getAttribute('aria-label')||e.getAttribute('placeholder')||'')));
     candidates.sort((a,b)=>{const ar=a.getBoundingClientRect(),br=b.getBoundingClientRect();return br.width*br.height-ar.width*ar.height;});
-    const editor=candidates[0]||null;
+    const editor=asPickEditor(candidates);
     let sendButton=false;
     if(editor){
       const sendWords=/${SITE_HINTS.sendWords}/i;
@@ -598,13 +659,16 @@ function buildHealthScript() {
     // DeepSeek 的主按鈕在輸入框空白時本來就是 disabled（送出前狀態），
     // 自檢只問「找不找得到」，不能因此誤報沒有送出鈕。
     if(dsHost&&editor)sendButton=!!dsMainButton(editor);
+    if(asHost&&editor)sendButton=!!asFindRunButton({allowDisabled:true});
     const loginForm=[...document.querySelectorAll('input[type="password"]')].some(visible);
     const geminiHost=/gemini\\.google\\.com$/i.test(String(location.hostname||''));
     const replySelectors=dsHost
       ? [${quoteList(DEEPSEEK_REPLY_SELECTORS)},${quoteList(SITE_HINTS.replySelectors)}]
-      : geminiHost
-        ? [${quoteList(GEMINI_REPLY_SELECTORS)},${quoteList(SITE_HINTS.replySelectors)}]
-        : [${quoteList(SITE_HINTS.replySelectors)}];
+      : asHost
+        ? [${quoteList(AISTUDIO_REPLY_SELECTORS)},${quoteList(SITE_HINTS.replySelectors)}]
+        : geminiHost
+          ? [${quoteList(GEMINI_REPLY_SELECTORS)},${quoteList(SITE_HINTS.replySelectors)}]
+          : [${quoteList(SITE_HINTS.replySelectors)}];
     let replyNodes=0;
     for(const selector of replySelectors){
       try{replyNodes=[...document.querySelectorAll(selector)].filter(visible).length;}catch{}
@@ -626,7 +690,8 @@ function buildLoginGateScript(provider) {
     const visible=e=>!!(e&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden'&&getComputedStyle(e).display!=='none');
     const label=e=>String(e?.getAttribute?.('aria-label')||e?.getAttribute?.('title')||e?.innerText||e?.textContent||'').replace(/\\s+/g,' ').trim();
     const host=String(location.hostname||'').toLowerCase();
-    if(provider==='gemini'&&/(^|\\.)accounts\\.google\\.com$/.test(host)){
+    const isGoogleAiProvider=provider==='gemini'||provider==='aistudio';
+    if(isGoogleAiProvider&&/(^|\\.)accounts\\.google\\.com$/.test(host)){
       return {ok:true,provider,host,loggedOut:true,loginPage:true,loginButton:false,editor:false};
     }
     if(provider==='anthropic'){
@@ -640,10 +705,11 @@ function buildLoginGateScript(provider) {
       const editor=editors.find(e=>!/${SITE_HINTS.editorSearchFilter}/i.test(String(e.getAttribute('aria-label')||e.getAttribute('placeholder')||'')))||null;
       return {ok:true,provider,host,loggedOut:false,loginPage:false,loginButton:false,editor:!!editor};
     }
-    if(provider!=='gemini')return {ok:true,provider,host,loggedOut:false,loginPage:false,loginButton:false};
-    const editors=[...document.querySelectorAll(${quote(SITE_HINTS.editorSelectors)})].filter(e=>visible(e)&&!e.disabled&&!e.readOnly&&e.tagName.toLowerCase()!=='input');
+    if(!isGoogleAiProvider)return {ok:true,provider,host,loggedOut:false,loginPage:false,loginButton:false};
+    ${aistudioDomHelperSource()}
+    const editors=[...document.querySelectorAll(${quote(SITE_HINTS.editorSelectors)})].filter(e=>visible(e)&&!e.disabled&&!e.readOnly&&e.tagName.toLowerCase()!=='input'&&asEditorAllowed(e));
     const candidates=editors.filter(e=>!/${SITE_HINTS.editorSearchFilter}/i.test(String(e.getAttribute('aria-label')||e.getAttribute('placeholder')||'')));
-    const editor=candidates[0]||null;
+    const editor=asPickEditor(candidates);
     const loginWords=/^(?:登入|登\u5f55|sign\\s*in|log\\s*in)$/i;
     const buttons=[...document.querySelectorAll('button,[role="button"]')].filter(visible).filter(e=>!e.disabled&&e.getAttribute('aria-disabled')!=='true'&&loginWords.test(label(e)));
     const target=buttons.find(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0;})||null;
@@ -662,6 +728,7 @@ const SITE_MATRIX = [
   {id:'openai',name:'ChatGPT',login:'E-mail 或 Google／Microsoft／Apple 等第三方登入',notes:'訊息容器 data-message-author-role；送出鈕 data-testid="send-button"；複製鈕平時 hover 才顯示（元素仍在 DOM，可點）。'},
   {id:'anthropic',name:'Claude',login:'E-mail 或 Google 登入',notes:'訊息容器 font-claude-message；串流標記 data-is-streaming；長回覆結束後才有複製鈕。'},
   {id:'gemini',name:'Google Gemini',login:'Google 帳號',notes:'訊息容器 model-response；輸入框是富文字（Quill），填入走原生 insertText 補救；登入常跳 Google 帳號選擇頁。'},
+  {id:'aistudio',name:'Google AI Studio',login:'Google 帳號',notes:'回覆容器 ms-chat-turn model + ms-text-chunk；輸入框自動排除 ms-system-instructions，送出使用 ms-run-button；強制外部真 Chrome／Edge 瀏覽器登入。'},
   {id:'deepseek',name:'DeepSeek',login:'E-mail 或 Google 登入',notes:'回覆容器只認最外層 div.ds-markdown（濾掉引用卡片／程式碼複製鈕）；送出與停止共用同一顆無標籤主按鈕，以輸入框右側工具列最右邊的圖示 ds-button 結構判定；完成訊號為助理動作列（>=3 顆圖示鈕）出現。'},
   {id:'grok',name:'Grok',login:'X（Twitter）或 Google／Apple 登入',notes:'訊息容器 segment-assistant；輸入框外框帶 prose 類名，探測已排除輸入框區域避免抓錯。'},
   {id:'qwen',name:'通義千問 Qwen',login:'阿里巴巴帳號或 Google 登入',notes:'登入常跳 ali 系網域（已列入登入白名單）；回覆容器以 markdown／prose 類名命中。'},
@@ -782,6 +849,7 @@ function isCompleteWebReply(text) {
 module.exports = {
   SITE_HINTS,
   SITE_MATRIX,
+  AISTUDIO_REPLY_SELECTORS,
   TEMPORARY_CHAT_PROVIDERS,
   buildTemporaryChatScript,
   buildFillScript,

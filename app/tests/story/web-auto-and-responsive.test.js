@@ -2,6 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import {
+  WEB_AI_PROVIDERS,
+  webAIProviderShortName,
+} from '../../www/web-ai-providers.js';
+import { computeAutoUiZoom } from '../../www/ui-zoom-text.js';
 
 const require = createRequire(import.meta.url);
 const aiWebFlow = require('../../ai-web-flow.cjs');
@@ -119,7 +124,7 @@ test('介面清晰度防回歸：選角大廳反縮放與高解析直幅卡片�
     return [0, 0];
   };
 
-  for (const hid of ['deepseek_whale', 'gemini_starcat', 'gpt_dragon', 'grok_vampaxe', 'kimi_prism', 'qwen_fan']) {
+  for (const hid of ['deepseek_whale', 'gemini_starcat', 'glm_z', 'gpt_dragon', 'grok_vampaxe', 'kimi_prism', 'qwen_fan']) {
     for (const expr of ['story-daily', 'happy', 'story-shy', 'surprised']) {
       const p = new URL(`../../www/assets/expressions/heroines/${hid}/${expr}.webp`, import.meta.url);
       const buf = readFileSync(p);
@@ -128,4 +133,22 @@ test('介面清晰度防回歸：選角大廳反縮放與高解析直幅卡片�
       assert.deepEqual([w, h], [512, 512], `${hid}/${expr}.webp 應為 512x512 高清表情圖`);
     }
   }
+});
+
+test('AI Studio 網頁模式接線、14 家官網簡稱與 Translate 旗標防回歸', () => {
+  assert.equal(WEB_AI_PROVIDERS.length, 14, '網頁模式應包含 14 家 AI 官網');
+  const aiStudio = WEB_AI_PROVIDERS.find((item) => item.id === 'aistudio');
+  assert.ok(aiStudio && aiStudio.url.startsWith('https://aistudio.google.com/'), '應註冊 Google AI Studio');
+  assert.equal(webAIProviderShortName('aistudio'), 'AI Studio');
+  assert.equal(webAIProviderShortName('gemini'), 'Gemini');
+  assert.equal(computeAutoUiZoom(1280, 820), 1);
+  assert.equal(computeAutoUiZoom(1024, 768), 0.8);
+
+  const asLoginGate = aiWebFlow.buildLoginGateScript('aistudio');
+  assert.doesNotThrow(() => new Function(`return (${asLoginGate})`));
+  assert.ok(aiWebFlow.SITE_MATRIX.some((item) => item.id === 'aistudio'), 'SITE_MATRIX 應登記 aistudio');
+  assert.ok(aiWebFlow.AISTUDIO_REPLY_SELECTORS.includes('ms-chat-turn .chat-turn-container.model'));
+
+  assert.match(electronMainSource, /aistudio:'https:\/\/aistudio\.google\.com\//, 'electron-main.cjs 應設定 AI_WEBSITE_URLS.aistudio');
+  assert.match(electronMainSource, /--disable-features=Translate,/, '外部自動化 Chrome 應停用 Translate 氣泡避免干擾擷取');
 });

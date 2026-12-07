@@ -274,3 +274,65 @@ test('multi-char-system: HEROINE_PRESETS 與 buildHeroineProfileText 可切換�
     ['GPT', 'Gemini', 'Z', 'DeepSeek', 'Claude', 'Qwen', 'Grok'],
   );
 });
+
+test('multi-char-system: 新增角設欄位完整貫通建卡、人設組裝與同台演出指令', () => {
+  const payload = buildCharaCardJsonPayload({
+    name: '星見紗',
+    tagline: '天文鐘樓的夜班司書',
+    appearance: '銀灰低馬尾與星象銅框單片眼鏡，深藍司書斗篷',
+    personality: '冷靜理性卻會在看見流星雨時忘記計時',
+    background: '曾參與建造高塔頂端的星曆鐘錶，手中保有失落齒輪',
+    speakingStyle: '條理分明，偶以時間刻度比喻情緒',
+    catchphrase: '自稱「在下」、稱玩家為「觀測者」',
+    likes: '熱黑咖啡、黃銅齒輪',
+    taboos: '禁止在未校對日期前翻動星圖原件',
+    rolePrompt: '保持精準冷靜與克制的好奇，禁止使用網路流行語。',
+    worldSetting: '永夜星象圖書館頂層，穹頂隨時投影即時星座。',
+    themeColor: '#5B7CFA',
+    relationToClaude: '與 Claude娘 各自守望一座高塔書庫',
+    plotHook: '尋找遺落在古籍夾層的第十二枚星曆齒輪',
+    firstMes: '<emotion:curious>星見紗：「觀測者，距子夜校準還剩四分十二秒。」',
+  });
+  assert.ok(payload.stats.some((s) => s.label === '稱呼／口癖' && s.value.includes('觀測者')));
+  assert.ok(payload.stats.some((s) => s.label === '主題色' && s.value === '#5B7CFA'));
+  for (const title of ['外觀與服裝', '背景故事與秘密', '稱呼與口癖', '喜好與禁忌', '角色設定與寫作規範', '專屬世界觀']) {
+    assert.ok(payload.sections.some((s) => s.title === title), `角色卡 JSON 應包含區塊：${title}`);
+  }
+
+  const profileText = buildHeroineProfileText({
+    name: '星見紗',
+    tagline: '天文鐘樓的夜班司書',
+    appearance: '銀灰低馬尾與星象銅框單片眼鏡',
+    personality: '冷靜理性',
+    background: '保守星曆鐘錶秘密',
+    speakingStyle: '條理分明',
+    catchphrase: '稱玩家為「觀測者」',
+    likes: '黃銅齒輪',
+    taboos: '禁止折損星圖',
+    rolePrompt: '保持克制好奇',
+  });
+  for (const heading of ['【外觀與服裝】', '【背景故事與秘密】', '【稱呼與口癖】', '【喜好與禁忌】', '【演繹規範】']) {
+    assert.ok(profileText.includes(heading), `buildHeroineProfileText 應包含 ${heading}`);
+  }
+
+  const directives = buildMultiCharDirectives({
+    mainCharName: 'Claude娘',
+    cards: [{ id: 'c_star', name: '星見紗' }],
+    activeIds: ['c_star'],
+    metaMap: {
+      c_star: {
+        appearance: '銀灰低馬尾',
+        catchphrase: '稱玩家為「觀測者」',
+        likes: '黃銅齒輪',
+        taboos: '禁止折損星圖',
+        background: '守護第十二枚齒輪',
+        worldSetting: '永夜星象圖書館',
+        rolePrompt: '禁用網路流行語',
+      },
+    },
+    uiLanguage: 'zh-Hant',
+  }).join('\n');
+  for (const needle of ['外觀細節：銀灰低馬尾', '稱呼與口癖：稱玩家為「觀測者」', '喜好：黃銅齒輪', '禁忌／雷點：禁止折損星圖', '背景與秘密：守護第十二枚齒輪', '專屬世界觀補充：永夜星象圖書館', '禁用網路流行語']) {
+    assert.ok(directives.includes(needle), `同台指令應注入：${needle}`);
+  }
+});

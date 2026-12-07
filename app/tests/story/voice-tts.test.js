@@ -17,6 +17,9 @@ import {
   saveVoiceApiKey,
   isSafeTtsEndpointUrl,
   computeGlassyProsody,
+  resolveHeroineVoiceProfile,
+  setCustomHeroineVoiceProfile,
+  clearCustomHeroineVoiceProfile,
   sanitizeTextForSpeech,
   looksLikeEnglishSpeech,
   normalizeSpokenEnList,
@@ -303,4 +306,26 @@ test('D20 前端接線與快捷列狀態檢查', () => {
   assert.ok(appSrc.includes('attachSpokenEnToLines'));
   assert.ok(appSrc.includes('voicePromptRule'));
   assert.ok(appSrc.includes('claude_novel_voice_tts_v21'));
+});
+
+test('自訂女主角語音偏移：夾限範圍正確且不影響 Claude娘預設基準', () => {
+  clearCustomHeroineVoiceProfile('星見紗');
+  const saved = setCustomHeroineVoiceProfile('星見紗', { pitchOffset: 0.4, rateMul: 0.5 });
+  assert.equal(saved.pitchOffset, 0.15, 'pitchOffset 上限應夾至 0.15');
+  assert.equal(saved.rateMul, 0.8, 'rateMul 下限應夾至 0.8');
+
+  const resolved = resolveHeroineVoiceProfile('星見紗');
+  assert.equal(resolved.pitchOffset, 0.15);
+  assert.equal(resolved.rateMul, 0.8);
+
+  const claudeIgnored = setCustomHeroineVoiceProfile('Claude娘', { pitchOffset: -0.1, rateMul: 1.2 });
+  assert.equal(claudeIgnored, null, '不得覆寫預設 Claude娘 基準');
+  assert.equal(resolveHeroineVoiceProfile('Claude娘').pitchOffset, 0);
+
+  const player = new VoicePlayer();
+  player.setCustomCharacterProfile('洛微', { pitchOffset: -0.08, rateMul: 1.12 });
+  assert.equal(resolveHeroineVoiceProfile('洛微').pitchOffset, -0.08);
+  assert.equal(resolveHeroineVoiceProfile('洛微').rateMul, 1.12);
+  clearCustomHeroineVoiceProfile('星見紗');
+  clearCustomHeroineVoiceProfile('洛微');
 });

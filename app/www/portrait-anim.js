@@ -506,6 +506,9 @@ class PortraitAnimator {
       this.failed = false;
       this.canvas.hidden = false;
       this.swapIn();
+      this.checkCounter = 0;
+      this.visible = this.shouldRender();
+      if (this.visible) this.draw((performance.now() - this.t0) / 1000);
     } catch (error) {
       if (token === this.token) this.fallback();
     }
@@ -984,7 +987,14 @@ function expressionFor(touch, burst) {
   return 'surprised';
 }
 
+// 使用者要求移除故事畫面的圓形浮動頭像窗，但完整保留所有表情圖素材與四階好感邏輯
+const SHOW_CIRCULAR_FACE_BUBBLE = false;
+
 function showFace(stage, animator, name, hold, crop = null) {
+  if (!SHOW_CIRCULAR_FACE_BUBBLE) {
+    (stage?.parentElement || stage)?.querySelector?.('.pa-face')?.remove();
+    return;
+  }
   if (state.faceOk !== true) return;
   const isStoryPortrait = animator.img.id === 'storyPortrait';
   const anchor = animator.faceAnchor(stage);
@@ -1058,6 +1068,11 @@ function applyStoryEmotionVisual({ repeat = false } = {}) {
   stage?.style.setProperty('--story-emotion-intensity', String(state.storyEmotionIntensity));
   stage?.setAttribute('data-emotion-intensity', String(state.storyEmotionIntensity));
   state.pendingEmotion = emotion;
+  if (!SHOW_CIRCULAR_FACE_BUBBLE) {
+    document.querySelectorAll('.pa-face').forEach(node => node.remove());
+    state.displayedEmotion = emotion;
+    return;
+  }
   if (state.faceOk !== true) return;
   const name = emotion === 'neutral' ? 'story-daily' : resolveExpressionFaceAsset(emotion);
   const animator = state.animators.find(item => item.img.id === 'storyPortrait');
@@ -1099,6 +1114,10 @@ function applyStoryEmotionVisual({ repeat = false } = {}) {
 }
 
 function reanchorFace() {
+  if (!SHOW_CIRCULAR_FACE_BUBBLE) {
+    document.querySelectorAll('.pa-face').forEach(node => node.remove());
+    return;
+  }
   const tab = document.getElementById('tab-story');
   if (!tab || tab.classList.contains('story-empty')) {
     document.querySelectorAll('.pa-face').forEach(node => node.remove());

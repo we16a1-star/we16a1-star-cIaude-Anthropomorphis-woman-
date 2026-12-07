@@ -110,6 +110,7 @@ if (tab && stage && defaultArt && cgArt && grade && transition && dialogue) {
   let lastStoryEventToken = stage.dataset.storyEventToken || '';
 
   const hasUserOverride = () => tab.classList.contains('has-custom-portrait') ||
+    tab.classList.contains('is-non-claude-heroine') ||
     tab.classList.contains('has-scene-image') || tab.classList.contains('text-only');
 
   // G43（WP5）：稀有晚安 CG 的 400ms 淡入淡出；系統開啟「減少動態」時直接切換。
@@ -469,7 +470,10 @@ if (tab && stage && defaultArt && cgArt && grade && transition && dialogue) {
     if (!text || text === lastDialogue || /AI 正在構思故事/.test(text)) return;
     lastDialogue = text;
     const timeChanged = updateTimeGroup(text);
-    if (timeChanged) returnToTimeDefault();
+    if (timeChanged) {
+      if (hasUserOverride()) setTone(timeGroup === 'night' ? 'night' : 'warm');
+      else returnToTimeDefault();
+    }
 
     // 36370（只保留 36370_1）：傍晚讀書、白鴿停窗台的鋪梗場景；非情緒切換。
     if (/傍晚|暮色|夕陽|日落/.test(text) && /白鴿|鴿子|鳥停在窗台|窗台.{0,8}白鳥/.test(text)) {

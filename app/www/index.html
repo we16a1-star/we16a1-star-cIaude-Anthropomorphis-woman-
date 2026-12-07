@@ -394,9 +394,28 @@
 <div id="sheetQuickCardBox" class="vn-quick-card-box" hidden>
 <label>角色名稱<input id="quickCardName" maxlength="60" placeholder="例如：林曉"></label>
 <label>角色定位／簡介<input id="quickCardTagline" maxlength="120" placeholder="例如：深夜來訪的古籍修復師"></label>
-<label>個性與背景<textarea id="quickCardPersonality" rows="2" maxlength="1000" placeholder="溫和冷靜、熟知絕版書裝幀，與 Claude 娘是舊識。"></textarea></label>
+<label>外觀與服裝細節<textarea id="quickCardAppearance" rows="2" maxlength="1600" placeholder="髮色、瞳色、服飾配件與標誌性特徵"></textarea></label>
+<label>個性特質<textarea id="quickCardPersonality" rows="2" maxlength="2000" placeholder="溫和冷靜、熟知絕版書裝幀，與 Claude 娘是舊識。"></textarea></label>
 <label>說話風格<input id="quickCardStyle" maxlength="160" placeholder="語氣平靜有禮，偶爾輕聲吐槽"></label>
 <label>開場台詞（支援 &lt;emotion:...&gt; 與 VN 劇本格式）<textarea id="quickCardFirstMes" rows="2" maxlength="800" placeholder="<emotion:curious>林曉：「打擾了，請問《未竟錄》的殘頁還在這層書庫嗎？」"></textarea></label>
+<details id="quickCardAdvancedBox" class="quick-card-advanced">
+<summary>展開進階角設欄位（背景／口癖／喜好禁忌／完整 Prompt／世界觀／主題色與語音）</summary>
+<div class="quick-card-advanced-body">
+<label>背景故事與秘密<textarea id="quickCardBackground" rows="2" maxlength="2000" placeholder="角色的過去、來到書庫的契機與秘密"></textarea></label>
+<div class="quick-card-row-3">
+<label>稱呼與口癖<input id="quickCardCatchphrase" maxlength="240" placeholder="自稱、稱呼與口癖"></label>
+<label>喜好事物<input id="quickCardLikes" maxlength="300" placeholder="喜愛的事物或場景"></label>
+<label>禁忌與雷點<input id="quickCardTaboos" maxlength="300" placeholder="厭惡或忌諱的行為"></label>
+</div>
+<label>完整角設／演繹規範 Prompt<textarea id="quickCardRolePrompt" rows="3" maxlength="4000" placeholder="可直接貼上完整角色設定、說話準則與演繹規則"></textarea></label>
+<label>專屬世界觀／場景設定<textarea id="quickCardWorldSetting" rows="2" maxlength="2000" placeholder="自訂場景背景或世界規則（選填）"></textarea></label>
+<div class="quick-card-style-tune">
+<label class="quick-card-color-field">專屬主題色 <input id="quickCardThemeColor" type="color" value="#7E8CE0"> <code id="quickCardThemeHex">#7E8CE0</code></label>
+<label>語音音高偏移 <b id="quickCardVoicePitchLabel">+0.00</b> <input id="quickCardVoicePitch" type="range" min="-0.15" max="0.15" step="0.01" value="0"></label>
+<label>語音語速倍率 <b id="quickCardVoiceRateLabel">1.00x</b> <input id="quickCardVoiceRate" type="range" min="0.85" max="1.20" step="0.01" value="1"></label>
+</div>
+</div>
+</details>
 <div class="character-rename-actions">
 <button id="quickCardCreateBtn" type="button">建立並加入故事</button>
 <button id="quickCardCancelBtn" type="button">取消</button>
@@ -869,6 +888,9 @@
 <script type="module" src="art-gallery-ui.js"></script>
 <script type="module" src="image-gen-plus.js"></script>
 <script type="module" src="vn-immersion.js"></script>
+<script type="module" src="vn-sfx.js"></script>
+<script type="module" src="gal-director.js"></script>
+<script type="module" src="ending-cards.js"></script>
 <script type="module" src="multi-char-system.js"></script>
 <script type="module" src="pc-gadgets-minigames.js"></script>
 <script type="module" src="steins-phone.js"></script>

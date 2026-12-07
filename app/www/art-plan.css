@@ -198,13 +198,13 @@
   }
 
   /* 開場首回合 (.g43-story-opening) 與故事一致維持場景圖，不跳回條紋底板＋立繪以免人物裁切斷層 */
-  #app #tab-story.g43-story-opening:not(.has-custom-portrait):not(.text-only):not(.has-scene-image):not(.has-bundled-cg) .story-default-art {
+  #app #tab-story.g43-story-opening:not(.has-custom-portrait):not(.is-non-claude-heroine):not(.text-only):not(.has-scene-image):not(.has-bundled-cg) .story-default-art {
     display: block !important;
     opacity: 1 !important;
   }
 
-  #app #tab-story.g43-story-opening:not(.has-custom-portrait):not(.text-only):not(.has-scene-image):not(.has-bundled-cg) .start-character-art,
-  #app #tab-story.g43-story-opening:not(.has-custom-portrait):not(.text-only):not(.has-scene-image):not(.has-bundled-cg) .start-scene-art {
+  #app #tab-story.g43-story-opening:not(.has-custom-portrait):not(.is-non-claude-heroine):not(.text-only):not(.has-scene-image):not(.has-bundled-cg) .start-character-art,
+  #app #tab-story.g43-story-opening:not(.has-custom-portrait):not(.is-non-claude-heroine):not(.text-only):not(.has-scene-image):not(.has-bundled-cg) .start-scene-art {
     display: none !important;
   }
 
@@ -228,7 +228,7 @@
     grid-row: auto !important;
   }
 
-  #app #tab-story.has-web-pending:not(.story-empty):not(.has-custom-portrait):not(.text-only):not(.has-scene-image):not(.has-bundled-cg) .vn-stage .story-default-art {
+  #app #tab-story.has-web-pending:not(.story-empty):not(.has-custom-portrait):not(.is-non-claude-heroine):not(.text-only):not(.has-scene-image):not(.has-bundled-cg) .vn-stage .story-default-art {
     inset: 0 !important;
     width: 100% !important;
     height: 100% !important;
@@ -1215,7 +1215,7 @@
     bottom: var(--ap-bottom-safe);
     transform: none;
     z-index: 7;
-    width: clamp(224px, 19.6vw, 300px);
+    width: clamp(272px, 23.5vw, 344px);
     height: auto;
     max-height: calc(100% - var(--ap-hud-h) - var(--ap-bottom-safe) - 12px);
     margin: 0 !important;
@@ -1308,7 +1308,7 @@
   /* 4:3／窄解析度開始畫面：日間／夜間／傍晚選單在左故人偏右、晨光選單在右故人偏左，並收束選單寬度確保零遮擋肩臂與書本 */
   @media (min-width:480px) and (max-width:1199px) {
     #app #tab-story.story-empty #choices:has(> .start-panel) {
-      width: clamp(198px, 19vw, 236px);
+      width: clamp(238px, 24vw, 286px);
     }
     #app #tab-story.story-empty .story-default-art[data-art="default"] {
       object-position: 100% 0% !important;
@@ -1521,21 +1521,27 @@
   background: rgba(42, 31, 22, .86)
 }
 
-/* ── D4. 自訂立繪：隱藏人物底圖切換純無人物雨夜書庫 + 安全區約束（寬≤52%／高≤84%） ── */
-#app #tab-story.has-custom-portrait:not(.story-empty):not(.g43-story-opening) .story-default-art,
-#app #tab-story.has-custom-portrait:not(.story-empty):not(.g43-story-opening) .story-art-underlay {
+/* ── D4. 自訂立繪與非 Claude 女主：全階段（含開局與首回合）隱藏 Claude 底圖，切換純無人物雨夜書庫 + 安全區約束 ── */
+#app #tab-story.has-custom-portrait .story-default-art,
+#app #tab-story.has-custom-portrait .story-art-underlay,
+#app #tab-story.has-custom-portrait .start-portrait,
+#app #tab-story.is-non-claude-heroine .story-default-art,
+#app #tab-story.is-non-claude-heroine .story-art-underlay,
+#app #tab-story.is-non-claude-heroine .start-portrait {
   display: none !important;
 }
 
-#app #tab-story.has-custom-portrait:not(.story-empty):not(.g43-story-opening):not(.text-only):not(.has-scene-image):not(.has-bundled-cg) .vn-stage {
+#app #tab-story.has-custom-portrait:not(.text-only):not(.has-scene-image):not(.has-bundled-cg) .vn-stage,
+#app #tab-story.is-non-claude-heroine:not(.text-only):not(.has-scene-image):not(.has-bundled-cg) .vn-stage {
   background: url("assets/g43-story-rainy-night.jpg") center center / cover no-repeat !important;
 }
 
-#app #tab-story.has-custom-portrait:not(.story-empty):not(.g43-story-opening):not(.text-only):not(.has-scene-image):not(.has-bundled-cg) .stage-shelves {
+#app #tab-story.has-custom-portrait:not(.text-only):not(.has-scene-image):not(.has-bundled-cg) .stage-shelves,
+#app #tab-story.is-non-claude-heroine:not(.text-only):not(.has-scene-image):not(.has-bundled-cg) .stage-shelves {
   opacity: 0 !important;
 }
 
-#app #tab-story.has-custom-portrait:not(.story-empty):not(.g43-story-opening) .story-portrait {
+#app #tab-story.has-custom-portrait .story-portrait {
   right: 4%;
   bottom: 0;
   max-width: min(52%, 480px);
@@ -1550,7 +1556,7 @@
 }
 
 /* 預設（無透明通道／矩形相片）：古典書頁金邊相框 */
-#app #tab-story.has-custom-portrait:not(.story-empty):not(.g43-story-opening):not(.is-transparent-portrait) .story-portrait {
+#app #tab-story.has-custom-portrait:not(.is-transparent-portrait) .story-portrait {
   -webkit-mask-image: none;
   mask-image: none;
   border: 1px solid rgba(217, 164, 65, .75);
@@ -1561,7 +1567,7 @@
 }
 
 /* 具備透明通道（去背立繪）：下緣柔邊遮罩＋落地自然陰影 */
-#app #tab-story.has-custom-portrait:not(.story-empty):not(.g43-story-opening).is-transparent-portrait .story-portrait {
+#app #tab-story.has-custom-portrait.is-transparent-portrait .story-portrait {
   border: none;
   border-radius: 0;
   padding: 0;
@@ -1570,6 +1576,12 @@
   -webkit-mask-image: linear-gradient(to bottom, #000 80%, transparent 98%);
   mask-image: linear-gradient(to bottom, #000 80%, transparent 98%);
   filter: drop-shadow(0 14px 28px rgba(0, 0, 0, .58));
+}
+
+/* 自訂非 Claude 角色尚未上傳立繪時隱藏預設立繪層，只呈現純淨書庫舞台避免 Claude娘亂入 */
+#app #tab-story.no-custom-portrait-image .story-portrait,
+#app #tab-story.no-custom-portrait-image .pa-canvas {
+  display: none !important;
 }
 
 #app #tab-story .custom-portrait-badge {
@@ -4246,6 +4258,86 @@
   border-top: 1px solid rgba(212, 185, 117, .22);
 }
 
+.mc-advanced-design {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(212, 185, 117, .28);
+  border-radius: 10px;
+  background: rgba(24, 17, 12, .72);
+}
+
+.mc-advanced-design > summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ap-gold-bright, #E9C168);
+  user-select: none;
+}
+
+.mc-advanced-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.mc-row-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+
+.mc-style-tune-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid rgba(212, 185, 117, .28);
+  border-radius: 8px;
+  background: rgba(18, 13, 9, .85);
+}
+
+.mc-color-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.mc-inline-field {
+  flex: 1 1 auto;
+}
+
+.mc-color-picker-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mc-modal input[type="color"] {
+  width: 34px !important;
+  height: 28px !important;
+  padding: 2px !important;
+  border-radius: 6px !important;
+  cursor: pointer;
+}
+
+.mc-range-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 10px;
+}
+
+.mc-modal input[type="range"] {
+  padding: 0 !important;
+  accent-color: #d9a441;
+}
+
+.mc-btn-mini {
+  padding: 4px 8px !important;
+  font-size: 11.5px !important;
+}
+
 /* ── P. PC 電子產品終端與三款書庫小遊戲介面 ─────────────────────────── */
 .pc-msg-layout,
 .pc-memo-layout {
@@ -4593,6 +4685,9 @@
 @media (max-width: 760px) {
   .mc-cards-grid,
   .mc-create-grid,
+  .mc-row-2,
+  .mc-row-3,
+  .mc-range-row,
   .pc-msg-layout,
   .pc-memo-layout {
     grid-template-columns: 1fr;
@@ -4603,3 +4698,611 @@
 
 
 
+
+/* ===== Galgame Polish (SFX, Stage Choreography, Music Room, Ending Postcards) ===== */
+.gal-eyecatch {
+  position: absolute;
+  top: 7.5%;
+  left: 50%;
+  transform: translate(-50%, -10px) scale(0.97);
+  z-index: 48;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 280px;
+  max-width: min(82%, 520px);
+  padding: 12px 26px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(16, 22, 40, 0.88), rgba(28, 36, 62, 0.84));
+  border: 1px solid rgba(233, 193, 104, 0.65);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 0 18px rgba(233, 193, 104, 0.14);
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 280ms ease, transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.gal-eyecatch.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+.gal-eyecatch[data-variant="milestone"] {
+  border-color: rgba(246, 206, 114, 0.92);
+  box-shadow: 0 14px 36px rgba(212, 160, 52, 0.35), inset 0 0 22px rgba(246, 206, 114, 0.22);
+}
+.gal-eyecatch-line {
+  flex: 1 1 24px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(233, 193, 104, 0.85), transparent);
+}
+.gal-eyecatch-core {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 2px;
+}
+.gal-eyecatch-eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: #e9c168;
+  text-transform: uppercase;
+}
+.gal-eyecatch-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff8ea;
+  white-space: nowrap;
+}
+.gal-eyecatch-sub {
+  font-size: 12px;
+  color: rgba(244, 234, 212, 0.82);
+}
+
+.gal-aff-float {
+  position: absolute;
+  top: 120px;
+  right: 26px;
+  z-index: 49;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(8px);
+}
+.gal-aff-float.is-visible {
+  animation: galAffFloatUp 1.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.gal-aff-main {
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  background: rgba(18, 22, 38, 0.86);
+  border: 1px solid rgba(255, 146, 178, 0.7);
+  color: #ffd3df;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+.gal-aff-float[data-tone="milestone"] .gal-aff-main {
+  border-color: rgba(245, 200, 95, 0.9);
+  color: #ffe8a6;
+}
+.gal-aff-float[data-tone="down"] .gal-aff-main {
+  border-color: rgba(140, 168, 216, 0.6);
+  color: #b9cff4;
+}
+.gal-aff-sub {
+  font-size: 11.5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(233, 193, 104, 0.92);
+  color: #201606;
+  font-weight: 700;
+}
+
+.gal-emote-bubble {
+  position: absolute;
+  top: 17%;
+  left: 78%;
+  z-index: 50;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 999px 999px 999px 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 800;
+  background: rgba(255, 250, 238, 0.96);
+  color: #312316;
+  border: 2px solid #e3b95d;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.6) translateY(8px);
+}
+.gal-emote-bubble[data-tone="rose"] {
+  border-color: #f08da8;
+  color: #b8335b;
+}
+.gal-emote-bubble[data-tone="cool"] {
+  border-color: #7ea8e8;
+  color: #254e8e;
+}
+.gal-emote-bubble.is-visible {
+  animation: galEmotePop 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.gal-motion-bounce { animation: galPortBounce 480ms cubic-bezier(0.22, 1, 0.36, 1); }
+.gal-motion-hop    { animation: galPortHop 520ms cubic-bezier(0.22, 1, 0.36, 1); }
+.gal-motion-sway   { animation: galPortSway 720ms ease-in-out; }
+.gal-motion-droop  { animation: galPortDroop 680ms ease-out; }
+.gal-motion-tilt   { animation: galPortTilt 580ms ease-in-out; }
+.gal-stage-microshake { animation: galStageShake 260ms ease-in-out; }
+
+.gal-next-cursor {
+  position: absolute;
+  right: 16px;
+  bottom: 12px;
+  width: 10px;
+  height: 10px;
+  border-right: 2px solid #e9c168;
+  border-bottom: 2px solid #e9c168;
+  transform: rotate(45deg);
+  pointer-events: none;
+  opacity: 0.85;
+  animation: galCursorBob 1.1s ease-in-out infinite;
+}
+
+@keyframes galAffFloatUp {
+  0%   { opacity: 0; transform: translateY(10px) scale(0.9); }
+  18%  { opacity: 1; transform: translateY(0) scale(1); }
+  78%  { opacity: 1; transform: translateY(-10px) scale(1); }
+  100% { opacity: 0; transform: translateY(-22px) scale(0.96); }
+}
+@keyframes galEmotePop {
+  0%   { opacity: 0; transform: scale(0.5) translateY(10px); }
+  20%  { opacity: 1; transform: scale(1.12) translateY(-4px); }
+  36%  { transform: scale(1) translateY(0); }
+  80%  { opacity: 1; transform: scale(1) translateY(0); }
+  100% { opacity: 0; transform: scale(0.92) translateY(-10px); }
+}
+@keyframes galPortBounce {
+  0%   { transform: translateY(0) scale(1); }
+  35%  { transform: translateY(-16px) scale(1.02); }
+  70%  { transform: translateY(3px) scale(0.995); }
+  100% { transform: translateY(0) scale(1); }
+}
+@keyframes galPortHop {
+  0%, 100% { transform: translateY(0); }
+  30%      { transform: translateY(-10px); }
+  55%      { transform: translateY(0); }
+  78%      { transform: translateY(-6px); }
+}
+@keyframes galPortSway {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  30%      { transform: translateX(-6px) rotate(-1deg); }
+  70%      { transform: translateX(6px) rotate(1deg); }
+}
+@keyframes galPortDroop {
+  0%   { transform: translateY(0); }
+  45%  { transform: translateY(8px) scale(0.99); }
+  100% { transform: translateY(0) scale(1); }
+}
+@keyframes galPortTilt {
+  0%, 100% { transform: rotate(0deg); }
+  45%      { transform: rotate(1.6deg) translateY(-2px); }
+}
+@keyframes galStageShake {
+  0%, 100% { transform: translate(0, 0); }
+  25%      { transform: translate(-4px, 2px); }
+  50%      { transform: translate(4px, -2px); }
+  75%      { transform: translate(-2px, 1px); }
+}
+@keyframes galCursorBob {
+  0%, 100% { transform: rotate(45deg) translate(0, 0); opacity: 0.72; }
+  50%      { transform: rotate(45deg) translate(3px, 3px); opacity: 1; }
+}
+
+/* Music Room Upgrades */
+.vn-bgm-jukebox.vn-music-room {
+  position: fixed;
+  top: auto;
+  right: 18px;
+  bottom: 72px;
+  left: auto;
+  z-index: 900;
+  width: min(440px, calc(100vw - 24px));
+  max-height: min(630px, calc(100vh - 104px));
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(233, 193, 104, 0.52) rgba(14, 18, 32, 0.45);
+}
+.vn-bgm-jukebox.vn-music-room::-webkit-scrollbar {
+  width: 6px;
+}
+.vn-bgm-jukebox.vn-music-room::-webkit-scrollbar-track {
+  background: rgba(14, 18, 32, 0.45);
+  border-radius: 6px;
+}
+.vn-bgm-jukebox.vn-music-room::-webkit-scrollbar-thumb {
+  background: rgba(233, 193, 104, 0.52);
+  border-radius: 6px;
+}
+.vn-bgm-jukebox.vn-music-room .vn-bgm-track-list {
+  min-height: 156px;
+  max-height: 220px;
+}
+.vn-mr-hero {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(18, 25, 48, 0.85), rgba(31, 41, 74, 0.72));
+  border: 1px solid rgba(233, 193, 104, 0.34);
+}
+.vn-mr-art {
+  width: 68px;
+  height: 68px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1px solid rgba(233, 193, 104, 0.55);
+  flex-shrink: 0;
+}
+.vn-mr-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.vn-mr-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.vn-mr-title-row strong {
+  font-size: 13.5px;
+  color: #fff4da;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vn-mr-meta small {
+  font-size: 11.5px;
+  color: rgba(236, 224, 196, 0.78);
+}
+.vn-mr-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+}
+.vn-mr-eq i {
+  width: 2.5px;
+  height: 4px;
+  border-radius: 2px;
+  background: #e9c168;
+  transition: height 150ms ease;
+}
+.vn-mr-eq.is-playing i {
+  animation: vnMrEqBounce 720ms ease-in-out infinite alternate;
+}
+.vn-mr-eq.is-playing i:nth-child(2) { animation-delay: 140ms; }
+.vn-mr-eq.is-playing i:nth-child(3) { animation-delay: 280ms; }
+.vn-mr-eq.is-playing i:nth-child(4) { animation-delay: 90ms; }
+.vn-mr-eq.is-playing i:nth-child(5) { animation-delay: 210ms; }
+@keyframes vnMrEqBounce {
+  from { height: 4px; }
+  to   { height: 14px; }
+}
+.vn-mr-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.vn-mr-progress-track {
+  flex: 1;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+.vn-mr-progress-fill {
+  display: block;
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #d7a646, #ffe39a);
+  transition: width 320ms linear;
+}
+.vn-mr-time {
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  color: rgba(244, 232, 208, 0.8);
+}
+.vn-mr-transport {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+.vn-mr-transport button {
+  padding: 3px 8px;
+  font-size: 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(233, 193, 104, 0.35);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f8ecd2;
+  cursor: pointer;
+}
+.vn-mr-transport button:hover {
+  border-color: rgba(233, 193, 104, 0.8);
+}
+.vn-mr-mode-btn {
+  margin-left: auto;
+  font-size: 11px !important;
+}
+.vn-mr-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin: 8px 0;
+}
+.vn-mr-tab {
+  padding: 5px 6px;
+  font-size: 11.5px;
+  border-radius: 7px;
+  border: 1px solid rgba(233, 193, 104, 0.26);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(244, 234, 214, 0.82);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.vn-mr-tab.is-active {
+  background: rgba(233, 193, 104, 0.22);
+  border-color: rgba(233, 193, 104, 0.85);
+  color: #fff5dd;
+  font-weight: 600;
+}
+
+/* Ending Postcards & Memory Collection */
+.gal-postcard-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(233, 193, 104, 0.42);
+  background: rgba(20, 26, 46, 0.72);
+  color: #f6e7c4;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.gal-postcard-pill:hover {
+  border-color: rgba(233, 193, 104, 0.88);
+  background: rgba(34, 42, 70, 0.88);
+}
+.gal-postcard-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  background: rgba(8, 11, 22, 0.78);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+.gal-postcard-modal[hidden] {
+  display: none !important;
+}
+.gal-postcard-dialog {
+  width: min(860px, 96vw);
+  max-height: 92vh;
+  overflow-y: auto;
+  border-radius: 16px;
+  padding: 16px 18px;
+  background: #141a2d;
+  border: 1px solid rgba(233, 193, 104, 0.55);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65);
+  color: #f7eedb;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.gal-postcard-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.gal-postcard-head-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.gal-postcard-count {
+  font-size: 12px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(233, 193, 104, 0.18);
+  border: 1px solid rgba(233, 193, 104, 0.45);
+  color: #f4d68c;
+}
+.gal-postcard-head button {
+  border: 1px solid rgba(233, 193, 104, 0.35);
+  background: transparent;
+  color: #f7eedb;
+  border-radius: 8px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+.gal-postcard-preview {
+  --postcard-accent: #c89b3c;
+  position: relative;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 22px;
+  align-items: center;
+  padding: 26px 30px;
+  min-height: 290px;
+  border-radius: 12px;
+  background-color: #fbf4e4;
+  background-image: url('assets/ui-postcard-frame.webp');
+  background-size: 100% 100%;
+  color: #2b2118;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.4);
+}
+.gal-postcard-portrait-wrap {
+  width: 220px;
+  height: 260px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 2.5px solid var(--postcard-accent);
+  background: rgba(255, 252, 245, 0.9);
+  box-shadow: 0 6px 16px rgba(45, 30, 12, 0.18);
+}
+.gal-postcard-portrait-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 18%;
+}
+.gal-postcard-content {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.gal-postcard-kind {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--postcard-accent);
+}
+.gal-postcard-heroine {
+  margin: 0;
+  font-size: 26px;
+  color: #271d14;
+  border-bottom: 2px solid var(--postcard-accent);
+  padding-bottom: 6px;
+  width: fit-content;
+}
+.gal-postcard-quote {
+  margin: 4px 0;
+  font-size: 15.5px;
+  line-height: 1.65;
+  color: #3b2d21;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.gal-postcard-meta {
+  font-size: 13px;
+  font-weight: 600;
+  color: #5a4635;
+}
+.gal-postcard-date {
+  font-size: 12px;
+  color: #846d55;
+}
+.gal-postcard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.gal-postcard-actions button {
+  padding: 7px 13px;
+  border-radius: 8px;
+  border: 1px solid rgba(233, 193, 104, 0.5);
+  background: rgba(233, 193, 104, 0.14);
+  color: #fff3d6;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.gal-postcard-actions button:hover:not(:disabled) {
+  background: rgba(233, 193, 104, 0.28);
+}
+.gal-postcard-actions button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.gal-postcard-status {
+  font-size: 12px;
+  color: #f3d286;
+  margin-left: auto;
+}
+.gal-postcard-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 2px;
+}
+.gal-postcard-thumb {
+  flex: 0 0 185px;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(233, 193, 104, 0.25);
+  background: rgba(255, 255, 255, 0.05);
+  color: #f4ead6;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.gal-postcard-thumb.is-active {
+  border-color: rgba(233, 193, 104, 0.9);
+  background: rgba(233, 193, 104, 0.18);
+}
+.gal-thumb-name {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gal-thumb-quote {
+  font-size: 11px;
+  opacity: 0.78;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gal-postcard-empty {
+  margin: 4px 0;
+  font-size: 12.5px;
+  color: rgba(244, 234, 214, 0.72);
+}
+
+@media (max-width: 720px) {
+  .gal-postcard-preview {
+    grid-template-columns: 1fr;
+    padding: 18px;
+  }
+  .gal-postcard-portrait-wrap {
+    width: 160px;
+    height: 190px;
+    margin: 0 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gal-eyecatch,
+  .gal-aff-float.is-visible,
+  .gal-emote-bubble.is-visible,
+  .gal-motion-bounce,
+  .gal-motion-hop,
+  .gal-motion-sway,
+  .gal-motion-droop,
+  .gal-motion-tilt,
+  .gal-stage-microshake,
+  .gal-next-cursor,
+  .vn-mr-eq.is-playing i {
+    animation: none !important;
+    transition: opacity 120ms linear !important;
+  }
+}

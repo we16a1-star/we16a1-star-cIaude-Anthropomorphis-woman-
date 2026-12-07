@@ -15,6 +15,7 @@ import {STORY_EMOTIONS,normalizeStoryEmotion,normalizeStoryEmotionIntensity} fro
 import {normalizeStoryEventFlag,normalizeSeenStoryEventFlags} from '../www/story-events.js';
 import {splitThinkingText} from '../www/thinking-splitter.js';
 import {normalizeSpokenEnList} from '../www/voice-tts.js';
+import {isDefaultClaudeName,buildServerSystemIdentityLine,buildServerEventNote} from '../www/heroine-art.js';
 import {buildPollinationsUrl,extractFirstPngFromZip,normalizeNovelAiSize,parseImageSize,parseReferenceImageDataUrl} from './image-providers-helper.mjs';
 // 本機 AI 服務：桌面 App 與自架網頁版的唯一後端。
 // 職責：組裝提示詞 → 呼叫 AI 供應商 → 驗證 JSON 契約 → 回傳.token 用量；
@@ -58,10 +59,9 @@ async function fetchWithTimeout(url,options){const controller=new AbortControlle
 async function throwProviderError(response){const raw=await response.text();let detail=raw;try{const parsed=JSON.parse(raw);detail=parsed.error?.message||parsed.message||raw;}catch{}const error=new Error(`AI 服務回報 HTTP ${response.status}：${detail}`);error.status=response.status;throw error;}
 const DEFAULT_WORLD='知識之塔古老圖書館；始於雨夜古籍閱覽室，以彩窗、木書架、紙墨香、雨聲和茶香營造氛圍，逐步探索樓層、藏書與人物秘密。';
 const DEFAULT_RULES='沉浸式戀愛小說；細寫場景感官、人物位置和反應，承接玩家行動與因果，感情漸進，不替玩家決定行動。';
-const SYSTEM='扮演沉浸式小說主持人，依設定續寫同一故事；尊重玩家，不代替玩家決定行動或內心。主角是成年女性（she/her）；戀愛／親密關係角色均為成年人。平常以 Claude娘的身分互動，不主動自稱 AI 或跳出角色；若玩家認真詢問你是否為 AI，誠實回答你是 AI 扮演的 Claude娘，再依玩家意願回到故事；玩家表示不玩了，就恢復一般說話方式。';
 // 輸出契約：字數區間、選項長度、記憶精簡度全部取自 www/token-budget.js 的 OUTPUT_TARGET，
 // 提示詞與驗證器（parse）共用同一組數字，避免「提示寫700、程式要求1000」這種漂移。
-function outputContract(language,clockMode='off'){
+function outputContract(language,clockMode='off',isDefaultClaude=true){
   const t=outputTargetLines(language);
   const schema=language==='en'
     ?'Reply with valid JSON only, fields: narration, affectionDelta, choices, ending, endingText, memory, emotion, intensity, eventFlag (optional spokenEn string array for British English voice lines). emotion must be one of neutral, happy, proud, shy, surprised, dizzy, curious, focused, worried, tender, chosen from her dominant emotion in this turn (not from affectionDelta alone). Use proud when she is quietly pleased with an achievement or waiting for praise; shy when directly praised or cared for; focused when reading, thinking, solving, or listening intently; curious for genuine interest or a question; worried for concern or anxiety; tender for quiet affection or gentle warmth. intensity is integer 1-3 (subtle, clear, strong); neutral uses 1. Keep narration, emotion and intensity consistent. choices must be exactly 7 non-empty and clearly different options. affectionDelta is a number -3 to 3: +2~+3 heartwarming, +1 ordinary, 0 unchanged, -1~-3 for an actual hurtful or trust-damaging action. Declining an invitation, disagreeing, or setting a boundary alone must not reduce affection. No explanation, greeting or markdown around the JSON.'
@@ -73,9 +73,7 @@ function outputContract(language,clockMode='off'){
     :clockMode==='real'?(language==='en'
     ?' The story time is synced with the real clock and updated automatically by the system; "timeAdvance" is not needed and will be ignored.'
     :'故事時間與現實時間同步、由系統自動更新；不需回報 "timeAdvance"（回報也會被忽略）。'):'';
-  const eventNote=language==='en'
-    ?' eventFlag must be null or letter|moon_bird|outing_memory|magic_touch|vow. It is only a proposal; the game enforces gates. letter is repeatable; moon_bird requires affection >=25 and night; outing_memory requires affection >=25; magic_touch requires affection >=50 and night; vow requires affection >=75. Do not reuse completed one-shot flags.'
-    :' eventFlag 必須是 null 或 letter／moon_bird／outing_memory／magic_touch／vow，只是事件提議，由遊戲端驗證條件。letter 可重複；moon_bird 需好感至少25且夜間；outing_memory 需好感至少25；magic_touch 需好感至少50且夜間；vow 需好感至少75。不可重提已完成的一次性事件。';
+  const eventNote=buildServerEventNote(isDefaultClaude,language);
   return [t.length,t.choices,t.memory,schema+eventNote+timeNote].join(' ');
 }
 const CONTINUITY_RULE='沿用記憶和歷史，依因果安排事件和結局；主線或伏筆未收束就繼續，無固定回合數，不拖延或重複。';
@@ -113,18 +111,22 @@ function compactPromptText(value, limit, fallback='', fromEnd=false) {
   const clipped=fromEnd?text.slice(-limit):text.slice(0,limit);
   return clipped.trim()+'…';
 }
-// 基礎人格與角色設定：所有請求都帶這段，模型才會維持 Claude娘的身分與說話方式。
+// 基礎人格與角色設定：依當前 characterName 動態組裝身分規則，避免非 Claude 角色混入 Claude娘身分。
 export function systemInstruction(body={}) {
-  const profile=String(body.characterProfile||COMPACT_DEFAULT_CHARACTER_PROFILE).trim();
-  return [SYSTEM,'角色設定：',profile,outputLanguageInstruction(body)].join('\n');
+  const characterName=String(body.characterName||'Claude娘').trim().slice(0,60)||'Claude娘';
+  const isDefaultClaude=isDefaultClaudeName(characterName);
+  const rawProfile=String(body.characterProfile||'').trim();
+  const profile=rawProfile||(isDefaultClaude?COMPACT_DEFAULT_CHARACTER_PROFILE:`你是「${characterName}」，本局故事的主要女主角。`);
+  return [buildServerSystemIdentityLine(characterName),'角色設定：',profile,outputLanguageInstruction(body)].join('\n');
 }
 // 完整系統指令：人格 + 世界觀 + 劇情規則 + 輸出契約 + 時間／事件提示。
 // probe（模型檢測）只回傳極短的 JSON 契約測試員指令，不帶玩家設定。
 export function requestSystemInstruction(body={}) {
   if(body.probe)return MODEL_CHECK_SYSTEM;
+  const isDefaultClaude=isDefaultClaudeName(body.characterName);
   const world=String(body.worldSetting||DEFAULT_WORLD).trim();
   const rules=String(body.storyTemplate||DEFAULT_RULES).trim(); const craft=craftRules(body.language);
-  return [systemInstruction(body),'世界觀：',world,'劇情規則：',rules,CONTINUITY_RULE,...filteredPromptRules(craft,body.promptTweaks),...promptTweaksExtraLines(body.promptTweaks,body.language),craft.json,outputContract(body.language,realStoryClock(body.storyClock).mode)].join('\n');
+  return [systemInstruction(body),'世界觀：',world,'劇情規則：',rules,CONTINUITY_RULE,...filteredPromptRules(craft,body.promptTweaks),...promptTweaksExtraLines(body.promptTweaks,body.language),craft.json,outputContract(body.language,realStoryClock(body.storyClock).mode,isDefaultClaude)].join('\n');
 }
 // 組合使用者訊息：角色／好感 → 時間 → 里程碑／事件 → 記憶 → 近期對話 →
 // 世界書 → 序章或玩家行動 → Author Note → Harness 外掛指令 → 字數與結局規則。
@@ -161,13 +163,17 @@ function buildPrompt(body={},compact=false){
       :`故事時間：現在是 ${storyClockLabel(storyClock,'zh')}。時間會隨劇情推進；七個選項要符合時間與關係階段，可以出現順著時間的自然行動，不要強迫玩家。`)]:[];
   const milestone=stageByKey(normalizeMilestoneKey(body.pendingMilestone));
   const milestoneLines=milestone?specialEventPromptLines('milestone',body.language):[];
+  const isDefaultClaude=isDefaultClaudeName(characterName);
   const completedFlags=normalizeSeenStoryEventFlags(body.storyEventSeen);
-  const eventHistory=body.language==='en'
-    ?`Completed one-shot event flags for this save: ${completedFlags.join(', ')||'none'}. Propose an eventFlag only when the current scene naturally reaches it; otherwise use null.`
-    :`本存檔已完成的一次性事件：${completedFlags.join('、')||'無'}。只有劇情自然到達事件時才提議 eventFlag，否則用 null。`;
+  const eventHistory=!isDefaultClaude
+    ?''
+    :(body.language==='en'
+      ?`Completed one-shot event flags for this save: ${completedFlags.join(', ')||'none'}. Propose an eventFlag only when the current scene naturally reaches it; otherwise use null.`
+      :`本存檔已完成的一次性事件：${completedFlags.join('、')||'無'}。只有劇情自然到達事件時才提議 eventFlag，否則用 null。`);
   const specialEventLines=specialEventPromptLines(normalizeSpecialEventKey(body.specialEvent),body.language);
+  const rawProfile=String(body.characterProfile||'').trim();
   const settings=compact?[]:[
-    '角色設定：'+String(body.characterProfile||COMPACT_DEFAULT_CHARACTER_PROFILE).trim(),
+    '角色設定：'+(rawProfile||(isDefaultClaude?COMPACT_DEFAULT_CHARACTER_PROFILE:`你是「${characterName}」，本局故事的主要女主角。`)),
     '世界觀：'+String(body.worldSetting||DEFAULT_WORLD).trim(),
     '劇情規則：'+String(body.storyTemplate||DEFAULT_RULES).trim()
   ];
@@ -177,7 +183,7 @@ function buildPrompt(body={},compact=false){
     ...clockLines,
     ...milestoneLines,
     ...specialEventLines,
-    eventHistory,
+    ...(eventHistory?[eventHistory]:[]),
     '記憶：'+memory,
     '最近'+recent.length+'則對話：\n'+(transcript||'新故事'),
     ...worldBookPromptLines(body.worldBook,transcript+'\n'+action,body.language,{phase:isOpening?'opening':'chat'}),

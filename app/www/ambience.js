@@ -17,9 +17,11 @@ export const AMBIENCE_MODES = Object.freeze([
   { id: 'off', label: '關閉' },
   { id: 'auto', label: '自動跟隨場景（雨夜細雨／夜間壁爐）' },
   { id: 'rain', label: '雨夜細雨（常駐）' },
-  { id: 'fireplace', label: '古籍室壁爐（常駐）' }
+  { id: 'fireplace', label: '古籍室壁爐（常駐）' },
+  { id: 'library', label: '古籍書庫靜謐微風（常駐）' },
+  { id: 'breeze', label: '窗邊晨風（常駐）' }
 ]);
-export const DEFAULT_AMBIENCE_PREF = Object.freeze({ mode: 'off', volume: 0.45 });
+export const DEFAULT_AMBIENCE_PREF = Object.freeze({ mode: 'auto', volume: 0.42 });
 
 const MODE_SET = new Set(AMBIENCE_MODES.map((m) => m.id));
 
@@ -61,7 +63,7 @@ export function saveAmbiencePreference(patch, storage) {
 }
 
 export function resolveAmbienceKind(mode, sceneKey) {
-  if (mode === 'rain' || mode === 'fireplace') return mode;
+  if (mode === 'rain' || mode === 'fireplace' || mode === 'library' || mode === 'breeze') return mode;
   if (mode !== 'auto') return 'off';
   const k = String(sceneKey || '').toLowerCase();
   if (k.includes('rain')) return 'rain';
@@ -123,28 +125,87 @@ export class AmbienceEngine {
     this.sync();
   }
 
-  stop() {
+  stop(fadeSec = 0.45) {
     if (this.pulseTimer) {
       clearInterval(this.pulseTimer);
       this.pulseTimer = null;
     }
-    for (const n of this.nodes) {
+    const oldNodes = this.nodes;
+    this.nodes = [];
+    this.activeKind = 'off';
+    if (!oldNodes.length) return;
+    const ctx = this.bus?.context;
+    const mainGain = oldNodes.find((n) => n && n.__ambienceMasterGain);
+    if (ctx && mainGain && mainGain.gain && fadeSec > 0.02) {
+      try {
+        const now = ctx.currentTime;
+        const cur = Math.max(0.0001, Number(mainGain.gain.value) || 0.0001);
+        mainGain.gain.cancelScheduledValues(now);
+        mainGain.gain.setValueAtTime(cur, now);
+        mainGain.gain.linearRampToValueAtTime(0.0001, now + fadeSec);
+        setTimeout(() => {
+          for (const n of oldNodes) {
+            try { n.stop?.(); } catch (_) {}
+            try { n.disconnect?.(); } catch (_) {}
+          }
+        }, Math.ceil((fadeSec + 0.08) * 1000));
+        return;
+      } catch (_) {}
+    }
+    for (const n of oldNodes) {
       try { n.stop?.(); } catch (_) {}
       try { n.disconnect?.(); } catch (_) {}
     }
-    this.nodes = [];
-    this.activeKind = 'off';
+  }
+
+  _spawnOrganicBurst(ctx, fxIn, target) {
+    if (!this.noiseBuffer) return;
+    try {
+      const t = ctx.currentTime;
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const offset = Math.random() * Math.max(0.1, (this.noiseBuffer.duration || 3) - 0.15);
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      const env = ctx.createGain();
+      if (target === 'rain') {
+        // 玻璃窗輕點雨滴聲（帶通濾波短脈衝，非生硬正弦嗶聲）
+        bp.frequency.value = 1800 + Math.random() * 1900;
+        bp.Q.value = 5.5;
+        env.gain.setValueAtTime(0.0001, t);
+        env.gain.linearRampToValueAtTime(0.09 + Math.random() * 0.06, t + 0.003);
+        env.gain.exponentialRampToValueAtTime(0.0001, t + 0.042);
+      } else if (target === 'fireplace') {
+        // 木柴溫暖微劈啪（高頻短裂紋聲）
+        bp.frequency.value = 2600 + Math.random() * 2400;
+        bp.Q.value = 2.8;
+        env.gain.setValueAtTime(0.0001, t);
+        env.gain.linearRampToValueAtTime(0.13 + Math.random() * 0.11, t + 0.002);
+        env.gain.exponentialRampToValueAtTime(0.0001, t + 0.026);
+      } else {
+        // 書庫微風／翻頁遠聲
+        bp.frequency.value = 900 + Math.random() * 600;
+        bp.Q.value = 1.6;
+        env.gain.setValueAtTime(0.0001, t);
+        env.gain.linearRampToValueAtTime(0.04, t + 0.035);
+        env.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+      }
+      src.connect(bp);
+      bp.connect(env);
+      env.connect(fxIn);
+      src.start(t, offset, 0.16);
+    } catch (_) {}
   }
 
   sync() {
     const target = resolveAmbienceKind(this.pref.mode, this.sceneKey);
     if (target === 'off') {
-      this.stop();
+      this.stop(0.45);
       return;
     }
     if (target === this.activeKind && this.nodes.length > 0) return;
 
-    this.stop();
+    this.stop(0.45);
     try {
       this.bus.unlock();
       this.bus.setActive(true);
@@ -155,7 +216,7 @@ export class AmbienceEngine {
     if (!ctx || !fxIn) return;
 
     if (!this.noiseBuffer) {
-      this.noiseBuffer = createPinkNoiseBuffer(ctx, 3);
+      this.noiseBuffer = createPinkNoiseBuffer(ctx, 4);
     }
 
     const src = ctx.createBufferSource();
@@ -164,21 +225,55 @@ export class AmbienceEngine {
 
     const filter = ctx.createBiquadFilter();
     const gain = ctx.createGain();
+    gain.__ambienceMasterGain = true;
     const now = ctx.currentTime;
+
+    // 緩慢呼吸 LFO（讓雨勢、壁爐火光、窗邊微風自然起伏）
+    let lfo = null;
+    let lfoDepth = null;
+    const attachLfo = (rateHz, depthHz) => {
+      if (typeof ctx.createOscillator !== 'function') return;
+      try {
+        lfo = ctx.createOscillator();
+        lfoDepth = ctx.createGain();
+        lfo.type = 'sine';
+        lfo.frequency.value = rateHz;
+        lfoDepth.gain.value = depthHz;
+        lfo.connect(lfoDepth);
+        lfoDepth.connect(filter.frequency);
+        lfo.start(now);
+      } catch (_) {}
+    };
 
     if (target === 'rain') {
       filter.type = 'bandpass';
-      filter.frequency.value = 1150;
-      filter.Q.value = 0.65;
+      filter.frequency.value = 1080;
+      filter.Q.value = 0.58;
       gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.55, now + 0.8);
-    } else {
-      // fireplace: 溫暖低頻火聲
+      gain.gain.linearRampToValueAtTime(0.54, now + 1.1);
+      attachLfo(0.09, 140);
+    } else if (target === 'fireplace') {
       filter.type = 'lowpass';
-      filter.frequency.value = 340;
-      filter.Q.value = 0.8;
+      filter.frequency.value = 280;
+      filter.Q.value = 0.75;
       gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.7, now + 0.8);
+      gain.gain.linearRampToValueAtTime(0.68, now + 1.1);
+      attachLfo(0.24, 55);
+    } else if (target === 'library') {
+      filter.type = 'bandpass';
+      filter.frequency.value = 420;
+      filter.Q.value = 0.7;
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.26, now + 1.2);
+      attachLfo(0.07, 45);
+    } else {
+      // breeze: 輕柔窗邊微風
+      filter.type = 'bandpass';
+      filter.frequency.value = 680;
+      filter.Q.value = 0.85;
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.32, now + 1.2);
+      attachLfo(0.11, 160);
     }
 
     src.connect(filter);
@@ -186,29 +281,17 @@ export class AmbienceEngine {
     gain.connect(fxIn);
     src.start(0);
     this.nodes.push(src, filter, gain);
+    if (lfo) this.nodes.push(lfo);
+    if (lfoDepth) this.nodes.push(lfoDepth);
     this.activeKind = target;
 
-    // 輕微隨機雨滴或壁爐劈啪點綴
+    // 輕微有機雨滴／壁爐劈啪／書庫微響點綴
+    const prob = target === 'rain' ? 0.45 : (target === 'fireplace' ? 0.34 : 0.12);
     this.pulseTimer = setInterval(() => {
       if (this.activeKind !== target || !this.bus.context || this.bus.context.state !== 'running') return;
-      if (Math.random() > (target === 'rain' ? 0.42 : 0.28)) return;
-      try {
-        const t = ctx.currentTime;
-        const osc = ctx.createOscillator();
-        const env = ctx.createGain();
-        osc.type = target === 'rain' ? 'sine' : 'triangle';
-        const baseFreq = target === 'rain' ? 1600 + Math.random() * 1400 : 120 + Math.random() * 260;
-        osc.frequency.setValueAtTime(baseFreq, t);
-        osc.frequency.exponentialRampToValueAtTime(Math.max(40, baseFreq * 0.5), t + 0.045);
-        env.gain.setValueAtTime(0.0001, t);
-        env.gain.linearRampToValueAtTime(target === 'rain' ? 0.035 : 0.06, t + 0.005);
-        env.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
-        osc.connect(env);
-        env.connect(fxIn);
-        osc.start(t);
-        osc.stop(t + 0.06);
-      } catch (_) {}
-    }, 320);
+      if (Math.random() > prob) return;
+      this._spawnOrganicBurst(ctx, fxIn, target);
+    }, 340);
   }
 }
 

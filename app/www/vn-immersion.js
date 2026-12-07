@@ -19,6 +19,7 @@ const BLOCKING_MODAL_SELECTORS = [
   '.album-lightbox:not([hidden])',
   '#vnBacklogModal:not([hidden])',
   '.vn-backlog-modal:not([hidden])',
+  '#galPostcardModal:not([hidden])',
   'dialog[open]',
 ];
 
@@ -137,11 +138,11 @@ export function createImmersionController({
           <li><kbd>滾輪上滑</kbd> / <kbd>H</kbd> / <kbd>回顧</kbd><span>開啟歷史對話回顧（LOG / Backlog）</span></li>
           <li><kbd>[</kbd> / <kbd>]</kbd> / <kbd>A−</kbd> <kbd>A+</kbd><span>即時縮小／放大故事對話與全介面字體大小（85%～200%，點百分比重設 100%）</span></li>
           <li><kbd>快存</kbd> / <kbd>快讀</kbd> / <kbd>存檔</kbd><span>故事對話窗右下 Galgame 指令列一鍵快速存檔（Q.SAVE）、快速讀檔（Q.LOAD）與存讀檔選單（SAVE）</span></li>
-          <li><kbd>K</kbd><span>開啟全畫面 Galgame 七人選角大廳（隨時切換女主或加入同台）</span></li>
-          <li><kbd>C</kbd> / <kbd>G</kbd><span>開啟 PC 多角色同台工作台 ／ 書庫桌面系統與西洋棋小遊戲</span></li>
+          <li><kbd>K</kbd><span>開啟全畫面 Galgame 八人選角大廳（大廳內支援 ←/→、1–8 預覽，Enter 確認）</span></li>
+          <li><kbd>C</kbd> / <kbd>G</kbd><span>開啟 PC 多角色同台工作台 ／ 書庫桌面系統（西洋棋／千問娘圍棋）</span></li>
           <li><kbd>T</kbd><span>開啟／關閉 AI 即時劇情時間軸與動態里程碑</span></li>
           <li><kbd>P</kbd><span>拿出／收起手機（回覆簡訊／來電／傳訊影響劇情；可於選單或設定開關）</span></li>
-          <li><kbd>1</kbd>–<kbd>7</kbd><span>切換對話情緒表情與立繪神態</span></li>
+          <li><kbd>1</kbd>–<kbd>5</kbd> / <kbd>8</kbd><span>快速選擇故事選項（1–5）或開啟自訂行動輸入框（8）</span></li>
           <li><kbd>F11</kbd><span>切換全視窗沉浸檢視</span></li>
           <li><kbd>?</kbd><span>開啟或關閉本快捷鍵說明</span></li>
         </ul>
@@ -379,8 +380,10 @@ export function createImmersionController({
           '<button type="button" data-gal-font-step="1" title="放大字體">A+</button>' +
         '</div>';
       bindFontControlGroup(row);
+      const advBody = startScroll.querySelector('#openingAdvancedBox .opening-adv-body');
       const aiRow = startScroll.querySelector('.start-ai-row');
-      if (aiRow) aiRow.insertAdjacentElement('beforebegin', row);
+      if (advBody) advBody.appendChild(row);
+      else if (aiRow) aiRow.insertAdjacentElement('beforebegin', row);
       else startScroll.appendChild(row);
     }
 

@@ -3,7 +3,7 @@
  *
  * 整合五大音訊子系統：
  *   1. audioBus       — 四聲道 Web Audio 總線與主音量／靜音控制
- *   2. bgmPlayer      — 原創九首無縫循環背景音樂（1.2s 交叉淡入淡出）
+ *   2. bgmPlayer      — 原創二十二首無縫循環背景音樂（含 7 位角色專屬主題曲，等功率交叉淡入淡出）
  *   3. ambienceEngine — 零音檔程序化場景環境音（雨夜細雨／夜間壁爐）
  *   4. voicePlayer    — D20 Claude 英文（en-GB · Glassy · 正常）雙軌配音
  *   5. typeSound      — 現場合成打字跳字音效

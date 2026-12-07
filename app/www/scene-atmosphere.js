@@ -59,6 +59,30 @@ export const SCENE_ATMOSPHERE_PRESETS = Object.freeze({
 
 const ALL_EFFECT_CLASSES = Object.values(SCENE_ATMOSPHERE_PRESETS).map((p) => p.effectClass);
 
+/** 非 Claude 娘角色專屬視覺粒子主題（細膩、低干擾，隨女主切換即時聯動） */
+export const HEROINE_ATMOSPHERE_THEMES = Object.freeze({
+  gemini_starcat: { particleMode: 'star-sparkle', count: 26 },
+  grok_vampaxe: { particleMode: 'crimson-ember', count: 28 },
+  kimi_prism: { particleMode: 'prism-mote', count: 26 },
+  deepseek_whale: { particleMode: 'deep-bubble', count: 24 },
+  gpt_dragon: { particleMode: 'silver-wisp', count: 24 },
+  qwen_fan: { particleMode: 'porcelain-petal', count: 22 },
+  glm_z: { particleMode: 'constellation-dust', count: 26 }
+});
+
+export function resolveHeroineAtmosphereTheme(nameOrId = '') {
+  const k = String(nameOrId || '').trim().toLowerCase();
+  if (!k || k === 'default_claude' || k === 'claude娘' || k === '克勞德' || k === 'claude') return null;
+  if (k.includes('gemini')) return { id: 'gemini_starcat', ...HEROINE_ATMOSPHERE_THEMES.gemini_starcat };
+  if (k.includes('grok')) return { id: 'grok_vampaxe', ...HEROINE_ATMOSPHERE_THEMES.grok_vampaxe };
+  if (k.includes('kimi')) return { id: 'kimi_prism', ...HEROINE_ATMOSPHERE_THEMES.kimi_prism };
+  if (k.includes('deepseek')) return { id: 'deepseek_whale', ...HEROINE_ATMOSPHERE_THEMES.deepseek_whale };
+  if (k.includes('gpt')) return { id: 'gpt_dragon', ...HEROINE_ATMOSPHERE_THEMES.gpt_dragon };
+  if (k.includes('qwen') || k.includes('千問')) return { id: 'qwen_fan', ...HEROINE_ATMOSPHERE_THEMES.qwen_fan };
+  if (k.includes('glm') || k === 'z娘' || k.includes('智譜')) return { id: 'glm_z', ...HEROINE_ATMOSPHERE_THEMES.glm_z };
+  return null;
+}
+
 const DEFAULT_PREFS = Object.freeze({
   atmosphereFx: true,
   depthMotion: true,
@@ -92,6 +116,8 @@ export class SceneAtmosphereEngine {
     this.prefs = this._loadPrefs();
     this.sceneKey = 'default';
     this.preset = resolveAtmospherePreset('default');
+    this.heroineTheme = null;
+    this.moodTint = '';
     this.stage = null;
     this.tab = null;
     this.lightLayer = null;
@@ -186,8 +212,28 @@ export class SceneAtmosphereEngine {
         this.setScene(payload.sceneKey);
       }
     });
+    this._unsubTurn = this.bus.on('turn:applied', (payload) => {
+      if (!payload) return;
+      if (payload.characterName) this.setHeroine(payload.characterName);
+      const emo = String(payload.emotion || '').toLowerCase();
+      const text = String(payload.narration || '');
+      let mood = '';
+      if (/(哭泣|落淚|哽咽|眼眶濕潤)/.test(text) || emo === 'worried') mood = 'melancholy';
+      else if (/(告白|日芒印章|喜歡你)/.test(text) || emo === 'tender' || emo === 'shy') mood = 'tender';
+      else if (/(信鳥|星圖|魔法|神諭|星陣)/.test(text) || emo === 'curious') mood = 'wonder';
+      else if (emo === 'proud') mood = 'playful';
+      this.setMoodTint(mood);
+    });
+    if (typeof window !== 'undefined') {
+      window.addEventListener('heroine:changed', (ev) => {
+        const name = ev?.detail?.name || document.getElementById('profileCharacterName')?.textContent?.trim() || '';
+        this.setHeroine(name);
+      });
+    }
 
     const initialKey = this.stage.dataset.sceneKey || document.getElementById('storyDefaultArt')?.dataset?.art || 'default';
+    const initialHeroine = document.getElementById('profileCharacterName')?.textContent?.trim() || '';
+    this.heroineTheme = resolveHeroineAtmosphereTheme(initialHeroine);
     this._mounted = true;
     this.setScene(initialKey);
     return true;
@@ -228,6 +274,26 @@ export class SceneAtmosphereEngine {
     }
   }
 
+  setHeroine(nameOrId) {
+    const next = resolveHeroineAtmosphereTheme(nameOrId);
+    const prevId = this.heroineTheme?.id || '';
+    const nextId = next?.id || '';
+    if (prevId === nextId) return;
+    this.heroineTheme = next;
+    this._seedParticles();
+    this._syncLoop();
+  }
+
+  setMoodTint(mood) {
+    const next = String(mood || '').trim();
+    if (next === this.moodTint) return;
+    this.moodTint = next;
+    if (this.lightLayer) {
+      if (next) this.lightLayer.dataset.atmoMood = next;
+      else this.lightLayer.removeAttribute('data-atmo-mood');
+    }
+  }
+
   setScene(sceneKey) {
     const resolved = resolveAtmospherePreset(sceneKey);
     const changed = resolved.key !== this.sceneKey || !this.particles.length;
@@ -265,8 +331,10 @@ export class SceneAtmosphereEngine {
   _seedParticles() {
     const w = this._viewW || 1280;
     const h = this._viewH || 780;
-    const mode = this.preset.particleMode;
-    const count = this.preset.particleCount;
+    // 雨夜優先保留細雨氛圍；其餘場景若有非 Claude 角色專屬主題，切換為該角色專屬粒子
+    const useHeroine = this.heroineTheme && this.preset.particleMode !== 'rain-candle';
+    const mode = useHeroine ? this.heroineTheme.particleMode : this.preset.particleMode;
+    const count = useHeroine ? this.heroineTheme.count : this.preset.particleCount;
     const list = [];
     for (let i = 0; i < count; i += 1) {
       if (mode === 'rain-candle') {
@@ -286,11 +354,14 @@ export class SceneAtmosphereEngine {
           kind: mode,
           x: Math.random() * w,
           y: Math.random() * h,
-          r: (mode === 'firefly-moon' ? 1.4 : 1.0) + Math.random() * 2.4,
-          vx: (Math.random() - 0.35) * 0.28,
-          vy: mode === 'firefly-moon' ? (-0.25 - Math.random() * 0.35) : (-0.08 - Math.random() * 0.2),
-          alpha: 0.16 + Math.random() * 0.38,
+          r: (mode === 'deep-bubble' ? 2.2 : (mode === 'star-sparkle' ? 2.4 : (mode === 'firefly-moon' ? 1.4 : 1.0))) + Math.random() * 2.4,
+          vx: (Math.random() - 0.35) * (mode === 'porcelain-petal' ? 0.45 : 0.28),
+          vy: mode === 'porcelain-petal'
+            ? (0.25 + Math.random() * 0.32)
+            : (mode === 'deep-bubble' || mode === 'crimson-ember' ? (-0.32 - Math.random() * 0.42) : (mode === 'firefly-moon' ? (-0.25 - Math.random() * 0.35) : (-0.08 - Math.random() * 0.2))),
+          alpha: 0.16 + Math.random() * 0.36,
           phase: Math.random() * Math.PI * 2,
+          hueIdx: i % 4,
           speed: 0.6 + Math.random() * 1.1
         });
       }
@@ -376,15 +447,66 @@ export class SceneAtmosphereEngine {
 
       p.x += (p.vx + Math.sin(tSec * p.speed + p.phase) * 0.14) * (dt * 60);
       p.y += p.vy * (dt * 60);
-      if (p.y < -12) { p.y = h + 12; p.x = Math.random() * w; }
-      if (p.x < -12) p.x = w + 12;
-      if (p.x > w + 12) p.x = -12;
+      if (p.y < -14) { p.y = h + 14; p.x = Math.random() * w; }
+      if (p.y > h + 14) { p.y = -14; p.x = Math.random() * w; }
+      if (p.x < -14) p.x = w + 14;
+      if (p.x > w + 14) p.x = -14;
 
       const twinkle = p.alpha * (0.45 + 0.55 * Math.sin(tSec * p.speed * 1.4 + p.phase));
+
+      if (p.kind === 'star-sparkle') {
+        // Gemini娘：柔和四角星芒（藍紫／粉金交錯）
+        const palette = ['180,158,255', '255,186,232', '255,226,152', '156,198,255'];
+        const rgb = palette[p.hueIdx % palette.length];
+        const sz = p.r * 1.45;
+        ctx.fillStyle = `rgba(${rgb}, ${twinkle.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y - sz);
+        ctx.quadraticCurveTo(p.x, p.y, p.x + sz, p.y);
+        ctx.quadraticCurveTo(p.x, p.y, p.x, p.y + sz);
+        ctx.quadraticCurveTo(p.x, p.y, p.x - sz, p.y);
+        ctx.quadraticCurveTo(p.x, p.y, p.x, p.y - sz);
+        ctx.fill();
+        continue;
+      }
+
+      if (p.kind === 'deep-bubble') {
+        // DeepSeek娘：深海微光透明氣泡
+        ctx.strokeStyle = `rgba(130, 206, 255, ${(twinkle * 0.95).toFixed(3)})`;
+        ctx.fillStyle = `rgba(110, 185, 255, ${(twinkle * 0.24).toFixed(3)})`;
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        continue;
+      }
+
+      if (p.kind === 'porcelain-petal') {
+        // 千問娘：青花細緻飄瓣
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(tSec * 0.45 + p.phase);
+        ctx.fillStyle = p.hueIdx % 2 === 0
+          ? `rgba(148, 182, 245, ${twinkle.toFixed(3)})`
+          : `rgba(244, 248, 255, ${twinkle.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, p.r * 1.5, p.r * 0.72, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        continue;
+      }
+
       let fill = `rgba(255, 232, 178, ${twinkle.toFixed(3)})`;
       if (p.kind === 'dust-morning') fill = `rgba(255, 246, 222, ${twinkle.toFixed(3)})`;
       else if (p.kind === 'dust-sunset') fill = `rgba(255, 198, 132, ${twinkle.toFixed(3)})`;
       else if (p.kind === 'firefly-moon') fill = (p.phase > Math.PI ? `rgba(176, 214, 255, ${twinkle.toFixed(3)})` : `rgba(255, 219, 148, ${twinkle.toFixed(3)})`);
+      else if (p.kind === 'crimson-ember') fill = (p.hueIdx % 3 === 0 ? `rgba(255, 212, 140, ${twinkle.toFixed(3)})` : `rgba(232, 82, 108, ${twinkle.toFixed(3)})`);
+      else if (p.kind === 'prism-mote') {
+        const prism = ['186,232,255', '214,192,255', '255,216,184', '194,248,224'];
+        fill = `rgba(${prism[p.hueIdx % prism.length]}, ${twinkle.toFixed(3)})`;
+      } else if (p.kind === 'silver-wisp') fill = `rgba(226, 220, 248, ${twinkle.toFixed(3)})`;
+      else if (p.kind === 'constellation-dust') fill = (p.hueIdx % 2 === 0 ? `rgba(176, 196, 255, ${twinkle.toFixed(3)})` : `rgba(240, 244, 255, ${twinkle.toFixed(3)})`);
 
       ctx.fillStyle = fill;
       ctx.beginPath();

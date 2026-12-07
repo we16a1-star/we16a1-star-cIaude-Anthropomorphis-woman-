@@ -10,6 +10,38 @@ import {
   getGameStatus,
   chooseAiMove,
 } from './chess-engine.js';
+import {
+  GO_BOARD_SIZE,
+  GO_STAR_POINTS,
+  isQwenHeroine,
+  goCoordLabel,
+  createInitialGoState,
+  isLegalGoMove,
+  applyGoMove,
+  applyGoPass,
+  applyGoResign,
+  getGoStatus,
+  scoreGoBoard,
+  chooseGoAiMove,
+} from './go-engine.js';
+
+/** 依角色名稱決定桌面棋類為「圍棋（千問娘專屬）」或「西洋棋（其他角色）」 */
+export function resolveBoardGameMode(heroineName = '') {
+  return isQwenHeroine(heroineName) ? 'go' : 'chess';
+}
+
+function getActiveHeroineNameFromDom() {
+  if (typeof document === 'undefined') return 'Claude娘';
+  return (
+    document.getElementById('profileCharacterName')?.textContent?.trim() ||
+    document.getElementById('profileCharacterNameInput')?.value?.trim() ||
+    'Claude娘'
+  );
+}
+
+function isQwenBoardMode() {
+  return resolveBoardGameMode(getActiveHeroineNameFromDom()) === 'go';
+}
 
 export const STORAGE_KEY_DEVICE_STATE = 'claude_novel_pc_device_v1';
 
@@ -27,7 +59,7 @@ export const DEVICE_BADGE_DEFS = Object.freeze([
   { id: 'star_catcher', icon: '✨', title: '星芒捕手', desc: '《星芒接接樂》單局達 120 分以上' },
   { id: 'memory_master', icon: '🃏', title: '過目不忘', desc: '《魔導書配對》於 10 步內完成' },
   { id: 'puzzle_restorer', icon: '🧩', title: '畫卷修復師', desc: '復原《典藏畫作 3×3 拼圖》' },
-  { id: 'chess_victor', icon: '♟', title: '書庫棋士', desc: '在《西洋棋對弈》戰勝角色 AI' },
+  { id: 'chess_victor', icon: '♟', title: '書庫棋士', desc: '在《西洋棋對弈》或《青花圍棋手談》戰勝角色 AI' },
 ]);
 
 function createMemoryStorage() {
@@ -162,6 +194,7 @@ export class DeviceStateStore {
         memoryBestMoves: 0,
         puzzleBestMoves: 0,
         chessWins: 0,
+        goWins: 0,
       },
     };
   }
@@ -356,10 +389,25 @@ function ensureDeviceModal() {
     const enabled = window.__steinsPhone?.isEnabled?.() !== false;
     b.textContent = enabled ? '📱 手機 (P)' : '📱 啟用手機';
   };
+  const syncBoardDockLabel = () => {
+    const dockBtn = modal.querySelector('[data-dock-act="chess"]');
+    if (!dockBtn) return;
+    const qwenGo = isQwenBoardMode();
+    dockBtn.title = qwenGo ? '直接進入千問娘青花圍棋手談' : '直接進入西洋棋對弈';
+    dockBtn.innerHTML = qwenGo ? '⚫<span>圍棋</span>' : '♟️<span>西洋棋</span>';
+  };
   syncPhoneLaunchBtn();
+  syncBoardDockLabel();
   if (typeof window !== 'undefined' && modal.dataset.phoneSyncBound !== '1') {
     modal.dataset.phoneSyncBound = '1';
     window.addEventListener('phone:toggle-changed', syncPhoneLaunchBtn);
+    window.addEventListener('heroine:changed', () => {
+      syncBoardDockLabel();
+      if (!modal.hidden) {
+        if (activeDeviceTab === 'desktop') renderDesktopTab();
+        else if (activeDeviceTab === 'games') renderGamesTab();
+      }
+    });
   }
   modal.querySelector('#pcOpenSgPhoneBtn').onclick = () => {
     closeDeviceModal();
@@ -397,6 +445,12 @@ function switchDeviceTab(tabName) {
   if (!modal) return;
   const clockEl = modal.querySelector('#pcOsClock');
   if (clockEl) clockEl.textContent = getLiveClockText();
+  const dockChess = modal.querySelector('[data-dock-act="chess"]');
+  if (dockChess) {
+    const qwenGo = isQwenBoardMode();
+    dockChess.title = qwenGo ? '直接進入千問娘青花圍棋手談' : '直接進入西洋棋對弈';
+    dockChess.innerHTML = qwenGo ? '⚫<span>圍棋</span>' : '♟️<span>西洋棋</span>';
+  }
   modal.querySelectorAll('.pc-tab-btn').forEach((b) => {
     b.classList.toggle('is-active', b.dataset.dtab === activeDeviceTab);
   });
@@ -533,13 +587,14 @@ function renderGamesTab() {
   const host = document.getElementById('pcTabGames');
   if (!host) return;
   stopCatcherLoop();
+  const qwenGo = isQwenBoardMode();
 
   host.innerHTML = `
     <div class="pc-games-nav">
       <button type="button" class="pc-game-pick${activeGameId === 'catcher' ? ' is-active' : ''}" data-gid="catcher">✨ 星芒接接樂</button>
       <button type="button" class="pc-game-pick${activeGameId === 'memory' ? ' is-active' : ''}" data-gid="memory">🃏 魔導書記憶配對</button>
       <button type="button" class="pc-game-pick${activeGameId === 'puzzle' ? ' is-active' : ''}" data-gid="puzzle">🧩 典藏畫作 3×3 拼圖</button>
-      <button type="button" class="pc-game-pick${activeGameId === 'chess' ? ' is-active' : ''}" data-gid="chess">♟ 西洋棋對弈</button>
+      <button type="button" class="pc-game-pick${activeGameId === 'chess' ? ' is-active' : ''}" data-gid="chess">${qwenGo ? '⚫ 青花圍棋手談' : '♟ 西洋棋對弈'}</button>
     </div>
     <div id="pcGameStage" class="pc-game-stage"></div>
   `;
@@ -554,6 +609,7 @@ function renderGamesTab() {
   if (activeGameId === 'catcher') mountCatcherGame(stage);
   else if (activeGameId === 'memory') mountMemoryGame(stage);
   else if (activeGameId === 'puzzle') mountSlidePuzzleGame(stage);
+  else if (qwenGo) mountGoGame(stage);
   else mountChessGame(stage);
 }
 
@@ -563,7 +619,7 @@ function recordGameCompletion(gameName, scoreText, badgeId) {
   const partners = getActivePartnersFromPage();
   const reaction = buildCharacterReaction({ gameName, scoreText, partnerNames: partners });
   if (typeof window !== 'undefined') {
-    const isChess = /西洋棋/.test(String(gameName || '')) || badgeId === 'chess_victor';
+    const isChess = /西洋棋|圍棋/.test(String(gameName || '')) || badgeId === 'chess_victor';
     window.dispatchEvent(new CustomEvent('pc-device:activity', {
       detail: {
         kind: isChess ? 'chess' : 'minigame',
@@ -1260,6 +1316,308 @@ function mountChessGame(stage) {
   renderChess();
 }
 
+/** 千問娘專屬：青花九路圍棋手談（黑先白後、提子、打劫、虛手、中國數子法含貼目 5.5、三階 AI） */
+function mountGoGame(stage) {
+  let state = createInitialGoState(GO_BOARD_SIZE);
+  let stateStack = [];
+  let difficulty = 'normal';
+  let aiThinking = false;
+  let bannerShown = false;
+
+  const opponentName = getActiveHeroineNameFromDom() || '千問娘';
+  const goWins = deviceStore.read().scores.goWins || 0;
+  const starSet = new Set(GO_STAR_POINTS.map(([r, c]) => `${r},${c}`));
+
+  stage.innerHTML = `
+    <div class="pc-arcade-hud pc-chess-hud pc-go-hud">
+      <span>手談：<b>黑子（你・先手）</b> vs <b>白子（${opponentName}・貼 5.5 目）</b></span>
+      <span>勝場：<b id="pcGoWins">${goWins}</b></span>
+      <span id="pcGoStatusBadge" class="pc-chess-status-pill">輪到黑方落子</span>
+      <label class="pc-chess-diff-label">
+        棋力
+        <select id="pcGoDiff" class="pc-select">
+          <option value="easy">入門（隨和手談）</option>
+          <option value="normal" selected>標準（青花實戰）</option>
+          <option value="hard">進階（二層算路）</option>
+        </select>
+      </label>
+      <button id="pcGoPassBtn" type="button" class="pc-btn">🪭 虛手</button>
+      <button id="pcGoUndoBtn" type="button" class="pc-btn">↶ 悔棋</button>
+      <button id="pcGoResignBtn" type="button" class="pc-btn">🏳 認輸</button>
+      <button id="pcGoResetBtn" type="button" class="pc-btn">↻ 重新開局</button>
+    </div>
+    <div class="pc-chess-wrap pc-go-wrap">
+      <div class="pc-go-board-shell">
+        <div id="pcGoBoard" class="pc-go-board" role="grid" aria-label="九路圍棋手談棋盤"></div>
+      </div>
+      <aside class="pc-chess-side">
+        <div class="pc-chess-commentary" id="pcGoComment">
+          ${opponentName}：「青花摺扇一展，茶已備好——九路手談，請君執黑先行落子吧。」
+        </div>
+        <div class="pc-chess-captured">
+          <div><small>黑方提子</small><div id="pcGoCapB" class="pc-chess-cap-row">0 子</div></div>
+          <div><small>白方提子</small><div id="pcGoCapW" class="pc-chess-cap-row">0 子</div></div>
+        </div>
+        <div class="pc-go-score-bar" id="pcGoScoreBar"></div>
+        <div class="pc-chess-log-wrap">
+          <div class="pc-sec-title">手談棋譜（九路座標）</div>
+          <div id="pcGoMoves" class="pc-chess-moves">尚未落子</div>
+        </div>
+        <div id="pcGoResult"></div>
+      </aside>
+    </div>
+  `;
+
+  const boardEl = stage.querySelector('#pcGoBoard');
+  const statusBadge = stage.querySelector('#pcGoStatusBadge');
+  const commentEl = stage.querySelector('#pcGoComment');
+  const capBEl = stage.querySelector('#pcGoCapB');
+  const capWEl = stage.querySelector('#pcGoCapW');
+  const scoreBarEl = stage.querySelector('#pcGoScoreBar');
+  const movesEl = stage.querySelector('#pcGoMoves');
+  const resultEl = stage.querySelector('#pcGoResult');
+  const passBtn = stage.querySelector('#pcGoPassBtn');
+  const undoBtn = stage.querySelector('#pcGoUndoBtn');
+  const resignBtn = stage.querySelector('#pcGoResignBtn');
+  const winsEl = stage.querySelector('#pcGoWins');
+
+  const updateGoCommentary = (ended, sc) => {
+    const last = state.lastMove;
+    if (ended) {
+      if (state.resigned === 'b') {
+        commentEl.textContent = `${opponentName}：「承讓了，這盤棋收官前便見分曉。喝口清茶，待會再復盤一局？」`;
+      } else if (sc.winner === 'b') {
+        commentEl.textContent = `${opponentName}：「（輕合青花摺扇微笑）黑方勝 ${sc.margin} 目——算路俐落周全，我輸得心服口服呢。」`;
+      } else {
+        commentEl.textContent = `${opponentName}：「（扇面輕搖）數子完畢，白方含貼目勝 ${sc.margin} 目。這幾處實地我就笑納囉。」`;
+      }
+      return;
+    }
+    if (aiThinking) {
+      commentEl.textContent = `${opponentName} 輕搖青花摺扇，細看九路氣勢…`;
+      return;
+    }
+    if (last?.pass) {
+      commentEl.textContent = last.color === 'w'
+        ? `${opponentName}：「此處我便虛手停著了；若你也覺得盤面已定，點『虛手』就能收官點目喔。」`
+        : `${opponentName}：「喔？你先虛手了，讓我看看還剩哪裡可收官。」`;
+      return;
+    }
+    if (last?.capturedCount > 0) {
+      commentEl.textContent = last.color === 'b'
+        ? `${opponentName}：「哎呀，一舉提掉我 ${last.capturedCount} 子（${last.coord}），好犀利的手筋！」`
+        : `${opponentName}：「（摺扇輕點棋笥）這 ${last.capturedCount} 枚黑子我就順手提走囉（${last.coord}）。」`;
+      return;
+    }
+    if (last) {
+      commentEl.textContent = `${opponentName}：「第 ${state.moveHistory.length} 手落於 ${last.coord}，輪到你執黑行棋。」`;
+    } else {
+      commentEl.textContent = `${opponentName}：「青花摺扇一展，茶已備好——九路手談，請君執黑先行落子吧。」`;
+    }
+  };
+
+  const triggerAiTurn = () => {
+    if (getGoStatus(state) !== 'playing' || state.turn !== 'w') return;
+    aiThinking = true;
+    renderGo();
+    chessAiTimer = setTimeout(() => {
+      chessAiTimer = 0;
+      if (!document.getElementById('pcGoBoard')) return;
+      const aiChoice = chooseGoAiMove(state, difficulty);
+      stateStack.push(state);
+      if (aiChoice.pass) {
+        state = applyGoPass(state);
+      } else {
+        const next = applyGoMove(state, aiChoice.r, aiChoice.c);
+        state = next || applyGoPass(state);
+      }
+      aiThinking = false;
+      renderGo();
+    }, 260);
+  };
+
+  const renderGo = () => {
+    const ended = getGoStatus(state) === 'ended';
+    const sc = scoreGoBoard(state);
+
+    if (ended) {
+      if (state.resigned === 'b') {
+        statusBadge.textContent = `中盤認輸・${opponentName}勝`;
+      } else {
+        statusBadge.textContent = sc.winner === 'b'
+          ? `終局・黑勝 ${sc.margin} 目`
+          : `終局・白勝 ${sc.margin} 目`;
+      }
+      statusBadge.className = 'pc-chess-status-pill is-end';
+    } else if (aiThinking) {
+      statusBadge.textContent = `${opponentName} 算路中…`;
+      statusBadge.className = 'pc-chess-status-pill';
+    } else {
+      statusBadge.textContent = state.turn === 'b' ? '輪到黑方落子' : '輪到白方落子';
+      statusBadge.className = 'pc-chess-status-pill';
+    }
+
+    passBtn.disabled = aiThinking || ended || state.turn !== 'b';
+    resignBtn.disabled = aiThinking || ended;
+    undoBtn.disabled = aiThinking || stateStack.length < 2;
+
+    boardEl.innerHTML = '';
+    for (let r = 0; r < state.size; r += 1) {
+      for (let c = 0; c < state.size; c += 1) {
+        const cell = state.board[r][c];
+        const coord = goCoordLabel(r, c, state.size);
+        const isLast = Boolean(state.lastMove && !state.lastMove.pass && state.lastMove.r === r && state.lastMove.c === c);
+        const isKo = Boolean(state.koPoint && state.koPoint.r === r && state.koPoint.c === c);
+        const canPlace = !ended && !aiThinking && state.turn === 'b' && cell === null && isLegalGoMove(state, r, c);
+        const terr = ended ? sc.territoryMap[r][c] : null;
+
+        const pt = document.createElement('button');
+        pt.type = 'button';
+        pt.dataset.r = String(r);
+        pt.dataset.c = String(c);
+        pt.dataset.coord = coord;
+        pt.setAttribute('aria-label', `${coord}${cell === 'b' ? ' 黑子' : cell === 'w' ? ' 白子' : ' 空點'}`);
+        pt.className = [
+          'pc-go-pt',
+          r === 0 ? 'edge-t' : '',
+          r === state.size - 1 ? 'edge-b' : '',
+          c === 0 ? 'edge-l' : '',
+          c === state.size - 1 ? 'edge-r' : '',
+          starSet.has(`${r},${c}`) ? 'is-star' : '',
+          canPlace ? 'is-playable' : '',
+          isKo ? 'is-ko' : '',
+        ].filter(Boolean).join(' ');
+
+        if (r === state.size - 1) {
+          const fl = document.createElement('span');
+          fl.className = 'pc-go-coord pc-go-col';
+          fl.textContent = coord[0];
+          pt.appendChild(fl);
+        }
+        if (c === 0) {
+          const rl = document.createElement('span');
+          rl.className = 'pc-go-coord pc-go-row';
+          rl.textContent = coord.slice(1);
+          pt.appendChild(rl);
+        }
+
+        if (cell) {
+          const stone = document.createElement('span');
+          stone.className = `pc-go-stone ${cell === 'b' ? 'is-b' : 'is-w'}${isLast ? ' is-last' : ''}`;
+          pt.appendChild(stone);
+        } else if (terr) {
+          const mark = document.createElement('span');
+          mark.className = `pc-go-terr ${terr === 'b' ? 'is-b' : 'is-w'}`;
+          pt.appendChild(mark);
+        }
+
+        pt.onclick = () => {
+          if (!canPlace) return;
+          const next = applyGoMove(state, r, c);
+          if (!next) return;
+          stateStack.push(state);
+          state = next;
+          if (getGoStatus(state) === 'ended') {
+            renderGo();
+            return;
+          }
+          triggerAiTurn();
+        };
+
+        boardEl.appendChild(pt);
+      }
+    }
+
+    capBEl.textContent = `${state.captured.b} 子`;
+    capWEl.textContent = `${state.captured.w} 子`;
+    scoreBarEl.innerHTML = `數子估算：<b>黑 ${sc.blackTotal}</b>（子 ${sc.blackStones}＋地 ${sc.blackTerritory}） vs <b>白 ${sc.whiteTotal}</b>（子 ${sc.whiteStones}＋地 ${sc.whiteTerritory}＋貼 ${sc.komi}）`;
+
+    if (state.moveHistory.length === 0) {
+      movesEl.textContent = '尚未落子';
+    } else {
+      const pairs = [];
+      for (let i = 0; i < state.moveHistory.length; i += 2) {
+        const n = Math.floor(i / 2) + 1;
+        const b = state.moveHistory[i];
+        const w = state.moveHistory[i + 1];
+        const bTxt = b ? `${b.coord}${b.capturedCount ? `×${b.capturedCount}` : ''}` : '';
+        const wTxt = w ? `${w.coord}${w.capturedCount ? `×${w.capturedCount}` : ''}` : '';
+        pairs.push(`${n}. ●${bTxt}${wTxt ? `  ○${wTxt}` : ''}`);
+      }
+      movesEl.innerHTML = pairs.map((line) => `<div class="pc-chess-move-row">${line}</div>`).join('');
+      movesEl.scrollTop = movesEl.scrollHeight;
+    }
+
+    updateGoCommentary(ended, sc);
+
+    if (ended && !bannerShown) {
+      bannerShown = true;
+      resultEl.innerHTML = '';
+      const playerWon = state.resigned !== 'b' && sc.winner === 'b';
+      if (playerWon) {
+        deviceStore.patch((s) => {
+          s.scores.goWins = (s.scores.goWins || 0) + 1;
+          return s;
+        });
+        winsEl.textContent = String(deviceStore.read().scores.goWins || 0);
+        renderGameResultBanner(
+          resultEl,
+          '青花圍棋手談',
+          `共 ${state.moveHistory.length} 手・執黑勝 ${opponentName} ${sc.margin} 目（獲勝）`,
+          'chess_victor',
+        );
+      } else {
+        const lossDesc = state.resigned === 'b'
+          ? `第 ${state.moveHistory.length} 手中盤認輸`
+          : `共 ${state.moveHistory.length} 手・惜敗 ${opponentName} ${sc.margin} 目`;
+        renderGameResultBanner(resultEl, '青花圍棋手談', lossDesc, '');
+      }
+    } else if (!ended) {
+      resultEl.innerHTML = '';
+    }
+  };
+
+  stage.querySelector('#pcGoDiff').onchange = (e) => {
+    difficulty = e.target.value || 'normal';
+  };
+
+  passBtn.onclick = () => {
+    if (aiThinking || getGoStatus(state) !== 'playing' || state.turn !== 'b') return;
+    stateStack.push(state);
+    state = applyGoPass(state);
+    if (getGoStatus(state) === 'ended') {
+      renderGo();
+      return;
+    }
+    triggerAiTurn();
+  };
+
+  undoBtn.onclick = () => {
+    if (aiThinking || stateStack.length < 2) return;
+    stateStack.pop();
+    state = stateStack.pop();
+    bannerShown = false;
+    renderGo();
+  };
+
+  resignBtn.onclick = () => {
+    if (aiThinking || getGoStatus(state) !== 'playing') return;
+    state = applyGoResign(state, 'b');
+    renderGo();
+  };
+
+  stage.querySelector('#pcGoResetBtn').onclick = () => {
+    stopCatcherLoop();
+    aiThinking = false;
+    state = createInitialGoState(GO_BOARD_SIZE);
+    stateStack = [];
+    bannerShown = false;
+    renderGo();
+  };
+
+  renderGo();
+}
+
 function renderMemoTab() {
   const host = document.getElementById('pcTabMemo');
   if (!host) return;
@@ -1305,9 +1663,12 @@ function renderDesktopTab() {
   const phoneOn = window.__steinsPhone?.isEnabled?.() !== false;
   const atlasNodes = window.__liveStoryAtlas?.store?.read?.()?.nodes?.length || 0;
 
+  const qwenGo = isQwenBoardMode();
   const apps = [
     { id: 'messenger', icon: '💬', title: '角色訊息機', sub: `當前聯絡人 ${partners.length} 位`, badge: '互動' },
-    { id: 'chess', icon: '♟️', title: '西洋棋對弈', sub: `已勝 ${st.scores.chessWins || 0} 局 · 三階 AI`, badge: '棋藝' },
+    qwenGo
+      ? { id: 'chess', icon: '⚫', title: '青花圍棋手談', sub: `已勝 ${st.scores.goWins || 0} 局 · 九路三階 AI`, badge: '手談' }
+      : { id: 'chess', icon: '♟️', title: '西洋棋對弈', sub: `已勝 ${st.scores.chessWins || 0} 局 · 三階 AI`, badge: '棋藝' },
     { id: 'games', icon: '🎮', title: '迷你遊樂場', sub: '星芒接接樂・記憶配對・拼圖', badge: '休閒' },
     { id: 'relations', icon: '📊', title: '夥伴關係儀表板', sub: '好感度・心情狀態・同台紀錄', badge: '總覽' },
     { id: 'music', icon: '🎵', title: '沉浸音樂盒', sub: '控制書庫背景配樂與環境聲', badge: '音訊' },
@@ -1323,7 +1684,7 @@ function renderDesktopTab() {
           <strong>✦ 歡迎使用 CLAUDE-DESK OS 桌面工作區</strong>
           <small>目前在場夥伴：${partners.join('、')} · 遊玩紀錄、關係變化與劇情節點都會即時連動到主故事</small>
         </div>
-        <button type="button" class="pc-btn is-primary" data-launch="chess">♟ 快速開一局西洋棋</button>
+        <button type="button" class="pc-btn is-primary" data-launch="chess">${qwenGo ? '⚫ 與千問娘手談一局' : '♟ 快速開一局西洋棋'}</button>
       </div>
       <div class="pc-desktop-grid">
         ${apps.map((app) => `

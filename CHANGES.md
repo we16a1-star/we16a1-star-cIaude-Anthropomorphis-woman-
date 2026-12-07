@@ -2,6 +2,152 @@
 
 規則（依指示書 §2）：原始碼唯讀；一切修改與新增只寫在本資料夾（同相對路徑）；每筆記「改了什麼／為什麼／如何測試」。金鑰與對話內容不入本資料夾（此處在 OneDrive 同步範圍）。一次只動一個任務的檔案。
 
+## 2026-12-07（Galgame 舞台演出強化：程序化互動音效、動態轉場氣泡、三首新配樂與音樂鑑賞室、AI 動態結局明信片收藏冊）
+
+- **改了什麼**：
+  - `app/www/vn-sfx.js`、`app/www/audio-bus.js`：新增純 Web Audio 程序化音效引擎（`hover`、`select`、`advance`、`save`、`load`、`book`、`affectionUp`、`affectionDown`、`milestone`、`surprise`、`heartbeat`、`unlock`），經 `audioBus.shortOut('fx')` 出聲並支援本機偏好開關與音量保存。
+  - `app/www/gal-director.js`、`app/www/app.js`、`app/www/art-plan.css`：擴充 `turn:applied` 即時狀態欄位，實作全角色通用舞台動態導演：日期／時段／關係升階 Eyecatch 轉場橫幅（`#galEyecatchBanner`）、好感度增減浮動徽章（`#galAffectionFloat`）、立繪情緒微動作與漫畫符號氣泡（`#galEmoteBubble`）及對話等待游標，全數由即時狀態與 AI 結果驅動且尊重 `prefers-reduced-motion`。
+  - `tools/bgm/bgm-score.json`、`tools/bgm/render-report.json`、`app/www/assets/bgm/`、`tools/backend-check.mjs`、`app/www/bgm-player.js`、`app/www/bgm-immersion-ui.js`：離線合成並轉碼新增《星光下的誓約》（`bgm-confession.m4a`）、《禁書區的警鐘》（`bgm-tension.m4a`）與《群星茶會》（`bgm-ensemble.m4a`）共 25 首原創配樂；將音樂盒升級為 Galgame 音樂鑑賞室（分類頁籤、頁首紋章與角色縮圖、5 柱律動、即時進度條、`⏮ ▶/⏸ ⏭`、單曲／順序／隨機連播模式與互動音效開關）。
+  - `app/www/ending-cards.js`、`app/www/assets/ui-music-room-crest.webp`、`app/www/assets/ui-postcard-frame.webp`、`app/www/index.html`、`app/www/vn-immersion.js`：新增不寫死劇情的動態結局與回憶瞬間明信片收藏冊（`#galPostcardModal`），自動擷取 AI 即時結語或精彩引文並支援 `1200×675` PNG 匯出。
+  - `app/tests/story/bgm-player.test.js`、`app/tests/story/galgame-polish.test.js`：更新 25 首配樂、路由、播放模式與 Galgame 新模組單元測試，並重建 `app/www/app.bundle.js`。
+  - **v4.6.64 安裝包打包交付**：升版 `package.json`／`app/package.json` 至 `4.6.64`、同步 25 首清單與 SHA256 至 `licenses/BGM-CREDITS.txt`／`app/licenses/BGM-CREDITS.txt`，以暫存打包樹建置 `dist/Claude娘 - Windows 11 電腦版-Setup-4.6.64-x64.exe`（`187,129,461 bytes`，SHA256 `F0B7A25223A48242FC6D4A41066BBC81B3D70298EFBE690D71B96E50C4D0D5A1`），`app.asar` 共 `1,399` 筆且 `prune-pack.cjs` 精簡 `7.27 MB`，並建立 `dist/SHA256-4.6.64-Setup.txt` 與 `dist/RELEASE-NOTES-4.6.64.md`。
+- **為什麼**：提升《Claude娘的圖書館》整體 Galgame 視聽臨場感與收藏回饋，同時維持劇情 100% 由 AI 即時生成、零寫死腳本與模組化低耦合架構。
+- **如何測試**：執行 `bgm-player.test.js`、`galgame-polish.test.js`、`architecture-refactor.test.js`、`vn-immersion.test.js`、`i18n-check.mjs`、`scan3.ps1` 與 Headless Chromium 實機視聽與截圖品管。
+
+## 2026-12-06（新增角設欄位：雙建卡通道補齊外觀／背景／口癖／喜好禁忌／完整 Prompt／世界觀／主題色與語音微調）
+
+- **改了什麼**：
+  - `app/www/heroine-art.js`、`app/www/voice-tts.js`：分別新增自訂角色專屬主題色持久化 API（`setCustomHeroineThemeColor` / `getCustomHeroineThemeColor` / `clearCustomHeroineThemeColor`）與自訂語音偏移 API（`setCustomHeroineVoiceProfile` / `VoicePlayer.setCustomCharacterProfile`），同時確保預設 `Claude娘` 基準不被覆寫。
+  - `app/www/multi-char-system.js`、`app/www/art-plan.css`：升級多角工作台「＋ 新增角色卡」表單，將「性格特質」與「外觀與服裝細節」獨立拆欄，並於「進階角設、演繹規範與專屬視聽設定」補齊背景故事與秘密、完整角設／演繹規範 Prompt、稱呼與口癖、喜好事物、禁忌與雷點、專屬世界觀／場景設定、主題色盤與語音音高／語速微調；同步貫通至 `buildCharaCardJsonPayload`、`buildHeroineProfileText`、`buildMultiCharDirectives` 及「直接設為本局女主」（含套用自訂世界觀、主題色與語音設定）。
+  - `app/www/index.html`、`app/www/character-card-importer.js`、`app/www/claude-editorial.css`：角色頁「⚡ 快速建卡」同步新增外觀欄位與可展開進階角設抽屜，並擴充 `createQuickCharacterCard` 與同台中繼資料、主題色、語音連動。
+  - `app/tests/story/multi-char-and-minigames.test.js`、`plugin-debug-cards-vn.test.js`、`voice-tts.test.js`、`other-heroine-playability.test.js`：補齊新角設欄位、自訂主題色、自訂語音偏移與雙介面欄位接線回歸測試。
+- **為什麼**：讓使用者無論在多角工作台或角色頁建卡時，都能完整編輯外觀、背景、口癖、喜好禁忌、完整演繹 Prompt、世界觀與專屬主題色／聲線，並直接注入劇本與 VN 系統。
+- **如何測試**：重建 `app.bundle.js`，執行測試套件、`i18n-check`、`scan3.ps1` 與 Headless Chromium 實機開表單填寫送出及視覺品管。
+
+## 2026-12-06（GLM娘 4 種差分表情補齊、Google AI Studio 網頁模式整合、多女主語音微調與 app.js 模組精簡）
+
+- **改了什麼**：
+  - `app/www/assets/expressions/heroines/glm_z/`、`app/www/heroine-art.js`：為 GLM娘（Z娘）補齊 `story-daily`、`happy`、`story-shy`、`surprised` 四組 512×512 `< 80KB` WebP 表情圖並註冊至 `HEROINE_ART.glm_z`，使全 7 位非 Claude 客串女主皆具獨立差分表情。
+  - `app/www/web-ai-providers.js`、`app/ai-web-flow.cjs`、`app/electron-main.cjs`、`app/www/app.js`、`app/www/ui-en.js`：
+    - 新增第 14 家網頁 AI 服務 `Google AI Studio`（預設 `gemini-3.5-flash-lite` 免費模型，強制外部真 Chrome／Edge + AccountChooser），並於 `ai-web-flow.cjs` 加入 `AISTUDIO_REPLY_SELECTORS`、`aistudioDomHelperSource()`（排除 `ms-system-instructions`、改認 `ms-run-button`、剝除思考標籤取最外層 `ms-text-chunk`）；外部 Chrome 啟動旗標新增停用 `Translate`。
+    - 自 `app.js` 抽離 `web-ai-providers.js` 與 `ui-zoom-text.js`，使 `app.js` 行數降至 `7,850` 行以下並重編 `app/www/app.bundle.js`。
+    - `updateAiPicker()` 於 `window.innerWidth <= 1180` 自動切換精簡標籤（`webAIProviderShortName`＋簡稱＋省略 `AI：` 前綴），消除 `1024×768` 截斷。
+  - `app/www/voice-tts.js`：新增 `HEROINE_VOICE_PROFILES` 與 `resolveHeroineVoiceProfile()`（`default_claude` 維持 100% 原始 Glassy 基準，其餘女主微調音高／語速／預設音色），並由 `app.js` 依目前女主角同步 `voicePlayer.setActiveCharacter()`。
+  - `app/www/portrait-anim.js`：於 `PortraitAnimator.load()` 切換立繪後立即更新 `visible` 並補繪首幀，修正自預設立繪切換至客串女主時畫布偶發暫時空白的問題。
+  - `app/tests/story/web-auto-and-responsive.test.js`、`other-heroine-playability.test.js`、`p1-03-claude-temp-chat.test.js`：補齊 GLM娘 表情、14 家 AI Studio、`Translate` 旗標、多女主語音參數與 `app.js` 精簡斷言。
+- **為什麼**：補齊 7 位 AI 女主最後一塊差分表情缺口、讓玩家能在遊戲內直接免費透過網頁瀏覽器使用 Google AI Studio、改善窄視窗 HUD 顯示與多女主語音差異化，並維持 `app.js` 模組化結構門檻。
+- **如何測試**：執行全套 `node --test app/tests/story/*.test.js app/tests/agent-desktop-bridge.test.cjs`、`aistudio-web.test.mjs`、`node tools/i18n-check.mjs`、`scan3.ps1` 與 Headless Chromium `1280×820`／`1024×768` 實機渲染與截圖驗收。
+
+## 2026-12-02（進入方式優化與 4x2 透背選角畫廊深度視覺整理）
+
+- **改了什麼**：
+  - `app/www/multi-char-system.js`、`app/www/claude-editorial.css`（§16）：
+    - **開局選角進入方式直覺化（Step 1 置頂＋頭像圓環快切）**：將 `#openingHeroineSelector` 移至 `.start-ai-row` 之前作為開局第一步；`.opening-heroine-spotlight` 整卡可點擊／Enter 開啟全畫面大廳，右側 `#openingHeroineGalleryBtn` 放大為明確暖金 CTA；以單列 `8+1` 圓形頭像快速切換列（`.opening-heroine-avatar-strip`，依 `GAL_LOBBY_ROSTER` 順序）與 `#openingHeroineHoverHint` 即時預覽欄取代原先易截斷的 3×3 文字膠囊。
+    - **全畫面選角大廳重構為 4×2 透背全景畫廊**：桌面端由 8 欄狹窄手風琴改為 `4×2` 網格，改以透明去背官方立繪（`stagePortrait`）搭配統一深金絲絨卡片漸層背景，消除白底與黑底圖塊割裂感；移除頂部重疊英文徽章與遮擋胸口對話氣泡，完整呈現姓名＋角色徽章＋副標與 `ArrowUp/ArrowDown` 網格鍵盤導覽；為 `#galDockConfirmHeroineBtn.is-current-state` 停用態區分主從按鈕並加上柔和進場動畫。
+    - **開局無捲動節奏與頂部 HUD 寬度修復**：於 `claude-editorial.css`（`min-width: 1024px`）放寬 `#aiPickerBtn` 上限至 `280px` 消除 `AI：Google Gemini …` 截斷，並微調開局面板垂直間距與姓名／風格雙欄配置。
+  - `app/www/vn-immersion.js`：將 `#openingFontSizeControl` 收納至 `#openingAdvancedBox .opening-adv-body`，使 `1280×820` 開局面板達成零捲動顯示全流程。
+  - `app/tests/story/other-heroine-playability.test.js`：更新選角 4×2 網格、進階區字體控制、無捲動置頂與頭像圓環測試斷言。
+- **為什麼**：修正實機截圖中開局面板溢出捲動、小膠囊文字截斷、頂部 AI 按鈕截斷、選角卡片白底/黑底混雜、徽章重疊與氣泡遮胸等真實體驗問題。
+- **如何測試**：見本輪驗證（ESM 測試、`i18n-check`、`scan3.ps1` 及 `1280×820` / `1024×768` 無頭 Chromium 實機截圖與幾何互動驗收）。
+
+## 2026-12-02（選角介面、開局進入方式與全站互動體驗全面優化）
+
+- **改了什麼**：
+  - `app/www/multi-char-system.js`、`app/www/claude-editorial.css`（§16）：
+    - **全畫面八人選角大廳（`#galHeroineSelectOverlay`）手風琴與預覽控制**：桌面端改為柔和手風琴展開（聚焦展開 `flex-grow: 1.65`），每張卡標示 `1`–`8` 鍵盤提示與 `✓ 目前女主` 金徽章；修正「單擊角色卡立即猛關視窗」的誤觸問題（改為單擊從容預覽、雙擊快選或於底部 VN Dock 按確認），支援 `ArrowLeft` / `ArrowRight`、`1`–`8` 與 `Enter` 鍵盤導覽。
+    - **VN Dock 角色辨識度與一鍵開局**：於 `GAL_LOBBY_ROSTER` 補齊特色徽章 `traits`（曲目／粒子／千問娘九路圍棋等），新增在開局頁面顯示的「✨ 以『某角』立即開局」按鈕（先切換角色再自動開局），並新增切換成功非阻斷浮動提示 `#galHeroineToast`。
+    - **開局焦點選角卡（`#openingHeroineSelector`）**：以「目前女主縮圖＋名稱＋簡介＋角色界面按鈕」搭配 8 位女主快選膠囊（補齊 GLM 娘）與「＋ 自訂」快捷入口，移除在窄側欄過度擠壓難以點擊的迷你群像合照，並在角色頁／多角工作台維持完整海報與 8 位女主快選。
+    - **空白自訂角無圖預覽框**：為 `#mcNewAvatarPreview:not([src])` 加上典雅虛線金框，避免出現瀏覽器破圖圖示。
+  - `app/www/app.js`（並同步於 `app/www/ui-en.js` 補齊翻譯、重編 `app/www/app.bundle.js`）、`app/www/art-plan.css`：
+    - **開局面板重構（首屏無壓開玩）**：桌面開局面板微拓寬至 `clamp(272px, 23.5vw, 344px)` 減少斷行；若有舊檔則將「▶ 繼續既有存檔」置頂；首屏精簡保留「目前 AI → 本局女主 → 你的名字 → 序章風格 → 開始故事」核心流程，將難度／故事時間／對話記錄／自訂世界觀／神秘信件收納至預設折疊的 `⚙ 進階設定`（含即時摘要），完整保留全部既有控制項 ID。
+    - **網頁待辦面板高頻前置**：將一鍵切換網站、開啟官網與貼上／讀取剪貼簿接回故事置頂，低頻細項收進可展開的「進階網站與模型設定」。
+    - **暫停畫面（`#storyExitScreen`）體驗修復**：`renderCharacterName()` 同步更新 `.story-exit-kicker` 為目前女主角姓名，並支援 `Escape` 一鍵恢復故事。
+  - `app/www/vn-immersion.js`：更新 `?` 快捷鍵說明彈窗文案，同步八人選角大廳、`1–5 / 8` 選項操作與千問娘圍棋說明。
+  - `app/tests/story/other-heroine-playability.test.js`：擴充選角介面與開局／待辦／暫停體驗回歸測試。
+- **為什麼**：依照使用者對「選角介面與進入方式優化，並主動檢查全站體驗問題」的要求，解決開局表單過長、選角誤觸關閉、窄欄合照難點、網頁待辦過長、暫停畫面角色名殘留與快捷鍵說明過時等 UX 痛點。
+- **如何測試**：見本輪驗證（ESM 測試全過、`i18n-check` 0 缺漏、`scan3.ps1` `TOTAL ISSUES=0`、無頭 Chromium 於 `1280×820` 與 `1024×768` 實機完成全項驗收且零報錯）。
+
+## 2026-12-02（全面修復非 Claude 角色遊玩流程：全階段立繪隔離、Prompt／後端去殘留、開局與存檔同步、空白自訂角修復）
+
+- **改了什麼**：
+  - `app/www/heroine-art.js`：新增並匯出 `isDefaultClaudeName()`、`getHeroineStagePortrait()`、`buildHeroineCarryState()`、`buildWebEventClause()`、`buildServerSystemIdentityLine()`、`buildServerEventNote()`；強化 `syncStagePortraitDom()` 使其在跨存檔切換或重載時，仍依目前角色名稱自動套用內建 7 位 AI 娘之官方透明舞台立繪（不再因單一全域 `localStorage` 鍵被他檔覆寫而退化）。
+  - `app/www/app.js`（並以 `esbuild` 內聯 `@capacitor/*` 重建 `app/www/app.bundle.js`）：
+    - `startStoryBtn`（臨時對話與保存記錄新開格）與 `restartBaseState()` 統一透過 `buildHeroineCarryState(state)` 保留女主角名稱、人設、立繪、世界觀與同台角色，徹底修復「選完非 Claude 角色按開始故事（臨時對話／新存檔）被洗回 Claude 娘」問題。
+    - `renderCharacterPortrait()` 新增 `.is-non-claude-heroine` 與 `.no-custom-portrait-image` 狀態類；無上傳立繪之自訂角色不再誤載入 Claude 娘預設圖 `assets/portrait.webp`。
+    - `buildWebPrompt()`、`callAI()`、`applyTurn()`、`maybeShowBedroomOrGoodnight()` 嚴格區分 `isDefaultClaudeName()`：非 Claude 角色不再被強套 `claudePersonaMode === 'tsundere'` 傲嬌模式、不再輸出 Claude 專屬 CG `eventFlag` 規則，也不觸發 Claude 專屬臥室／晚安 CG。
+    - 於 `switchSlot()`、`createSlot()`、`restartCurrentStory()`、`importData()`、`saveProfileCharacterName()`、`resetProfileCharacterName()` 補發 `heroine:changed` 事件，確保切換存檔或更名時 BGM、粒子、主題色與圍棋／西洋棋即時同步。
+  - `app/server/server.js`：移除硬編碼 `Claude娘` 的 `SYSTEM` 常數，改以 `buildServerSystemIdentityLine(characterName)` 依當前角色名稱組裝系統身分指令，並以 `buildServerEventNote(isDefaultClaude, language)` 隔離非 Claude 角色的 `eventFlag` 契約。
+  - `app/www/art-plan.css`、`app/www/story-art.js`、`app/www/wait-interlude.js`：解除 `.has-custom-portrait` 僅限非開局／非首回合的限制，並納管 `.is-non-claude-heroine` 與 `.no-custom-portrait-image`，於開局畫面、首回合待辦與正式回合全面隱藏 Claude 底圖改顯示純淨無人物雨夜書庫，徹底消除雙人物重疊與條紋底圖；同步於 `story-art.js` 保留非 Claude 角色的日夜色調更新並防止 `wait-interlude.js` 閃現 Claude 等待圖。
+  - `app/www/multi-char-system.js`：修正空白自訂角建卡與清除頭像時誤塞入 `assets/ai-girls/glm-z.jpg` 的問題；切換內建 7 位 AI 娘時優先將官方透明舞台 `.webp` 寫入存檔，切換空白自訂角時主動清除上一位角色的殘留立繪。
+  - 新增 `app/tests/story/other-heroine-playability.test.js` 覆蓋非 Claude 角色判定、開局延續欄位、前後端 Prompt／事件隔離與靜態接線檢查。
+- **為什麼**：確保玩家切換至全 7 位非 Claude AI 娘或自行建立空白／自訂角色時，從開局畫面、網頁／API 提示詞、多回合遊玩、臨時對話開局、存檔切換到還原 Claude 娘皆能順暢正常遊玩且零 Claude 殘留。
+- **如何測試**：見本輪驗證（ESM 測試全過、`i18n-check` 0 缺漏、`scan3.ps1` `TOTAL ISSUES=0`、無頭 Chromium 實測 7 位 AI 娘＋千問娘多回合實玩＋Grok 娘臨時對話開局＋空白自訂角「星璃」＋還原 Claude 娘全項通過且零報錯）。
+
+## 2026-12-01（千問娘專屬棋類：使用千問娘時西洋棋自動切換為青花九路圍棋手談）
+
+- **改了什麼**：
+  - 新增 `app/www/go-engine.js`（純 ESM 九路圍棋核心引擎與三階 AI）：實作黑先白後、氣數與棋塊連通計算、自動提子、禁止自殺手、簡單打劫（Ko）保護、虛手與雙虛手終局中國數子法點目（含白方貼目 `5.5` 目）、認輸，以及 `easy／normal／hard` 三階圍棋 AI（提子、逃吃、叫吃、避填真眼與星位佈局）。
+  - 修改 `app/www/pc-gadgets-minigames.js`：新增 `resolveBoardGameMode()` 與 `mountGoGame()`，並訂閱 `heroine:changed`；當目前女主角為 **千問娘**（含 `通義千問娘／Qwen娘／qwen_fan`）時，書庫桌面系統的 Dock 快捷鍵、桌面卡片、快速開局鈕與遊戲間分頁自動由「♟ 西洋棋對弈」切換為「⚫ 青花圍棋手談」，附千問娘青花執扇國風棋評、即時提子與數子估算、終局地盤標示與勝場／成就／時間軸聯動；切回 Claude 娘或其他角色時立即恢復西洋棋對弈。
+  - 修改 `app/www/claude-editorial.css`（新增 §15）：繪製溫潤榧木棋盤、青花瓷鑲邊、真實九路邊框交叉線、五星位黑點、雲子質感黑白子、最後一手標記、打劫禁著提示與終局地盤標記。
+  - 新增 `app/tests/story/go-engine.test.js` 驗證千問娘切換邏輯、提子、自殺禁著、打劫、雙虛手數子計分與三階 AI。
+- **為什麼**：依使用者要求讓國風執扇的千問娘擁有專屬圍棋手談體驗，其餘角色保留原有西洋棋對弈。
+- **如何測試**：ESM 測試 **240/240 PASS**、`i18n-check` **545/545（missingCount 0）**、`scan3.ps1` **TOTAL ISSUES=0**、Chromium 實機切換千問娘開啟九路圍棋落子並收到 AI 回手，再切回 Claude 娘驗證西洋棋 64 格正常掛載且零錯。
+
+## 2026-12-01（整體沉浸感聲光升級：有機環境音、全角色／情緒視覺粒子與電影感切曲浮標）
+
+- **改了什麼**：
+  - `app/www/ambience.js`：預設啟用自動環境音（`mode: 'auto'`, `volume: 0.42`）；新增 `library`（古籍書庫靜謐微風）與 `breeze`（窗邊晨風）空間音景；以帶通濾波雜訊短脈衝與緩慢 LFO 呼吸調變取代舊版生硬正弦／三角波嗶聲，並補齊切換／停止時 `0.45s` 平滑淡出避免爆音。
+  - `app/www/scene-atmosphere.js`：新增 `HEROINE_ATMOSPHERE_THEMES` 與 `resolveHeroineAtmosphereTheme()`，訂閱 `heroine:changed` 與 `turn:applied`：7 位其他角色切換時即時呈現專屬微粒子（Gemini娘 四角星芒、Grok娘 猩紅暗金火星、Kimi娘 三稜鏡彩虹微光、DeepSeek娘 深海微光氣泡、GPT娘 銀白龍鱗光點、千問娘 青花飄瓣、GLM娘 星圖星塵），切回 Claude娘 恢復五大圖書館光影；並依回合情緒／敘事於 `#sceneLightLayer` 套用柔和 `data-atmo-mood`（`tender`／`melancholy`／`wonder`／`playful`）呼吸光暈。
+  - `app/www/bgm-immersion-ui.js`、`app/www/claude-editorial.css`（新增 §14）：
+    - 新增右上角電影感切曲浮標 `#vnBgmNowToast`（切曲時以柔和三條音波與絲絨金框浮現 3.2 秒，`pointer-events: none`，觀賞模式自動隱藏且尊重 `prefers-reduced-motion`）。
+    - 於音樂盒浮窗內嵌「🌿 場景環境音」模式選單與環境音量滑桿；敘事進入雨夜／深夜時於 `auto` 模式同步喚醒細雨／壁爐環境音。
+  - `app/www/app.bundle.js`：以 `esbuild`（內聯 `@capacitor/*`）重建為 `1,013,138 bytes`。
+  - `app/tests/story/bgm-player.test.js`、`app/tests/story/plugin-debug-cards-vn.test.js`：補齊新環境音模式、預設自動啟用與全 7 位角色粒子聯動回歸測試。
+- **為什麼**：依使用者要求強化整體沉浸體驗，讓音樂、空間環境音、角色專屬光影粒子與劇情情緒氣氛同步呼吸，打造完整 Galgame 臨場感。
+- **如何測試**：ESM 測試 **236/236 PASS**、`i18n-check` **545/545（missingCount 0）**、`scan3.ps1` **TOTAL ISSUES=0**、Chromium 實機零錯且全 22 首 `.m4a` 解碼與沉浸元件掛載全過。
+
+## 2026-12-01（補齊全 7 位其他角色專屬原創主題曲與角色切換自動配樂，總計 22 首 ≤ 25 MB）
+
+- **改了什麼**：
+  - `tools/bgm/bgm-score.json`、`tools/bgm/render-bgm.mjs`：依 7 位非 Claude 娘角色人設原創譜寫並算繪轉檔 7 首專屬無縫循環主題曲（全數 K 加權 `-18.0 LUFS`、True Peak `<= -1.2 dBTP`）：
+    - `bgm-heroine-gpt.m4a`《白龍與雲紋（GPT娘）》（D 大調五聲、長笛／古箏感豎琴／小提琴＋鋼片琴微光）
+    - `bgm-heroine-deepseek.m4a`《深海思緒鏈（DeepSeek娘）》（G 大調、木琴思考鏈＋撥奏＋鋼片琴水波＋長笛鐘琴靈光）
+    - `bgm-heroine-gemini.m4a`《星芒哈基米（Gemini娘）》（F 大調、星芒鋼片琴＋十六分音符流星豎琴＋鐘琴長笛齊奏）
+    - `bgm-heroine-qwen.m4a`《青花執扇吟（千問娘）》（G 大調江南五聲、長笛／單簧管＋豎琴輪指＋青花鋼片琴回音）
+    - `bgm-heroine-kimi.m4a`《月之暗面三稜鏡（Kimi娘）》（A 小調、毛氈鋼琴裙＋腰間銀笛獨奏＋三稜鏡高八度折射回音）
+    - `bgm-heroine-grok.m4a`《猩紅戰斧圓舞曲（Grok娘）》（D 和聲小調 `3/4` 哥德華爾滋、小提琴／單簧管＋巴松管撥奏＋輕敲斧柄木魚＋柔情反差 B 段）
+    - `bgm-heroine-glm.m4a`《星紋黑狐典籍（GLM娘）》（D Dorian、冷靜毛氈鋼琴＋木琴＋低音大提琴與星紋鋼片琴回音）
+  - 總計 **22 首** `.m4a` 總體積精準控制於 **`24.40 MB`**（`25,588,472 bytes`，嚴守 `<= 25 MB` 預算），同步更新 `tools/bgm/render-report.json`、`licenses/BGM-CREDITS.txt` 與 `app/licenses/BGM-CREDITS.txt`。
+  - `app/www/bgm-player.js`、`app/www/bgm-immersion-ui.js`、`app/www/app.js`、`app/www/audio-coordinator.js`：新增 `HEROINE_BGM_MAP`、`resolveHeroineBgmKey()`、`BgmPlayer.setHeroine()` 並監聽 `heroine:changed` 與 `turn:applied` 的 `characterName`；切換至任一客串／多女主角色立即響起其專屬主題曲（保留重大落淚／告白／雨夜／結局動態切曲），切回 Claude 娘即恢復 15 首圖書館時段與事件配樂，點歌機支援全 22 首自由選曲。
+  - `app/tests/story/bgm-player.test.js`：擴充驗證全 22 首 `.m4a` 與 `BGM-heroines` 角色切換測試。
+- **為什麼**：依使用者指示補足其他 7 位角色之專屬配樂，讓切換任何女主角時都能聽見貼合其人設與故事氣質的原創音樂。
+- **如何測試**：見本輪驗證（ESM 測試 **236/236 PASS**、`i18n-check` **545/545**、`scan3.ps1` **TOTAL ISSUES=0**、Chromium 實機載入與全 22 首 `.m4a` WebAudio 解碼全過）。
+
+## 2026-12-01（BGM 重配貼合故事脈絡：全事件／CG／序章／時鐘／情節動態切曲與斷裂修復）
+
+- **改了什麼**：
+  - `app/www/bgm-player.js`：
+    - 修復 `story-art.js` 發出之連字號 CG ID 與註冊表底線鍵不一致導致 6 大事件配樂完全未觸發的斷裂（補齊 `moon-bird`、`magic-touch`、`bed-goodnight`、`cheek-pinch`、`outing-memory`、`lakeside-sunset`、`rainy_night`）。
+    - 重配與故事氛圍不符的外出回憶事件：`outing_memory`／`outing-memory`（向日葵田閱讀）改配《晨光與紅茶》（`bgm-morning-soft`），`lakeside_sunset`／`lakeside-sunset`（夕陽湖畔）改配《暮色與白鴿》（`bgm-evening-reading`），不再誤放搞笑傲嬌曲《才不是故意的》。
+    - 補齊先前完全未綁定的 10 張 `claude-mood-*` 情境 CG（`desk-ponder`、`lookdown-glare`、`desk-pout`、`pout-blush`、`oversized-shy`、`shower-towel`、`morning-bedside`、`morning-wake`、`profile-gaze`、`night-phone-bed`）、故事事件別名（`heartbeat_1..3`、`vow_completed`、`daily_letter`、`tea_time`、`notes_organizing`、`night_whisper`、`goodnight_moment`），並補齊點歌機 `tears`／`oracle`／`daily` 缺失鍵值。
+    - 新增 `OPENING_STYLE_BGM_MAP`（全部 14 種序章風格開場即切入對應主題）與純函式 `resolveStoryBgmKey()`、`BgmPlayer.applyStoryContext()`：依結局／核准事件旗標／劇情關鍵情節（落淚、告白與日芒印章、月夜信鳥、無名來信、禁書校勘與機巧解謎、雨夜暴雨、傲嬌吃醋、街角日常、暮色白鴿、清晨紅茶、深夜獨處）／序章風格／情緒（含 `shy`）／故事時鐘時段自動路由；並於 CG 5 秒自動淡出後維持該回合故事配樂不突兀斷曲，回到開局標題畫面時清空狀態並切回主題曲《書頁之間》。
+  - `app/www/app.js`：`turn:applied` 事件補傳 `narration`、`eventFlag`、`isOpening`、`openingStyle`、`clockEnabled`、`clockSlot`、`isNight`、`ending`、`gameOver`。
+  - `app/www/bgm-immersion-ui.js`：`turn:applied` 改呼叫 `applyStoryContext()`，並補齊「返回開局／新故事畫面時切回 `title` 主題曲」之狀態監看；`app/www/audio-coordinator.js` 同步註解為十五首。
+  - `app/www/app.bundle.js`：以 `esbuild`（內聯 `@capacitor/*`）重建為 `999,278 bytes`。
+  - `app/tests/story/bgm-player.test.js`：新增 `BGM-story` 測試覆蓋全 15 首音樂盒鍵值、18 張情境 CG、連字號事件、14 種序章、情節／時鐘／結局路由與 CG 淡出續播保護。
+  - **8 首核心曲目樂譜與編曲故事微調**（`tools/bgm/bgm-score.json`、`tools/bgm/render-bgm.mjs` 重算繪並轉碼 160 kbps `.m4a`，15 首總體積 `21.66 MB`）：
+    - `bgm-tears`《雨夜的眼淚》：大提琴主奏降八度回真正低鳴溫厚音域（`A3–F4`）、放緩至 `54 BPM` 並改用 `Am9 / Fmaj7 / Cmaj7/E / Dm9` 和聲，徹底與 `bgm-letter` 區隔。
+    - `bgm-letter`《信封裡的索引》：調整至 `64 BPM` 與 `Am9 / Em7 / Fmaj7 / G7sus4` 懸疑火漆感古籍和聲。
+    - `bgm-ending`《未竟錄的最後一頁》：正式引用主題曲《未竟錄》六音動機（`A-D-E-F#-E-D`）與 `Dmaj9` 和聲，末小節平靜解決於主音 `D5:4`。
+    - `bgm-wonder`《月鳥降臨》：改寫為空靈月夜上行旋律（`F#5–A5–D6`）與 `Dmaj7 / F#m7 / Gmaj7 / A7sus4` 和聲，徹底與 `bgm-ending` 區隔。
+    - `bgm-evening-reading`《暮色與白鴿》：B 段補上極輕高音毛氈鋼琴呼吸應答，消除原本 8 小節純空白感。
+    - `bgm-event-playful`《才不是故意的》：由 `112 → 104 BPM` 更貼合名門傲嬌大小姐氣質，柔化木魚與巴松管比例並在 `A4` 加入輕盈反拍鋼琴。
+    - `bgm-oracle`《神諭的索引》：修正為真正 D Dorian 升六音神秘古籍／機巧解謎和聲（`Dm → G`），並於 `A2` 加入單簧管低音域暗湧對位。
+    - `bgm-wait`《羽毛筆書寫中》：`A2` 加入極輕鋼琴停頓單音點綴，提升等待陪伴溫度。
+    - 同步更新 `tools/bgm/render-report.json`、`licenses/BGM-CREDITS.txt` 與 `app/licenses/BGM-CREDITS.txt`。
+- **為什麼**：解決原先多個主線／情境 CG 配樂失靈、向日葵田與湖畔夕陽誤放搞笑曲、14 種序章與敘事轉折未帶動音樂、CG 顯示 5 秒結束即中斷配樂等「配樂與故事脫節」問題。
+- **如何測試**：ESM 測試 **235/235 PASS**、`i18n-check` **545/545（missingCount 0）**、`scan3.ps1` **TOTAL ISSUES=0**、Chromium 實機載入零錯且 15 首 `.m4a` WebAudio 解碼全過。
+
 ## 2026-12-01（BGM 聲學與編曲全面升級、移除圓形頭像顯示但保留素材、移除名字框下方橘線）
 
 - **改了什麼**：

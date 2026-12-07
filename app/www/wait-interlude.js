@@ -64,6 +64,7 @@ if (tab && stage && choices) {
   const image = file => `assets/${file}`;
   // 有場景插圖時不再跳過中介畫面：改用該插圖當背景，等待圖當前景，維持故事連續感。
   const hasUserOverride = () => tab.classList.contains('has-custom-portrait') ||
+    tab.classList.contains('is-non-claude-heroine') ||
     tab.classList.contains('text-only');
   // scene-image-swapping 由 app.js 的 g12SceneSwap／loadSceneImage 在插圖換場期間加上：
   // 換場空檔不能讓等待圖閃現，也不能讓它蓋住剛匯入的插圖。

@@ -274,24 +274,55 @@ export function toGameCharacterCard(parsed) {
 export function createQuickCharacterCard({
   name = '',
   tagline = '',
+  appearance = '',
   personality = '',
+  background = '',
   speakingStyle = '',
+  catchphrase = '',
+  likes = '',
+  taboos = '',
+  rolePrompt = '',
+  worldSetting = '',
+  themeColor = '',
   firstMes = ''
 } = {}) {
   const cleanName = String(name || '').trim().slice(0, 60);
   if (!cleanName) throw new Error('請輸入角色名稱');
   const cleanTagline = String(tagline || '').trim().slice(0, 120) || '圖書館的新訪客';
+  const cleanAppearance = String(appearance || '').trim().slice(0, 1600);
   const cleanPersonality = String(personality || '').trim().slice(0, 2000);
+  const cleanBackground = String(background || '').trim().slice(0, 2000);
   const cleanStyle = String(speakingStyle || '').trim().slice(0, 800);
+  const cleanCatchphrase = String(catchphrase || '').trim().slice(0, 240);
+  const cleanLikes = String(likes || '').trim().slice(0, 300);
+  const cleanTaboos = String(taboos || '').trim().slice(0, 300);
+  const cleanRolePrompt = String(rolePrompt || '').trim().slice(0, 4000);
+  const cleanWorld = String(worldSetting || '').trim().slice(0, 2000);
+  const cleanColor = /^#[0-9a-f]{6}$/i.test(String(themeColor || '').trim())
+    ? String(themeColor).trim().toUpperCase()
+    : '';
   const cleanFirstMes = String(firstMes || '').trim().slice(0, 1600)
     || `<emotion:curious>${cleanName}：「你好，這座圖書館比傳聞中還要安靜呢。」`;
 
   const stats = [{ label: '來源', value: '快速建卡' }];
   if (cleanStyle) stats.push({ label: '口吻', value: cleanStyle.slice(0, 120) });
+  if (cleanCatchphrase) stats.push({ label: '稱呼／口癖', value: cleanCatchphrase.slice(0, 120) });
+  if (cleanColor) stats.push({ label: '主題色', value: cleanColor });
 
   const sections = [];
+  if (cleanAppearance) sections.push({ title: '外觀與服裝', body: cleanAppearance });
   if (cleanPersonality) sections.push({ title: '性格與背景', body: cleanPersonality });
+  if (cleanBackground) sections.push({ title: '背景故事與秘密', body: cleanBackground });
   if (cleanStyle) sections.push({ title: '說話風格', body: cleanStyle });
+  if (cleanCatchphrase) sections.push({ title: '稱呼與口癖', body: cleanCatchphrase });
+  if (cleanLikes || cleanTaboos) {
+    sections.push({
+      title: '喜好與禁忌',
+      body: [cleanLikes ? `喜好：${cleanLikes}` : '', cleanTaboos ? `禁忌／雷點：${cleanTaboos}` : ''].filter(Boolean).join('\n')
+    });
+  }
+  if (cleanRolePrompt) sections.push({ title: '角色設定與寫作規範', body: cleanRolePrompt });
+  if (cleanWorld) sections.push({ title: '專屬世界觀', body: cleanWorld });
 
   return {
     id: 'card_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
@@ -372,9 +403,38 @@ export function createCharacterCardUiController(ctx) {
     }
   }
 
+  function syncQuickCardVisualVoiceLabels() {
+    const colorEl = $('quickCardThemeColor');
+    const hexEl = $('quickCardThemeHex');
+    if (colorEl && hexEl) hexEl.textContent = String(colorEl.value || '#7E8CE0').toUpperCase();
+    const pitchEl = $('quickCardVoicePitch');
+    const pitchLbl = $('quickCardVoicePitchLabel');
+    if (pitchEl && pitchLbl) {
+      const p = Number(pitchEl.value) || 0;
+      pitchLbl.textContent = (p >= 0 ? '+' : '') + p.toFixed(2);
+    }
+    const rateEl = $('quickCardVoiceRate');
+    const rateLbl = $('quickCardVoiceRateLabel');
+    if (rateEl && rateLbl) {
+      const r = Number(rateEl.value) || 1;
+      rateLbl.textContent = `${r.toFixed(2)}x`;
+    }
+  }
+
+  function bindQuickCardControlListeners() {
+    const box = $('sheetQuickCardBox');
+    if (!box || box.dataset.qcBound === '1') return;
+    box.dataset.qcBound = '1';
+    $('quickCardThemeColor')?.addEventListener('input', syncQuickCardVisualVoiceLabels);
+    $('quickCardVoicePitch')?.addEventListener('input', syncQuickCardVisualVoiceLabels);
+    $('quickCardVoiceRate')?.addEventListener('input', syncQuickCardVisualVoiceLabels);
+    syncQuickCardVisualVoiceLabels();
+  }
+
   function toggleQuickCardBox(forceOpen) {
     const box = $('sheetQuickCardBox');
     if (!box) return;
+    bindQuickCardControlListeners();
     const next = typeof forceOpen === 'boolean' ? forceOpen : box.hidden;
     box.hidden = !next;
     if (next) $('quickCardName')?.focus();
@@ -388,11 +448,29 @@ export function createCharacterCardUiController(ctx) {
       return;
     }
     try {
+      const appearance = $('quickCardAppearance')?.value || '';
+      const background = $('quickCardBackground')?.value || '';
+      const catchphrase = $('quickCardCatchphrase')?.value || '';
+      const likes = $('quickCardLikes')?.value || '';
+      const taboos = $('quickCardTaboos')?.value || '';
+      const rolePrompt = $('quickCardRolePrompt')?.value || '';
+      const worldSetting = $('quickCardWorldSetting')?.value || '';
+      const themeColor = $('quickCardThemeColor')?.value || '';
+      const voicePitchOffset = Number($('quickCardVoicePitch')?.value || 0);
+      const voiceRateMul = Number($('quickCardVoiceRate')?.value || 1);
       const card = createQuickCharacterCard({
         name: $('quickCardName')?.value || '',
         tagline: $('quickCardTagline')?.value || '',
+        appearance,
         personality: $('quickCardPersonality')?.value || '',
+        background,
         speakingStyle: $('quickCardStyle')?.value || '',
+        catchphrase,
+        likes,
+        taboos,
+        rolePrompt,
+        worldSetting,
+        themeColor,
         firstMes: $('quickCardFirstMes')?.value || ''
       });
       delete card.worldBookEntries;
@@ -401,13 +479,52 @@ export function createCharacterCardUiController(ctx) {
       const used = usedCharacterCardIds();
       used.add(card.id);
       state.characterCardIds = [...used];
+      if (typeof window !== 'undefined') {
+        if (themeColor) window.__heroineArt?.setCustomHeroineThemeColor?.(card.name, themeColor);
+        if (voicePitchOffset !== 0 || voiceRateMul !== 1) {
+          window.__voiceTts?.setCustomCharacterProfile?.(card.name, {
+            pitchOffset: voicePitchOffset,
+            rateMul: voiceRateMul
+          });
+        }
+        window.__multiCharStudio?.patchCardMeta?.(card.name, {
+          appearance: appearance.trim(),
+          background: background.trim(),
+          catchphrase: catchphrase.trim(),
+          likes: likes.trim(),
+          taboos: taboos.trim(),
+          rolePrompt: rolePrompt.trim(),
+          worldSetting: worldSetting.trim(),
+          themeColor: /^#[0-9a-f]{6}$/i.test(themeColor) ? themeColor.toUpperCase() : '',
+          voicePitchOffset,
+          voiceRateMul,
+          affinity: 50
+        });
+      }
       save();
       render();
       toggleQuickCardBox(false);
-      ['quickCardName', 'quickCardTagline', 'quickCardPersonality', 'quickCardStyle', 'quickCardFirstMes'].forEach((id) => {
+      [
+        'quickCardName',
+        'quickCardTagline',
+        'quickCardAppearance',
+        'quickCardPersonality',
+        'quickCardStyle',
+        'quickCardFirstMes',
+        'quickCardBackground',
+        'quickCardCatchphrase',
+        'quickCardLikes',
+        'quickCardTaboos',
+        'quickCardRolePrompt',
+        'quickCardWorldSetting'
+      ].forEach((id) => {
         const el = $(id);
         if (el) el.value = '';
       });
+      if ($('quickCardThemeColor')) $('quickCardThemeColor').value = '#7E8CE0';
+      if ($('quickCardVoicePitch')) $('quickCardVoicePitch').value = '0';
+      if ($('quickCardVoiceRate')) $('quickCardVoiceRate').value = '1';
+      syncQuickCardVisualVoiceLabels();
       claudeBus.emit('card:imported', { name: card.name, spec: card.sourceSpec, wbAdded: 0 });
       if (statusEl) statusEl.textContent = `已建立並啟用角色卡「${card.name}」，可按「▶ VN 逐句試播」立即預覽演出。`;
     } catch (err) {

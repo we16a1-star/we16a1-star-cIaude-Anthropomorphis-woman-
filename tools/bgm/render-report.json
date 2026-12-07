@@ -1,5 +1,6 @@
 {
   "sampleRate": 44100,
+  "engineVersion": "v2c-22tracks-all-heroines-2026-12-01",
   "tracks": [
     {
       "id": "bgm-title",
@@ -7,9 +8,9 @@
       "bars": 32,
       "durationSec": 101.05,
       "lufsApprox": -18,
-      "peakDb": -2.75,
+      "peakDb": -5.22,
       "wavBytes": 17825728,
-      "elapsedMs": 46511
+      "elapsedMs": 0
     },
     {
       "id": "bgm-day-default",
@@ -17,9 +18,9 @@
       "bars": 32,
       "durationSec": 91.43,
       "lufsApprox": -18,
-      "peakDb": -3.63,
+      "peakDb": -6.88,
       "wavBytes": 16128044,
-      "elapsedMs": 30807
+      "elapsedMs": 0
     },
     {
       "id": "bgm-morning-soft",
@@ -27,9 +28,9 @@
       "bars": 24,
       "durationSec": 45,
       "lufsApprox": -18,
-      "peakDb": -5.74,
+      "peakDb": -8.72,
       "wavBytes": 7938044,
-      "elapsedMs": 9236
+      "elapsedMs": 0
     },
     {
       "id": "bgm-evening-reading",
@@ -37,9 +38,9 @@
       "bars": 32,
       "durationSec": 112.94,
       "lufsApprox": -18,
-      "peakDb": -4.05,
+      "peakDb": -6.34,
       "wavBytes": 19922868,
-      "elapsedMs": 59620
+      "elapsedMs": 62627
     },
     {
       "id": "bgm-night-magic",
@@ -47,9 +48,9 @@
       "bars": 32,
       "durationSec": 120,
       "lufsApprox": -18,
-      "peakDb": -1.06,
+      "peakDb": -4.05,
       "wavBytes": 21168044,
-      "elapsedMs": 52400
+      "elapsedMs": 49962
     },
     {
       "id": "bgm-rainy-night",
@@ -57,9 +58,9 @@
       "bars": 32,
       "durationSec": 128,
       "lufsApprox": -18,
-      "peakDb": -2.72,
+      "peakDb": -5.47,
       "wavBytes": 22579244,
-      "elapsedMs": 64171
+      "elapsedMs": 77898
     },
     {
       "id": "bgm-event-tender",
@@ -67,19 +68,19 @@
       "bars": 16,
       "durationSec": 58.18,
       "lufsApprox": -18,
-      "peakDb": -3.3,
+      "peakDb": -5.89,
       "wavBytes": 10263316,
-      "elapsedMs": 23510
+      "elapsedMs": 28610
     },
     {
       "id": "bgm-event-playful",
       "title": "才不是故意的",
       "bars": 32,
-      "durationSec": 68.57,
+      "durationSec": 73.85,
       "lufsApprox": -18,
-      "peakDb": -2.95,
-      "wavBytes": 12096044,
-      "elapsedMs": 3908
+      "peakDb": -5.39,
+      "wavBytes": 13026504,
+      "elapsedMs": 13995
     },
     {
       "id": "bgm-wait",
@@ -87,9 +88,169 @@
       "bars": 16,
       "durationSec": 53.33,
       "lufsApprox": -18,
-      "peakDb": -5.46,
+      "peakDb": -7.73,
       "wavBytes": 9408044,
-      "elapsedMs": 20375
+      "elapsedMs": 23631
+    },
+    {
+      "id": "bgm-letter",
+      "title": "信封裡的索引",
+      "bars": 16,
+      "durationSec": 60,
+      "lufsApprox": -18,
+      "peakDb": -7.25,
+      "wavBytes": 10584044,
+      "elapsedMs": 29606
+    },
+    {
+      "id": "bgm-wonder",
+      "title": "月鳥降臨",
+      "bars": 16,
+      "durationSec": 51.89,
+      "lufsApprox": -18,
+      "peakDb": -6.15,
+      "wavBytes": 9153772,
+      "elapsedMs": 23108
+    },
+    {
+      "id": "bgm-ending",
+      "title": "未竟錄的最後一頁",
+      "bars": 16,
+      "durationSec": 68.57,
+      "lufsApprox": -18,
+      "peakDb": -5.99,
+      "wavBytes": 12096044,
+      "elapsedMs": 35836
+    },
+    {
+      "id": "bgm-tears",
+      "title": "雨夜的眼淚",
+      "bars": 16,
+      "durationSec": 71.11,
+      "lufsApprox": -18,
+      "peakDb": -7.4,
+      "wavBytes": 12544044,
+      "elapsedMs": 35648
+    },
+    {
+      "id": "bgm-oracle",
+      "title": "神諭的索引",
+      "bars": 16,
+      "durationSec": 45.71,
+      "lufsApprox": -18,
+      "peakDb": -4.86,
+      "wavBytes": 8064044,
+      "elapsedMs": 4861
+    },
+    {
+      "id": "bgm-daily",
+      "title": "街角的晚風",
+      "bars": 16,
+      "durationSec": 43.64,
+      "lufsApprox": -18,
+      "peakDb": -8.94,
+      "wavBytes": 7697500,
+      "elapsedMs": 12351
+    },
+    {
+      "id": "bgm-heroine-gpt",
+      "title": "白龍與雲紋（GPT娘）",
+      "bars": 16,
+      "durationSec": 49.23,
+      "lufsApprox": -18,
+      "peakDb": -8.14,
+      "wavBytes": 8684352,
+      "elapsedMs": 23174
+    },
+    {
+      "id": "bgm-heroine-deepseek",
+      "title": "深海思緒鏈（DeepSeek娘）",
+      "bars": 16,
+      "durationSec": 39.18,
+      "lufsApprox": -18,
+      "peakDb": -8.13,
+      "wavBytes": 6912044,
+      "elapsedMs": 4394
+    },
+    {
+      "id": "bgm-heroine-gemini",
+      "title": "星芒哈基米（Gemini娘）",
+      "bars": 16,
+      "durationSec": 36.23,
+      "lufsApprox": -18,
+      "peakDb": -7.51,
+      "wavBytes": 6390384,
+      "elapsedMs": 10495
+    },
+    {
+      "id": "bgm-heroine-qwen",
+      "title": "青花執扇吟（千問娘）",
+      "bars": 16,
+      "durationSec": 46.83,
+      "lufsApprox": -18,
+      "peakDb": -8.92,
+      "wavBytes": 8260728,
+      "elapsedMs": 21292
+    },
+    {
+      "id": "bgm-heroine-kimi",
+      "title": "月之暗面三稜鏡（Kimi娘）",
+      "bars": 16,
+      "durationSec": 49.23,
+      "lufsApprox": -18,
+      "peakDb": -8.27,
+      "wavBytes": 8684352,
+      "elapsedMs": 29572
+    },
+    {
+      "id": "bgm-heroine-grok",
+      "title": "猩紅戰斧圓舞曲（Grok娘）",
+      "bars": 32,
+      "durationSec": 45.71,
+      "lufsApprox": -18,
+      "peakDb": -8.1,
+      "wavBytes": 8064044,
+      "elapsedMs": 10406
+    },
+    {
+      "id": "bgm-heroine-glm",
+      "title": "星紋黑狐典籍（GLM娘）",
+      "bars": 16,
+      "durationSec": 48,
+      "lufsApprox": -18,
+      "peakDb": -5.13,
+      "wavBytes": 8467244,
+      "elapsedMs": 28493
+    },
+    {
+      "id": "bgm-confession",
+      "title": "星光下的誓約",
+      "bars": 16,
+      "durationSec": 53.33,
+      "lufsApprox": -18,
+      "peakDb": -5.7,
+      "wavBytes": 9407912,
+      "elapsedMs": 30462
+    },
+    {
+      "id": "bgm-tension",
+      "title": "禁書區的警鐘",
+      "bars": 16,
+      "durationSec": 36.92,
+      "lufsApprox": -18,
+      "peakDb": -7.19,
+      "wavBytes": 6512716,
+      "elapsedMs": 12856
+    },
+    {
+      "id": "bgm-ensemble",
+      "title": "群星茶會",
+      "bars": 24,
+      "durationSec": 37.89,
+      "lufsApprox": -18,
+      "peakDb": -9.71,
+      "wavBytes": 6684520,
+      "elapsedMs": 10271
     }
   ]
 }

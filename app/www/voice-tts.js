@@ -26,6 +26,8 @@ export const STORAGE_KEY_VOICE_ENABLED = 'claude_novel_voice_tts_v21';
 export const STORAGE_KEY_VOICE_CONFIG = 'claude_novel_voice_config_v1';
 /** 外接 TTS API Key 專用本機儲存 Key（絕不寫入遊戲存檔，亦不隨匯出檔輸出） */
 export const STORAGE_KEY_VOICE_API_KEY = 'claude_novel_voice_api_key_v1';
+/** 自訂角色專屬語音偏移覆寫（音高／語速）儲存 Key */
+export const STORAGE_KEY_CUSTOM_VOICE_PROFILES = 'claude_novel_custom_heroine_voice_v1';
 
 export const MAX_VOICE_CLIPS = 32;
 export const MAX_VOICE_FAILURES = 3;
@@ -101,6 +103,165 @@ const EMOTION_VOICE_NUANCE = Object.freeze({
   sad:       { pitchDelta: -0.04, rateMul: 0.93 },
   tease:     { pitchDelta: 0.03, rateMul: 1.02 }
 });
+
+/** 各內建女主角專屬語音參數偏移（default_claude 維持 100% 原始 Glassy 基準，其餘角色依個性微調音高／語速與 OpenAI 預設音色） */
+export const HEROINE_VOICE_PROFILES = Object.freeze({
+  default_claude: Object.freeze({
+    id: 'default_claude',
+    name: 'Claude娘',
+    aliases: Object.freeze(['Claude娘', '克勞德', 'Claude-chan', 'Claude']),
+    pitchOffset: 0.0,
+    rateMul: 1.0,
+    openaiVoice: 'shimmer',
+  }),
+  gpt_dragon: Object.freeze({
+    id: 'gpt_dragon',
+    name: 'GPT娘',
+    aliases: Object.freeze(['GPT娘', 'ChatGPT娘', 'GPT']),
+    pitchOffset: -0.04,
+    rateMul: 0.96,
+    openaiVoice: 'sage',
+  }),
+  gemini_starcat: Object.freeze({
+    id: 'gemini_starcat',
+    name: 'Gemini娘',
+    aliases: Object.freeze(['Gemini娘', 'Gemini']),
+    pitchOffset: 0.06,
+    rateMul: 1.05,
+    openaiVoice: 'nova',
+  }),
+  glm_z: Object.freeze({
+    id: 'glm_z',
+    name: 'GLM娘',
+    aliases: Object.freeze(['GLM娘', 'GLM娘（Z娘）', 'Z娘', '智譜娘', 'GLM', 'Z.AI']),
+    pitchOffset: -0.02,
+    rateMul: 0.97,
+    openaiVoice: 'alloy',
+  }),
+  kimi_prism: Object.freeze({
+    id: 'kimi_prism',
+    name: 'Kimi娘',
+    aliases: Object.freeze(['Kimi娘', 'Kimi']),
+    pitchOffset: 0.03,
+    rateMul: 0.99,
+    openaiVoice: 'coral',
+  }),
+  deepseek_whale: Object.freeze({
+    id: 'deepseek_whale',
+    name: 'DeepSeek娘',
+    aliases: Object.freeze(['DeepSeek娘', 'DeepSeek']),
+    pitchOffset: 0.01,
+    rateMul: 1.04,
+    openaiVoice: 'fable',
+  }),
+  qwen_fan: Object.freeze({
+    id: 'qwen_fan',
+    name: '千問娘',
+    aliases: Object.freeze(['千問娘', '通義千問娘', 'Qwen娘', 'Qwen']),
+    pitchOffset: -0.01,
+    rateMul: 0.95,
+    openaiVoice: 'shimmer',
+  }),
+  grok_vampaxe: Object.freeze({
+    id: 'grok_vampaxe',
+    name: 'Grok娘',
+    aliases: Object.freeze(['Grok娘', 'Grok']),
+    pitchOffset: -0.05,
+    rateMul: 1.04,
+    openaiVoice: 'ash',
+  }),
+});
+
+const customVoiceProfileMemory = new Map();
+
+function normalizeCustomVoicePatch(patch = {}) {
+  const pitchOffset = Math.round(Math.max(-0.15, Math.min(0.15, Number(patch?.pitchOffset) || 0)) * 100) / 100;
+  const rawRate = Number(patch?.rateMul);
+  const rateMul = Math.round(Math.max(0.8, Math.min(1.25, Number.isFinite(rawRate) && rawRate > 0 ? rawRate : 1.0)) * 100) / 100;
+  return { pitchOffset, rateMul };
+}
+
+function readCustomVoiceStore() {
+  const map = new Map(customVoiceProfileMemory);
+  if (typeof localStorage === 'undefined') return map;
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY_CUSTOM_VOICE_PROFILES) || '{}');
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+      for (const [k, v] of Object.entries(raw)) {
+        const key = String(k || '').trim().toLowerCase();
+        if (key && v && typeof v === 'object') map.set(key, normalizeCustomVoicePatch(v));
+      }
+    }
+  } catch {}
+  return map;
+}
+
+function writeCustomVoiceStore(map) {
+  customVoiceProfileMemory.clear();
+  for (const [k, v] of map) customVoiceProfileMemory.set(k, v);
+  if (typeof localStorage === 'undefined') return;
+  try {
+    const obj = {};
+    for (const [k, v] of map) obj[k] = v;
+    localStorage.setItem(STORAGE_KEY_CUSTOM_VOICE_PROFILES, JSON.stringify(obj));
+  } catch {}
+}
+
+/** 設定或更新自訂角色之專屬語音偏移（pitchOffset: [-0.15, 0.15], rateMul: [0.8, 1.25]）。 */
+export function setCustomHeroineVoiceProfile(characterName = '', patch = {}) {
+  const clean = String(characterName || '').trim().toLowerCase();
+  if (!clean) return null;
+  if (HEROINE_VOICE_PROFILES.default_claude.aliases.some((alias) => alias.toLowerCase() === clean)) {
+    return null;
+  }
+  const normalized = normalizeCustomVoicePatch(patch);
+  const store = readCustomVoiceStore();
+  if (normalized.pitchOffset === 0 && normalized.rateMul === 1) {
+    store.delete(clean);
+  } else {
+    store.set(clean, normalized);
+  }
+  writeCustomVoiceStore(store);
+  return { id: `custom_${clean}`, name: String(characterName || '').trim(), ...normalized };
+}
+
+export function getCustomHeroineVoiceProfile(characterName = '') {
+  const clean = String(characterName || '').trim().toLowerCase();
+  if (!clean) return null;
+  return readCustomVoiceStore().get(clean) || null;
+}
+
+export function clearCustomHeroineVoiceProfile(characterName = '') {
+  const clean = String(characterName || '').trim().toLowerCase();
+  if (!clean) return;
+  const store = readCustomVoiceStore();
+  store.delete(clean);
+  writeCustomVoiceStore(store);
+}
+
+/** 依目前女主角名稱解析語音偏移設定；自訂覆寫優先，未指定或預設回退至內建／Claude 基準。 */
+export function resolveHeroineVoiceProfile(characterName = '') {
+  const clean = String(characterName || '').trim().toLowerCase();
+  if (!clean) return HEROINE_VOICE_PROFILES.default_claude;
+  const builtin = Object.values(HEROINE_VOICE_PROFILES).find((profile) =>
+    profile.aliases.some((alias) => alias.toLowerCase() === clean),
+  );
+  const base = builtin || HEROINE_VOICE_PROFILES.default_claude;
+  if (base.id === 'default_claude' && HEROINE_VOICE_PROFILES.default_claude.aliases.some((a) => a.toLowerCase() === clean)) {
+    return HEROINE_VOICE_PROFILES.default_claude;
+  }
+  const custom = getCustomHeroineVoiceProfile(clean);
+  if (custom) {
+    return {
+      ...base,
+      id: builtin ? base.id : `custom_${clean}`,
+      name: String(characterName || '').trim() || base.name,
+      pitchOffset: custom.pitchOffset,
+      rateMul: custom.rateMul,
+    };
+  }
+  return base;
+}
 
 export const DEFAULT_VOICE_CONFIG = Object.freeze({
   enabled: false,
@@ -258,13 +419,14 @@ export function isSafeTtsEndpointUrl(urlString) {
 /**
  * 計算 Glassy 風格於不同語速與情緒下的最終語速／音高參數。
  */
-export function computeGlassyProsody(config = DEFAULT_VOICE_CONFIG, emotion = 'neutral') {
+export function computeGlassyProsody(config = DEFAULT_VOICE_CONFIG, emotion = 'neutral', characterName = '') {
   const cfg = normalizeVoiceConfig(config);
   const stylePreset = VOICE_STYLES[cfg.style] || VOICE_STYLES.glassy;
   const speedPreset = VOICE_SPEEDS[cfg.speed] || VOICE_SPEEDS.normal;
   const nuance = EMOTION_VOICE_NUANCE[emotion] || EMOTION_VOICE_NUANCE.neutral;
-  const rate = Math.round(clamp(speedPreset.rate * stylePreset.rateMultiplier * nuance.rateMul, 0.65, 1.5) * 100) / 100;
-  const pitch = Math.round(clamp(stylePreset.pitch + nuance.pitchDelta, 0.85, 1.25) * 100) / 100;
+  const heroine = resolveHeroineVoiceProfile(characterName);
+  const rate = Math.round(clamp(speedPreset.rate * stylePreset.rateMultiplier * nuance.rateMul * heroine.rateMul, 0.65, 1.5) * 100) / 100;
+  const pitch = Math.round(clamp(stylePreset.pitch + nuance.pitchDelta + heroine.pitchOffset, 0.85, 1.25) * 100) / 100;
   return {
     lang: cfg.language,
     style: cfg.style,
@@ -511,12 +673,12 @@ export function getWebSpeechDiagnostics(config = DEFAULT_VOICE_CONFIG, voicesOve
 /**
  * 建構本機 GPT-SoVITS api_v2 / IndexTTS 請求物件（AnimaVN 相容介面）。
  */
-export function buildLocalSovitsRequest(config, text, emotion = 'neutral') {
+export function buildLocalSovitsRequest(config, text, emotion = 'neutral', characterName = '') {
   const cfg = normalizeVoiceConfig(config);
   if (!isSafeTtsEndpointUrl(cfg.endpointUrl)) {
     throw new Error('語音服務網址不安全或格式無效（僅允許 https:// 或本機／區域網路 http://）。');
   }
-  const prosody = computeGlassyProsody(cfg, emotion);
+  const prosody = computeGlassyProsody(cfg, emotion, characterName);
   const body = {
     text: String(text || '').trim(),
     text_lang: cfg.language.toLowerCase().startsWith('en') ? 'en' : 'zh',
@@ -541,7 +703,7 @@ export function buildLocalSovitsRequest(config, text, emotion = 'neutral') {
 /**
  * 建構 ElevenLabs 官方 TTS 請求物件（Glassy 風格參數調校）。
  */
-export function buildElevenLabsRequest(config, apiKey, text, emotion = 'neutral') {
+export function buildElevenLabsRequest(config, apiKey, text, emotion = 'neutral', characterName = '') {
   const cfg = normalizeVoiceConfig(config);
   const key = String(apiKey || '').trim();
   if (!key) throw new Error('使用 ElevenLabs 配音前，請先在語音設定填寫 ElevenLabs API Key。');
@@ -551,7 +713,7 @@ export function buildElevenLabsRequest(config, apiKey, text, emotion = 'neutral'
   if (!isSafeTtsEndpointUrl(base)) {
     throw new Error('ElevenLabs 服務網址格式無效（需為 https://）。');
   }
-  const prosody = computeGlassyProsody(cfg, emotion);
+  const prosody = computeGlassyProsody(cfg, emotion, characterName);
   const preset = VOICE_STYLES.glassy.elevenLabs;
   const body = {
     text: String(text || '').trim(),
@@ -582,7 +744,7 @@ export function buildElevenLabsRequest(config, apiKey, text, emotion = 'neutral'
 /**
  * 建構 OpenAI / Kokoro-FastAPI / Fish Speech 相容 `/v1/audio/speech` 請求物件。
  */
-export function buildOpenAiCompatRequest(config, apiKey, text, emotion = 'neutral') {
+export function buildOpenAiCompatRequest(config, apiKey, text, emotion = 'neutral', characterName = '') {
   const cfg = normalizeVoiceConfig(config);
   const url = cfg.endpointUrl || 'https://api.openai.com/v1/audio/speech';
   if (!isSafeTtsEndpointUrl(url)) {
@@ -593,12 +755,13 @@ export function buildOpenAiCompatRequest(config, apiKey, text, emotion = 'neutra
   if (isOfficialOpenAi && !key) {
     throw new Error('呼叫 OpenAI 官方 TTS API 需要填寫 API Key。');
   }
-  const prosody = computeGlassyProsody(cfg, emotion);
+  const heroine = resolveHeroineVoiceProfile(characterName);
+  const prosody = computeGlassyProsody(cfg, emotion, characterName);
   const preset = VOICE_STYLES.glassy.openai;
   const model = cfg.modelId || preset.model;
   const body = {
     model,
-    voice: cfg.voiceId || preset.voice,
+    voice: cfg.voiceId || heroine.openaiVoice || preset.voice,
     input: String(text || '').trim(),
     speed: prosody.rate,
     response_format: 'mp3'
@@ -619,8 +782,9 @@ export function buildOpenAiCompatRequest(config, apiKey, text, emotion = 'neutra
   };
 }
 
-function makeClipKey(cfg, text, emotion) {
-  return [cfg.provider, cfg.language, cfg.style, cfg.speed, cfg.voiceId, cfg.modelId, cfg.refAudioPath, emotion || 'neutral', text].join('|');
+function makeClipKey(cfg, text, emotion, characterName = '') {
+  const heroineId = resolveHeroineVoiceProfile(characterName).id;
+  return [heroineId, cfg.provider, cfg.language, cfg.style, cfg.speed, cfg.voiceId, cfg.modelId, cfg.refAudioPath, emotion || 'neutral', text].join('|');
 }
 
 export class VoicePlayer {
@@ -639,6 +803,7 @@ export class VoicePlayer {
     this.failures = 0;
     this.lastError = '';
     this.lastSpokenRequest = null;
+    this.activeCharacterName = '';
     this.listeners = new Set();
     try {
       this.bus.setLevel('voice', this.config.volume);
@@ -666,8 +831,25 @@ export class VoicePlayer {
       paused: this.failures >= MAX_VOICE_FAILURES,
       lastError: this.lastError,
       cachedCount: this.clips.size,
-      hasLastLine: Boolean(this.lastSpokenRequest)
+      hasLastLine: Boolean(this.lastSpokenRequest),
+      activeCharacter: this.activeCharacterName
     };
+  }
+
+  setActiveCharacter(characterName = '') {
+    const next = String(characterName || '').trim();
+    if (this.activeCharacterName === next) return;
+    this.activeCharacterName = next;
+    this.emit();
+  }
+
+  setCustomCharacterProfile(characterName = '', patch = {}) {
+    const clean = String(characterName || '').trim();
+    if (!clean) return null;
+    const saved = setCustomHeroineVoiceProfile(clean, patch);
+    this.clips.clear();
+    this.emit();
+    return saved;
   }
 
   getConfig() {
@@ -746,7 +928,7 @@ export class VoicePlayer {
       const text = sanitizeTextForSpeech(line.spokenText || '');
       if (!text) continue;
       const emotion = line.emotion || 'neutral';
-      const key = makeClipKey(this.config, text, emotion);
+      const key = makeClipKey(this.config, text, emotion, this.activeCharacterName);
       if (!this.clips.has(key)) reqs.push({ key, text, emotion });
     }
     this.prefetchQueue = reqs.slice(0, 6);
@@ -803,11 +985,11 @@ export class VoicePlayer {
     const apiKey = loadVoiceApiKey(this.storage);
     let req;
     if (this.config.provider === 'local-sovits') {
-      req = buildLocalSovitsRequest(this.config, text, emotion);
+      req = buildLocalSovitsRequest(this.config, text, emotion, this.activeCharacterName);
     } else if (this.config.provider === 'elevenlabs') {
-      req = buildElevenLabsRequest(this.config, apiKey, text, emotion);
+      req = buildElevenLabsRequest(this.config, apiKey, text, emotion, this.activeCharacterName);
     } else if (this.config.provider === 'openai-compat') {
-      req = buildOpenAiCompatRequest(this.config, apiKey, text, emotion);
+      req = buildOpenAiCompatRequest(this.config, apiKey, text, emotion, this.activeCharacterName);
     } else {
       throw new Error(`不支援的外接語音引擎：${this.config.provider}`);
     }
@@ -879,7 +1061,7 @@ export class VoicePlayer {
     const synth = window.speechSynthesis;
     const voices = synth.getVoices ? synth.getVoices() : [];
     const pick = pickBestEnGbVoice(voices, this.config.webVoiceName, this.config.language);
-    const prosody = computeGlassyProsody(this.config, emotion);
+    const prosody = computeGlassyProsody(this.config, emotion, this.activeCharacterName);
 
     const utter = new window.SpeechSynthesisUtterance(text);
     utter.lang = prosody.lang;
@@ -977,7 +1159,7 @@ export class VoicePlayer {
       return false;
     }
 
-    const key = makeClipKey(this.config, clean, emotion);
+    const key = makeClipKey(this.config, clean, emotion, this.activeCharacterName);
     let audioBuf = this.clips.get(key) || null;
     if (!audioBuf) {
       try {

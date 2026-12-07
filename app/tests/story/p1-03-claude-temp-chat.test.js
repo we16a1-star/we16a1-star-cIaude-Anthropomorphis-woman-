@@ -119,7 +119,7 @@ test('P1-03/D15 案3：app.js 的網頁 provider 清單與文案都含 Claude，
   assert.match(webApp, /requireTemporaryChat:requiresTemporaryChat,temporaryReady:temporaryConfirmed/, '未確認不送出的旗標有傳給自動化流程');
 
   const required = [
-    '網頁模式可使用清單中的 13 家 AI 官網；臨時對話目前限 Claude、ChatGPT 與 Gemini。故事存檔保存在本機；官網資料處理仍依各供應商規則。',
+    '網頁模式可使用清單中的 14 家 AI 官網；臨時對話目前限 Claude、ChatGPT 與 Gemini。故事存檔保存在本機；官網資料處理仍依各供應商規則。',
     '臨時對話需要使用 AI 網頁版，請先切換到 Claude、Gemini 或 ChatGPT 網頁版。',
     '臨時對話故事只能透過已確認的 Claude、ChatGPT 或 Gemini 官網進行；API 模式不會被當成臨時對話。',
     '目前支援 Claude、ChatGPT 與 Gemini 官網的臨時對話；請切換網站，或選擇「保存記錄」。'

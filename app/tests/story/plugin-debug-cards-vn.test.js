@@ -21,7 +21,7 @@ import {
 import { parseVnScript } from '../../www/vn-script.js';
 import { LineRunner } from '../../www/line-runner.js';
 import { SceneImageGenerator, buildEnhancedImagePrompt, dataUrlToImageFile } from '../../www/image-gen.js';
-import { SceneAtmosphereEngine, resolveAtmospherePreset } from '../../www/scene-atmosphere.js';
+import { SceneAtmosphereEngine, resolveAtmospherePreset, resolveHeroineAtmosphereTheme } from '../../www/scene-atmosphere.js';
 
 function createMemoryStorage() {
   const map = new Map();
@@ -235,6 +235,25 @@ const tests = [
     });
     assert.equal(quick.name, '蘇澄');
     assert.ok(quick.firstMes.includes('蘇澄'));
+
+    const richQuick = createQuickCharacterCard({
+      name: '洛微',
+      tagline: '鐘樓維修師',
+      appearance: '茶褐色短髮配護目鏡與黃銅扳手別針',
+      personality: '急性子但極護短',
+      background: '負責修復每座百年書庫的自鳴鐘',
+      speakingStyle: '明快俐落',
+      catchphrase: '自稱「本技師」、句尾愛問「聽懂了沒？」',
+      likes: '冰拿鐵與機械軸承聲',
+      taboos: '不准在工作台旁邊喝熱湯',
+      rolePrompt: '維持職人爽朗感，不說空泛廢話。',
+      worldSetting: '齒輪滴答作響的高塔鐘樓書庫',
+      themeColor: '#e08a3c',
+    });
+    assert.ok(richQuick.stats.some((s) => s.label === '主題色' && s.value === '#E08A3C'));
+    assert.ok(richQuick.sections.some((s) => s.title === '外觀與服裝' && s.body.includes('護目鏡')));
+    assert.ok(richQuick.sections.some((s) => s.title === '喜好與禁忌' && s.body.includes('冰拿鐵')));
+    assert.ok(richQuick.sections.some((s) => s.title === '專屬世界觀' && s.body.includes('鐘樓')));
   }],
 
   ['Multi-Character VN Script Parser & LineRunner: 辨識已加入角色卡說話人與情緒標籤', async () => {
@@ -368,6 +387,21 @@ const tests = [
     assert.equal(atmo2.sceneKey, 'rainy-night');
     assert.ok(atmo2.particles.some((p) => p.kind === 'rain'));
     assert.ok(atmo2.particles.some((p) => p.kind === 'ember'));
+
+    // 7 位其他角色專屬粒子主題聯動，雨夜優先維持細雨，切回 Claude娘 恢復書庫浮塵
+    assert.equal(resolveHeroineAtmosphereTheme('Claude娘'), null);
+    assert.equal(resolveHeroineAtmosphereTheme('Gemini娘')?.particleMode, 'star-sparkle');
+    assert.equal(resolveHeroineAtmosphereTheme('Grok娘')?.particleMode, 'crimson-ember');
+    assert.equal(resolveHeroineAtmosphereTheme('Kimi娘')?.particleMode, 'prism-mote');
+    assert.equal(resolveHeroineAtmosphereTheme('DeepSeek娘')?.particleMode, 'deep-bubble');
+    assert.equal(resolveHeroineAtmosphereTheme('GPT娘')?.particleMode, 'silver-wisp');
+    assert.equal(resolveHeroineAtmosphereTheme('千問娘')?.particleMode, 'porcelain-petal');
+    assert.equal(resolveHeroineAtmosphereTheme('GLM娘')?.particleMode, 'constellation-dust');
+    atmo2.setScene('default');
+    atmo2.setHeroine('Gemini娘');
+    assert.ok(atmo2.particles.every((p) => p.kind === 'star-sparkle'));
+    atmo2.setHeroine('Claude娘');
+    assert.ok(atmo2.particles.every((p) => p.kind === 'dust-gold'));
   }]
 ];
 

@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 const read = name => readFileSync(new URL(`../../www/${name}`, import.meta.url), 'utf8');
 const multi = read('multi-char-system.js');
 const editorial = read('claude-editorial.css');
+const portraitAnim = read('portrait-anim.js');
 const plan = read('art-plan.css');
 const html = read('index.html');
 
@@ -36,4 +37,15 @@ test('自訂角色為獨立空白角色卡，不帶入 GLM 人設', () => {
   const handler = multi.slice(multi.indexOf("overlay.querySelector('#galOverlayQuickZBtn').onclick"), multi.indexOf("overlay.querySelector('#galOverlayOpenCastBtn').onclick"));
   assert.ok(handler.includes('openBlankCharacterCreate()'), '不應呼叫 GLM 專屬建卡');
   assert.ok(!handler.includes('create_z'), '不應帶入 GLM 標記');
+});
+
+test('名字框下方橘線已移除且圓形頭像泡泡關閉，同時保留全部表情素材檔', () => {
+  assert.ok(!editorial.includes('inset 0 -1.5px 0 rgba(200, 90, 38'), '名字框不應再有暖橘底部細線');
+  assert.ok(!editorial.includes('inset 0 -2px 0 var(--heroine-accent'), '名字框不應再有角色 accent 底部橘線');
+  assert.ok(portraitAnim.includes('SHOW_CIRCULAR_FACE_BUBBLE = false'), 'portrait-anim.js 應停用圓形頭像泡泡顯示');
+  assert.match(editorial, /#app #tab-story \.pa-face\s*\{[\s\S]*?display:\s*none !important;/, 'CSS 應隱藏圓形頭像泡泡容器');
+  for (let i = 1; i <= 4; i++) {
+    const faceUrl = new URL(`../../www/assets/expressions/g43-face-aff-${i}.webp`, import.meta.url);
+    assert.ok(existsSync(faceUrl), `表情素材仍須保留：g43-face-aff-${i}.webp`);
+  }
 });

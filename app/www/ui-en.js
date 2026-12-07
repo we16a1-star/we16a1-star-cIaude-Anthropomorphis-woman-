@@ -288,7 +288,7 @@ export const UI_EN = {
   '對話記錄': 'Conversation log',
   '臨時對話': 'Temporary chat',
   '保存記錄（預設）': 'Save log (default)',
-  '網頁模式可使用清單中的 13 家 AI 官網；臨時對話目前限 Claude、ChatGPT 與 Gemini。故事存檔保存在本機；官網資料處理仍依各供應商規則。': 'Web mode supports all 13 AI websites in the list. Temporary chats are currently available on Claude, ChatGPT and Gemini. Story saves stay on this device; website data is handled under each provider’s rules.',
+  '網頁模式可使用清單中的 14 家 AI 官網；臨時對話目前限 Claude、ChatGPT 與 Gemini。故事存檔保存在本機；官網資料處理仍依各供應商規則。': 'Web mode supports all 14 AI websites in the list. Temporary chats are currently available on Claude, ChatGPT and Gemini. Story saves stay on this device; website data is handled under each provider’s rules.',
   '官網使用臨時對話（本機照常存檔）': 'Use a temporary chat on the website (still saved locally)',
   '臨時對話：本機自動存檔': 'Temporary chat: auto-saved on this device.',
   '臨時': 'Temporary',
@@ -1381,5 +1381,13 @@ export const UI_EN = {
   '電影感微呼吸景深與柔和滑鼠視差': 'Cinematic subtle Ken Burns breath & soft mouse parallax',
   '左側文字保護暗角（左暗護字・右亮透人）': 'Left-side text readability vignette (clearer text & brighter portrait)',
   '背景時靜音': 'Mute in background',
-  '切換到背景時自動靜音所有聲音': 'Automatically mute all sound when the app goes to the background'
+  '切換到背景時自動靜音所有聲音': 'Automatically mute all sound when the app goes to the background',
+  '進階網站與模型設定': 'Advanced site & model settings',
+  '預設使用 AI 官方網站免費版免 Key；選好角色、AI 與序章即可直接開始。': 'Free AI Web mode is ready with no API key; pick your heroine, AI & prologue to begin.',
+  '進階設定': 'Advanced settings',
+  '非常簡單': 'Very easy',
+  '簡單': 'Easy',
+  '中等': 'Normal',
+  '困難': 'Hard',
+  '非常困難': 'Very hard'
 };

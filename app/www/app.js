@@ -60,7 +60,7 @@ import { evaluateRareGoodnight, RARE_GOODNIGHT_WARMUP_TURNS } from './night-cg.j
 import { evaluateBedroomScene, BEDROOM_SCENE_COOLDOWN_MS } from './bedroom-scene.js';
 import { ALBUM_ENTRIES, ALBUM_FREE_IDS, albumEntry, isAlbumUnlocked, albumImageSrc } from './album.js';
 import { normalizeWorldBook, normalizeWorldBookEntry, worldBookPromptLines, worldBookPreview, parseWorldBookImport, mergeWorldBookEntries, exportWorldBook } from './world-book.js';
-import { OUTPUT_TARGET, outputTargetLines, webPromptBudget } from './token-budget.js';
+import { OUTPUT_TARGET, outputTargetLines, webPromptBudget } from './token-budget.js'; import { isDefaultClaudeName, getHeroineStagePortrait, buildHeroineCarryState, buildWebEventClause } from './heroine-art.js';
 import { Capacitor } from '@capacitor/core';
 import { Browser } from '@capacitor/browser';
 import { Clipboard } from '@capacitor/clipboard';
@@ -101,6 +101,19 @@ import { claudeBus } from './event-bus.js';
 import { audioCoordinator } from './audio-coordinator.js'; import { bindQuickVolume, syncQuickVolume } from './vn-quick-volume.js'; import { createBackgroundMuteRow, bindBackgroundMuteSettings } from './bg-mute.js'; import { bindImmersiveBgmVolume } from './bgm-immersion-adjust.js'; import { bindStoryImmersion } from './story-immersion.js';
 import { parseStoryTurnReply, sanitizeChoices, clampAffectionDelta, isValidStoryTurnReply, extractStoryJson } from './turn-reply-parser.js';
 import { UI_EN } from './ui-en.js';
+import {
+  WEB_AI_PROVIDERS,
+  WEB_AI_URL,
+  normalizeWebAIProvider,
+  webAIProviderName,
+  webAIProviderShortName,
+  fillWebAIProviderSelect,
+  webModelCacheKey,
+  normalizeWebModelList,
+  normalizeManualWebModelNames,
+  mergeManualWebModels as mergeManualWebModelLists,
+} from './web-ai-providers.js';
+import { createUiScaleController } from './ui-zoom-text.js';
 // Harness 風格插件系統、後端檢查除錯面板、角色卡匯入（PNG/JSON）與多角色 VN 劇本解析
 import { pluginRegistry } from './plugin-registry.js';
 import { backendDebugger } from './backend-debug.js';
@@ -760,22 +773,6 @@ const webModelStateByProvider=new Map();
 // 使用者手打的模型清單：官網讀不到、改名或想先用自己的名稱時仍可選。
 // key = provider::mode，與即時清單分開保存；顯示時再合併，清除手動項目不會刪掉官網清單。
 const WEB_MANUAL_MODELS_KEY='claude_novel_web_manual_models_v1';
-function normalizeManualWebModelNames(value){
-  const raw=Array.isArray(value)?value:String(value||'').split(/[\n,，;；]+/);
-  const models=[];
-  for(const item of raw){
-    const name=String(item||'')
-      .replace(/^[\s•·*\-–—]+/,'')
-      .replace(/^\d+[.)、]\s+/,'')
-      .replace(/\s+/g,' ')
-      .trim()
-      .slice(0,120);
-    if(!name||models.includes(name))continue;
-    models.push(name);
-    if(models.length>=50)break;
-  }
-  return models;
-}
 function loadWebManualModels(){
   const map=new Map();
   try{
@@ -798,154 +795,21 @@ function saveWebManualModels(){
   }catch{}
 }
 function manualWebModelsFor(key){return webManualModelsByProvider.get(key)||[];}
-function mergeManualWebModels(info,key){
-  const raw=info&&typeof info==='object'?info:{};
-  const live=(Array.isArray(raw.models)?raw.models:[]).map(item=>String(item||'').trim()).filter(item=>item&&item.length<=120);
-  const manual=manualWebModelsFor(key);
-  const models=[...new Set([...manual,...live])].slice(0,80);
-  const liveCurrent=String(raw.current||'').trim().slice(0,120);
-  return {...raw,models,current:models.includes(liveCurrent)?liveCurrent:(models[0]||''),manualCount:manual.length,hasLiveCurrent:Boolean(liveCurrent&&models.includes(liveCurrent))};
-}
+function mergeManualWebModels(info,key){return mergeManualWebModelLists(info,manualWebModelsFor(key));}
 let webModelAutoRefreshTimer=0;
 let webModelAutoRefreshToken=0;
 let webModelAutoRefreshedAction='';
-function webModelCacheKey(provider,mode){return `${normalizeWebAIProvider(provider)}::${mode==='external'?'external':'embedded'}`;}
-function normalizeWebModelList(result){
-  const raw=Array.isArray(result)?result:(Array.isArray(result?.models)?result.models:[]);
-  const models=[...new Set(raw.map(item=>String(item&&typeof item==='object'?(item.name||item.label||item.model||''):(item||'')).trim()).filter(item=>item&&item.length<=120))].slice(0,50);
-  const current=String(result&&!Array.isArray(result)?(result.current||result.label||''):'').trim().slice(0,120);
-  return {models,current};
-}
-const WEB_UI_ZOOM_KEY='claude_novel_web_ui_zoom_v1';
-const WEB_UI_ZOOM_AUTO_KEY='claude_novel_web_ui_zoom_auto_v1';
-// 介面縮放（PC 版）：整個介面（按鈕／選單／對話／設定頁）一起放大縮小，70%～160%、
-// 每次調 5%；用 CSS zoom 等比縮放版面，不會出現「只有文字變大、版面留下空白」的問題。
-// v4.6.30 起預設「自適應」：依實際視窗大小對照基準尺寸（預設視窗 1280×820）自動縮放，
-// 小視窗自動縮小、大視窗自動放大，不用再手動調；按 A−／A+ 才切回手動。
-const WEB_UI_ZOOM_MIN=.7,WEB_UI_ZOOM_MAX=1.6,WEB_UI_ZOOM_STEP=.05;
-const WEB_UI_ZOOM_BASE_WIDTH=1280,WEB_UI_ZOOM_BASE_HEIGHT=820;
-let webUiZoomAuto=(()=>{
-  try{return localStorage.getItem(WEB_UI_ZOOM_AUTO_KEY)!=='off';}catch{return true;}
-})();
-let webUiZoom=(()=>{
-  const stored=localStorage.getItem(WEB_UI_ZOOM_KEY);
-  if(stored!==null){const value=Number(stored);if(Number.isFinite(value))return Math.min(WEB_UI_ZOOM_MAX,Math.max(WEB_UI_ZOOM_MIN,value));}
-  return 1;
-})();
-// 依可用視窗等比縮放：取寬、高比例較小者（避免其中一邊溢出），四捨五入到 5%。
-function computeAutoUiZoom(width,height){
-  const w=Number(width)>0?Number(width):(window.innerWidth||WEB_UI_ZOOM_BASE_WIDTH);
-  const h=Number(height)>0?Number(height):(window.innerHeight||WEB_UI_ZOOM_BASE_HEIGHT);
-  const raw=Math.min(w/WEB_UI_ZOOM_BASE_WIDTH,h/WEB_UI_ZOOM_BASE_HEIGHT);
-  return Math.round(Math.min(WEB_UI_ZOOM_MAX,Math.max(WEB_UI_ZOOM_MIN,raw))*20)/20;
-}
-function applyWebUiZoom(){
-  if(webUiZoomAuto)webUiZoom=computeAutoUiZoom();
-  webUiZoom=Math.round(Math.min(WEB_UI_ZOOM_MAX,Math.max(WEB_UI_ZOOM_MIN,webUiZoom))*20)/20;
-  // zoom 作用在 body：html 不縮放、背景跟隨主題色（style.css html{background:var(--bg)}），
-  // 縮小時露出的視窗外框就是 App 自己的底色（深色主題不再出現米白外框）。
-  document.body.style.zoom=String(webUiZoom);
-  // zoom 套用後，dvh／vh 與固定定位的元素需要一次 resize 事件才會重算；
-  // 開啟 App 或改變縮放時立即補發，版面直接呈現正確樣子、不出現重疊。
-  requestAnimationFrame(()=>{try{window.dispatchEvent(new Event('resize'));}catch{}});
-  try{localStorage.setItem(WEB_UI_ZOOM_KEY,String(webUiZoom));}catch{}
-  // HUD 的 A−／A+（百分比）就是介面縮放控制：標籤顯示縮放百分比，端點時淡化按鈕。
-  const label=typeof $==='function'?$('storyTextQuickSizeLabel'):null;
-  if(label){
-    label.textContent=(webUiZoomAuto?uiText('自動')+' ':'')+Math.round(webUiZoom*100)+'%';
-    const hint=uiText(webUiZoomAuto?'依視窗大小自動縮放；點一下改為手動 100%':'點一下恢復自動縮放');
-    label.setAttribute('title',hint);
-    label.setAttribute('aria-label',hint);
-    label.dataset.auto=webUiZoomAuto?'on':'off';
-  }
-  if(typeof $==='function'){
-    const atMin=webUiZoom<=WEB_UI_ZOOM_MIN+.001,atMax=webUiZoom>=WEB_UI_ZOOM_MAX-.001;
-    for(const [id,off] of [['storyTextShrinkQuickBtn',atMin],['storyTextGrowQuickBtn',atMax]]){
-      const btn=$(id);
-      if(!btn)continue;
-      btn.setAttribute('aria-disabled',off?'true':'false');
-      btn.style.opacity=off?'.35':'';
-      btn.style.cursor=off?'not-allowed':'';
-    }
-  }
-}
-// A−／A+ 是明確的手動意圖：關閉自適應，並記住手動比例。
-function stepWebUiZoom(direction){
-  webUiZoomAuto=false;
-  try{localStorage.setItem(WEB_UI_ZOOM_AUTO_KEY,'off');}catch{}
-  webUiZoom=Math.round((webUiZoom+direction*WEB_UI_ZOOM_STEP)*20)/20;
-  applyWebUiZoom();
-}
-function setWebUiZoomAuto(on){
-  webUiZoomAuto=on!==false;
-  try{localStorage.setItem(WEB_UI_ZOOM_AUTO_KEY,webUiZoomAuto?'on':'off');}catch{}
-  webUiZoom=computeAutoUiZoom();
-  applyWebUiZoom();
-}
-// 點百分比／Ctrl+Alt+0：恢復自適應（依視窗大小）；已經是自適應時回到手動 100%。
-function resetWebUiZoom(){
-  if(webUiZoomAuto){
-    webUiZoomAuto=false;
-    try{localStorage.setItem(WEB_UI_ZOOM_AUTO_KEY,'off');}catch{}
-    webUiZoom=1;
-    applyWebUiZoom();
-    return;
-  }
-  setWebUiZoomAuto(true);
-}
-// 視窗大小改變（最大化、拖曳、換螢幕）時即時重算；放大／縮小後若比例沒變就不重套，
-// 避免 applyWebUiZoom 補發的 resize 造成無限循環。
-let webUiZoomAutoTimer=0;
-window.addEventListener('resize',()=>{
-  if(!webUiZoomAuto)return;
-  clearTimeout(webUiZoomAutoTimer);
-  webUiZoomAutoTimer=setTimeout(()=>{
-    if(!webUiZoomAuto)return;
-    if(computeAutoUiZoom()!==webUiZoom)applyWebUiZoom();
-  },120);
-});
-applyWebUiZoom();
-// 文字大小（全介面）：七段（85／92.5／100／115／135／160／200%），以 --story-font-scale 同步縮放
-// 故事描述區與選單／面板／對話框等全介面文字；僅動字級、不動版面結構（E11 批4）。
-const STORY_TEXT_SIZE_KEY='claude_novel_story_text_size_v1';
-const STORY_TEXT_SIZES=['xs','s','m','l','xl','xxl','xxxl'];
-const STORY_TEXT_SCALES={xs:.85,s:.925,m:1,l:1.15,xl:1.35,xxl:1.6,xxxl:2};
-let storyTextSize=(()=>{const stored=localStorage.getItem(STORY_TEXT_SIZE_KEY);return STORY_TEXT_SIZES.includes(stored)?stored:'m';})();
-// E11（批5）：端點禁用態——85% 禁 A-、200% 禁 A+（α.35＋not-allowed；僅呈現，級距七段不變）。
-function storyTextSizeAtMin(){return STORY_TEXT_SIZES.indexOf(storyTextSize)<=0;}
-function storyTextSizeAtMax(){return STORY_TEXT_SIZES.indexOf(storyTextSize)>=STORY_TEXT_SIZES.length-1;}
-function syncStoryTextSizeButtons(){
-  const pairs=[['storyTextShrinkBtn',storyTextSizeAtMin()],['storyTextGrowBtn',storyTextSizeAtMax()]];
-  for(const [id,off] of pairs){
-    const btn=typeof $==='function'?$(id):null;
-    if(!btn)continue;
-    btn.setAttribute('aria-disabled',off?'true':'false');
-    btn.style.opacity=off?'.35':'';
-    btn.style.cursor=off?'not-allowed':'';
-  }
-}
-function applyStoryTextSize(){
-  const scale=STORY_TEXT_SCALES[storyTextSize]||1;
-  document.documentElement.style.setProperty('--story-font-scale',String(scale));
-  try{localStorage.setItem(STORY_TEXT_SIZE_KEY,storyTextSize);}catch{}
-  const label=$('storyTextSizeLabel');
-  if(label)label.textContent=Math.round(scale*100)+'%';
-  syncStoryTextSizeButtons();
-}
-function stepStoryTextSize(direction){
-  const index=STORY_TEXT_SIZES.indexOf(storyTextSize);
-  if((direction<0&&storyTextSizeAtMin())||(direction>0&&storyTextSizeAtMax()))return;
-  const next=Math.max(0,Math.min(STORY_TEXT_SIZES.length-1,index+direction));
-  if(next===index)return;
-  storyTextSize=STORY_TEXT_SIZES[next];
-  applyStoryTextSize();
-}
-// 點百分比或按 Ctrl+0 一鍵回到 100%；避免使用者停在 85%／200% 端點時以為按鈕壞掉。
-function resetStoryTextSize(){
-  storyTextSize='m';
-  applyStoryTextSize();
-}
-applyStoryTextSize();
+// 介面等比縮放與全介面 7 段字級控制已抽離至 ui-zoom-text.js
+const {
+  applyWebUiZoom,
+  stepWebUiZoom,
+  setWebUiZoomAuto,
+  resetWebUiZoom,
+  applyStoryTextSize,
+  stepStoryTextSize,
+  resetStoryTextSize,
+  syncStoryTextSizeButtons,
+} = createUiScaleController({ $: id => $(id), uiText: s => uiText(s) });
 let manualClipboardPasteInProgress=false;
 let webAutoReplyRetryTimer=null;
 // 待辦面板上次繪製的回合鍵：只在換回合時重置捲動，避免重繪時把玩家正在看的位置拉走。
@@ -957,7 +821,7 @@ async function readClipboardText(){if(isAndroidApp()){const result=await Clipboa
 function normalizeWebBrowserMode(mode,provider=''){
   // Google OAuth 不允許嵌入式 user-agent。Gemini 與提供 Google 登入的 Claude
   // 一律使用外部 Chrome／Edge，避免帳號登入被 Google 擋下；其他官網可選 App 內瀏覽器。
-  if(['gemini','anthropic'].includes(normalizeWebAIProvider(provider))&&!isAndroidApp()&&window.claudeDesktop?.isDesktop)return 'external';
+  if(['gemini','aistudio','anthropic'].includes(normalizeWebAIProvider(provider))&&!isAndroidApp()&&window.claudeDesktop?.isDesktop)return 'external';
   return mode==='external'||isAndroidApp()||!window.claudeDesktop?.isDesktop?'external':'embedded';
 }
 async function openAiWebsite(provider,mode=webBrowserMode){
@@ -1033,7 +897,7 @@ async function switchGoogleAccountFromSettings(){
   setWebConnectionBusy(true);
   setWebConnectionStatus(uiText('正在開啟 Google 帳號選擇器…'));
   try{
-    const chooser='https://accounts.google.com/AccountChooser?continue='+encodeURIComponent('https://gemini.google.com/app');
+    const chooser='https://accounts.google.com/AccountChooser?continue='+encodeURIComponent(provider==='aistudio'?WEB_AI_URL.aistudio:WEB_AI_URL.gemini);
     const result=await window.claudeDesktop.reconnectAutomationBrowser({provider,url:chooser});
     setWebConnectionStatus(uiText('已開啟 Google 帳號選擇器；選好帳號後會自動回到 Gemini。')+(result.tab?.url?'（'+result.tab.url.slice(0,60)+'）':''));
   }catch(error){
@@ -1704,25 +1568,16 @@ function renderCharacterName(){
   }catch{}
   const profileTitle=$('profileCharacterName');
   if(profileTitle)profileTitle.textContent=display;
+  const exitKicker=document.querySelector('#storyExitScreen .story-exit-kicker');
+  if(exitKicker)exitKicker.textContent=uiLanguage==='en'?`${display}\u2019s Story`:`${display}的故事`;
   const profileInput=$('profileCharacterNameInput');
   if(profileInput&&document.activeElement!==profileInput)profileInput.value=raw;
   const workshopInput=$('workshopCharacterName');
   if(workshopInput&&document.activeElement!==workshopInput)workshopInput.value=raw;
 }
-function saveProfileCharacterName(){
-  const input=$('profileCharacterNameInput');
-  if(!input)return;
-  const name=normalizeCharacterName(input.value);
-  if(!name){alert(uiText('請設定角色名稱。'));return;}
-  state.characterName=name;
-  if(!save()){render();return;}
-  render();
-}
-function resetProfileCharacterName(){
-  state.characterName=DEFAULT_CHARACTER_NAME;
-  if(!save()){render();return;}
-  render();
-}
+function notifyHeroineChanged(){voicePlayer.setActiveCharacter(state.characterName||DEFAULT_CHARACTER_NAME);try{window.dispatchEvent(new CustomEvent('heroine:changed',{detail:{name:activeCharacterName(),isDefault:isDefaultClaudeName(state.characterName)}}));}catch{}}
+function saveProfileCharacterName(){const input=$('profileCharacterNameInput');if(!input)return;const name=normalizeCharacterName(input.value);if(!name){alert(uiText('請設定角色名稱。'));return;}state.characterName=name;if(!save()){render();return;}render();notifyHeroineChanged();}
+function resetProfileCharacterName(){state.characterName=DEFAULT_CHARACTER_NAME;if(!save()){render();return;}render();notifyHeroineChanged();}
 function renderWorldSetting(){
   const raw=String(state.worldSetting||DEFAULT_WORLD_SETTING);
   const profileInput=$('profileWorldSetting');
@@ -1878,31 +1733,7 @@ async function testAiConnection(id,button){
     if(button){button.disabled=false;button.textContent=uiText('測試連線');}
   }
 }
-// ==== SECTION 8｜網頁模式：13 家官網清單、提示詞、模型、回覆解析與接回 ====
-const WEB_AI_PROVIDERS=[
-  {id:'openai',name:'ChatGPT',url:'https://chatgpt.com/auth/login'},
-  {id:'anthropic',name:'Claude',url:'https://claude.ai/login'},
-  {id:'gemini',name:'Google Gemini',url:'https://gemini.google.com/app'},
-  {id:'deepseek',name:'DeepSeek',url:'https://chat.deepseek.com/'},
-  {id:'grok',name:'Grok',url:'https://grok.com/'},
-  {id:'qwen',name:'Qwen',url:'https://chat.qwen.ai/'},
-  {id:'mistral',name:'Mistral Le Chat',url:'https://chat.mistral.ai/chat'},
-  {id:'copilot',name:'Microsoft Copilot',url:'https://copilot.com/'},
-  {id:'perplexity',name:'Perplexity',url:'https://www.perplexity.ai/'},
-  {id:'meta',name:'Meta AI',url:'https://www.meta.ai/'},
-  {id:'kimi',name:'Kimi',url:'https://www.kimi.com/'},
-  {id:'glm',name:'Z.ai / GLM',url:'https://chat.z.ai/'},
-  {id:'doubao',name:'Doubao (豆包)',url:'https://www.doubao.com/'}
-];
-const WEB_AI_URL=Object.fromEntries(WEB_AI_PROVIDERS.map(item=>[item.id,item.url]));
-function normalizeWebAIProvider(id){return WEB_AI_PROVIDERS.some(item=>item.id===id)?id:'openai';}
-function webAIProviderName(id){return WEB_AI_PROVIDERS.find(item=>item.id===normalizeWebAIProvider(id))?.name||'ChatGPT';}
-function fillWebAIProviderSelect(select,selected){
-  if(!select)return;
-  const current=normalizeWebAIProvider(selected);
-  select.replaceChildren(...WEB_AI_PROVIDERS.map(item=>{const option=document.createElement('option');option.value=item.id;option.textContent=item.name;return option;}));
-  select.value=current;
-}
+// ==== SECTION 8｜網頁模式：14 家官網清單已抽離至 web-ai-providers.js，此區為提示詞、模型、回覆解析與接回 ====
 function compactWebPromptText(value, limit, fromEnd=false){
   const text=String(value||'').trim();
   return text.length<=limit?text:text.slice(fromEnd?-limit:0,fromEnd?undefined:limit).trim()+'…';
@@ -1949,15 +1780,16 @@ function buildWebPrompt(action,saving=false){
   const name=state.characterName||DEFAULT_CHARACTER_NAME;
   const recent=state.history.slice(-budget.historyEntries);
   // Gemini 官網生成較慢且 JSON 易錯：瘦身上下文以提升速度與穩定度。
-  const isGeminiWeb=normalizeWebAIProvider(state.webProvider)==='gemini';
+  const isGeminiWeb=['gemini','aistudio'].includes(normalizeWebAIProvider(state.webProvider));
   const transcriptLimit=isGeminiWeb?budget.geminiTranscriptChars:budget.transcriptChars;
   const transcript=compactWebPromptText(recent.map(x=>(x.role==='user'?'玩家':x.role==='ending'?'結局':name)+'：'+String(x.text||'')).join('\n'),transcriptLimit,true);
   const isOpening=!state.history.length&&(!action||action==='__OPENING__');
   const chosen=action&&action!=='__OPENING__'?String(action).slice(0,2000):isOpening?'依序章風格開始故事，不要假設玩家已經採取行動。':'請接續目前故事。';
   const rawProfile=state.characterProfile||DEFAULT_CHARACTER_PROFILE;
-  const compactProfile=state.claudePersonaMode==='tsundere'?COMPACT_HIGH_TSUNDERE_CHARACTER_PROFILE:COMPACT_DEFAULT_CHARACTER_PROMPT;
-  const modeNote=state.claudePersonaMode==='tsundere'&&rawProfile!==DEFAULT_CHARACTER_PROFILE?' 一般小事採用傲嬌濃度調高模式：嘴上挑剔、實際仔細幫忙、被看出用心時否認；正事保持準確並尊重界線。':'';
-  const profileBase=rawProfile===DEFAULT_CHARACTER_PROFILE?compactProfile:String(rawProfile).trim()+modeNote;
+  const isDefaultClaude=isDefaultClaudeName(name);
+  const compactProfile=isDefaultClaude&&state.claudePersonaMode==='tsundere'?COMPACT_HIGH_TSUNDERE_CHARACTER_PROFILE:COMPACT_DEFAULT_CHARACTER_PROMPT;
+  const modeNote=isDefaultClaude&&state.claudePersonaMode==='tsundere'&&rawProfile!==DEFAULT_CHARACTER_PROFILE?' 一般小事採用傲嬌濃度調高模式：嘴上挑剔、實際仔細幫忙、被看出用心時否認；正事保持準確並尊重界線。':'';
+  const profileBase=rawProfile===DEFAULT_CHARACTER_PROFILE&&isDefaultClaude?compactProfile:String(rawProfile).trim()+modeNote;
   const profile=withCharacterBoundary(profileBase)+characterCardsUseText();
   const rawWorld=state.worldSetting||DEFAULT_WORLD_SETTING;
   const world=rawWorld===DEFAULT_WORLD_SETTING?COMPACT_DEFAULT_WORLD_PROMPT:String(rawWorld).trim();
@@ -2006,9 +1838,12 @@ function buildWebPrompt(action,saving=false){
   // 輸出字數改用「明確區間」而不是「至少500字、可以更長」：
   // 模型看到只有下限時常寫到 800～1200 字，多出來的尾段全是費用。區間與 API 模式共用同一組數字。
   const target=outputTargetLines(uiLanguage);
+  const claudeEventEn=`eventFlag must be null or letter|moon_bird|outing_memory|magic_touch|vow|goodnight|night_chat_reading|cheek_pinch|lakeside_sunset. Already completed one-shot flags: ${normalizeSeenStoryEventFlags(state.storyEventSeen).join(', ')||'none'}.`;
+  const claudeEventZh=`eventFlag 必須是 null 或 letter／moon_bird／outing_memory／magic_touch／vow／goodnight／night_chat_reading／cheek_pinch／lakeside_sunset；已完成的一次性事件：${normalizeSeenStoryEventFlags(state.storyEventSeen).join('、')||'無'}。`;
+  const eventClause=isDefaultClaude?buildWebEventClause(true,uiLanguage,normalizeSeenStoryEventFlags(state.storyEventSeen))||(uiLanguage==='en'?claudeEventEn:claudeEventZh):buildWebEventClause(false,uiLanguage);
   const outputRule=uiLanguage==='en'
-    ?`${target.length} ${target.choices} JSON only: fields narration, affectionDelta, choices (exactly 7 distinct), ending, endingText, memory, emotion, intensity, eventFlag. eventFlag must be null or letter|moon_bird|outing_memory|magic_touch|vow|goodnight|night_chat_reading|cheek_pinch|lakeside_sunset. It is a proposal only; the game enforces affection/time gates, one-shot history, and cooldowns. Use letter for opening/reading a letter; moon_bird only for the one-time magical bird at night; outing_memory for a one-time outing memory; magic_touch only for the one-time magical panel event at night; vow only for a major confession/pledge milestone; goodnight only when the night winds down and affection is 75 or above (at most once every 7 story days; the game picks 36455 or 36628 from the player's setting); night_chat_reading only for quiet bedtime reading together at night with affection 50 or above; cheek_pinch only when the player actually pinches or teases her cheek in daytime; lakeside_sunset only for a one-time lakeside sunset outing with affection 50 or above. Otherwise null. Already completed one-shot flags: ${normalizeSeenStoryEventFlags(state.storyEventSeen).join(', ')||'none'}. emotion is neutral|happy|proud|shy|surprised|dizzy|curious|focused|worried|tender; focused means reading, solving, thinking carefully, or attentively listening, curious means genuine interest or a question, worried means gentle concern, and tender means warm affection. intensity is an integer 1-3: use 1 for subtle, 2 for clear, 3 only for a strong moment; neutral uses 1. Keep narration, emotion and intensity consistent. Declining or setting a boundary alone never lowers affection. No text outside JSON.`
-    :`${target.length} ${target.choices} 只輸出JSON：narration、affectionDelta、choices（5 個）、ending、endingText、memory、emotion、intensity、eventFlag。eventFlag 必須是 null 或 letter／moon_bird／outing_memory／magic_touch／vow／goodnight／night_chat_reading／cheek_pinch／lakeside_sunset；它只是事件提議，遊戲端會檢查好感、時段、一次性狀態與冷卻。拆信／讀信用 letter；夜間一次性信鳥用 moon_bird；外出回憶用 outing_memory；夜間魔法面板一次性事件用 magic_touch；重大誓約或告白里程碑才用 vow；晚安收尾且好感 75 以上才用 goodnight（每 7 個故事日最多一次；遊戲依玩家設定選 36455 或 36628）；夜間一起蓋被讀書、好感 50 以上用 night_chat_reading；玩家實際在白天捏臉或戳臉頰時才用 cheek_pinch；好感 50 以上的湖畔夕陽一次性外出用 lakeside_sunset；其他情形用 null。已完成的一次性事件：${normalizeSeenStoryEventFlags(state.storyEventSeen).join('、')||'無'}。emotion 限 neutral／happy／proud／shy／surprised／dizzy／curious／focused／worried／tender；focused 用於閱讀、思考解題或認真聆聽，curious 用於真正好奇或發問，worried 用於關懷擔憂，tender 用於溫柔深情。intensity 是 1～3 整數：1 輕微、2 明顯、3 僅重大情緒時用；neutral 用 1。旁白、emotion、intensity 必須一致。婉拒或表達界線本身不扣好感。只輸出 JSON 本體。`;
+    ?`${target.length} ${target.choices} JSON only: fields narration, affectionDelta, choices (exactly 7 distinct), ending, endingText, memory, emotion, intensity, eventFlag. ${eventClause} emotion is neutral|happy|proud|shy|surprised|dizzy|curious|focused|worried|tender; focused means reading, solving, thinking carefully, or attentively listening, curious means genuine interest or a question, worried means gentle concern, and tender means warm affection. intensity is an integer 1-3: use 1 for subtle, 2 for clear, 3 only for a strong moment; neutral uses 1. Keep narration, emotion and intensity consistent. Declining or setting a boundary alone never lowers affection. No text outside JSON.`
+    :`${target.length} ${target.choices} 只輸出JSON：narration、affectionDelta、choices（5 個）、ending、endingText、memory、emotion、intensity、eventFlag。${eventClause} emotion 限 neutral／happy／proud／shy／surprised／dizzy／curious／focused／worried／tender；focused 用於閱讀、思考解題或認真聆聽，curious 用於真正好奇或發問，worried 用於關懷擔憂，tender 用於溫柔深情。intensity 是 1～3 整數：1 輕微、2 明顯、3 僅重大情緒時用；neutral 用 1。旁白、emotion、intensity 必須一致。婉拒或表達界線本身不扣好感。只輸出 JSON 本體。`;
   const opening=isOpening?openingStylePrompt(state.openingStyle,uiLanguage):''; const craft=craftRules(uiLanguage);
   // 追加九：世界書（命中關鍵詞才注入，支援 AnimaVN 正則／遞迴與 {{char}}/{{user}} 宏展開）；未使用時完全不追加行（逐字元相容）。
   const wbMacroEnv = createMacroEnv({
@@ -2177,7 +2012,7 @@ async function prepareWebPrompt(action, statusMessage='', {forceOpen=false}={}){
         statusMessage=(webAutoFlow
           ?uiText('請在剛開啟的外部 Chrome／Edge 視窗完成 Claude 登入（或使用你已保存的帳密自動登入）；登入後會自動建立無痕對話、送出目前回合並接回。App 不會預設任何帳號。')
           :uiText('請在剛開啟的外部 Chrome／Edge 視窗完成 Claude 登入；登入後再按一次送出。App 不會預設任何帳號。'))+' ';
-      }else if(browserMode==='external'&&provider==='gemini'&&webAutoFlow){
+      }else if(browserMode==='external'&&(provider==='gemini'||provider==='aistudio')&&webAutoFlow){
         // 第一次使用時自動化瀏覽器還沒登入，官網不會出現臨時對話控制項。
         // 不在這裡中止：先讓外部視窗完成 Google 登入，主程序會在登入後重新建立並確認臨時對話。
         statusMessage=uiText('請在剛開啟的外部 Chrome／Edge 視窗完成 Google 登入；登入後會自動確認臨時對話、送出目前回合並接回。不需要 Windows PIN。')+' ';
@@ -2333,7 +2168,7 @@ async function switchPendingWebProvider(provider,requestedBrowserMode=webBrowser
   const pendingSelect=$('pendingWebProvider');if(pendingSelect)pendingSelect.value=nextProvider;
   const pendingBrowserSelect=$('pendingWebBrowserMode');
   if(pendingBrowserSelect){
-    const externalOnly=['gemini','anthropic'].includes(nextProvider);
+    const externalOnly=['gemini','aistudio','anthropic'].includes(nextProvider);
     const embeddedOption=pendingBrowserSelect.querySelector('option[value="embedded"]');
     if(embeddedOption)embeddedOption.disabled=externalOnly;
     pendingBrowserSelect.value=webBrowserMode;
@@ -3206,7 +3041,7 @@ async function switchSlot(id) {
   webAutoQueuedReply='';
   webAutoSendArmed=false;
   webAutoFlowSubmitted=false;webAutoFlowWatchOnly=false;webAutoWatchRetryCount=0;webAutoLastTurnKey='';
-  settings(); render();
+  settings(); render(); notifyHeroineChanged();
   refreshTimeTheme();
 }
 async function createSlot(name) {
@@ -3228,7 +3063,7 @@ async function createSlot(name) {
   webAutoQueuedReply='';
   webAutoSendArmed=false;
   webAutoFlowSubmitted=false;webAutoFlowWatchOnly=false;webAutoWatchRetryCount=0;webAutoLastTurnKey='';
-  settings(); render();
+  settings(); render(); notifyHeroineChanged();
   refreshTimeTheme();
 }
 function checkpointStory(){
@@ -3393,7 +3228,7 @@ function resumeStory(){
   if(queued)setTimeout(()=>queueWebAutoReply(queued),0);
 }
 function restartBaseState(){
-  return {...fresh(),provider:state.provider,model:state.model,apiBase:state.apiBase,aiConnectionId:state.aiConnectionId,aiMode:state.aiMode,webProvider:state.webProvider,promptHistory:state.promptHistory,characterPortrait:state.characterPortrait,customModels:state.customModels,modelConfigs:state.modelConfigs,characterName:state.characterName,characterProfile:state.characterProfile,claudePersonaMode:state.claudePersonaMode,worldSetting:state.worldSetting,storyTemplate:state.storyTemplate,characterSheet:state.characterSheet,difficulty:state.difficulty,temperature:state.temperature,topP:state.topP,maxTokens:state.maxTokens,responseMode:state.responseMode||'fast',promptMode:state.promptMode,openingStyle:state.openingStyle,openingCustomPrompt:state.openingCustomPrompt,worldBook:state.worldBook,authorNote:state.authorNote,promptTweaks:state.promptTweaks,undoToolsEnabled:state.undoToolsEnabled,historyEditEnabled:state.historyEditEnabled,letterEventEnabled:state.letterEventEnabled===true};
+  return {...fresh(),...buildHeroineCarryState(state),provider:state.provider,model:state.model,apiBase:state.apiBase,aiConnectionId:state.aiConnectionId,aiMode:state.aiMode,webProvider:state.webProvider,promptHistory:state.promptHistory,customModels:state.customModels,modelConfigs:state.modelConfigs,difficulty:state.difficulty,temperature:state.temperature,topP:state.topP,maxTokens:state.maxTokens,responseMode:state.responseMode||'fast',promptMode:state.promptMode,openingStyle:state.openingStyle,openingCustomPrompt:state.openingCustomPrompt,undoToolsEnabled:state.undoToolsEnabled,historyEditEnabled:state.historyEditEnabled,letterEventEnabled:state.letterEventEnabled===true};
 }
 function restartCurrentStory(){
   if(busy){alert(uiText('AI 正在生成；請等這一回合完成後再重新開局。'));return false;}
@@ -3415,7 +3250,7 @@ function restartCurrentStory(){
     return false;
   }
   setGameMenu(false);
-  render();
+  render(); notifyHeroineChanged();
   refreshTimeTheme();
   return true;
 }
@@ -3465,18 +3300,20 @@ function insertInputTemplate(kind){
 }
 function setStatus(text='') { $('userLabel').textContent = text || uiText('本機使用 · 不需登入'); }
 function renderCharacterPortrait(){
+  const isClaude=isDefaultClaudeName(state.characterName);
+  const builtinStage=!isClaude?getHeroineStagePortrait(state.characterName):'';
   const custom=normalizeCharacterPortrait(state.characterPortrait);
-  const src=custom||'assets/portrait.webp';
+  const hasCustom=Boolean(custom||builtinStage);
+  const noCustomImg=!isClaude&&!hasCustom;
+  const src=custom||builtinStage||(isClaude?'assets/portrait.webp':'data:image/gif;base64,R0lGODlhAQABAAAAACw=');
   for(const image of [$('storyPortrait'),$('profilePortrait')])if(image){image.src=src;image.alt=activeCharacterName();}
-  // G16：開始介面用專屬立繪；使用者換了自訂角色圖時，開始介面也改顯示他的圖
   const startImage=$('startPortrait');if(startImage)startImage.alt=activeCharacterName();
-  const hasCustom = Boolean(custom);
-  const tab = $('tab-story');
+  const tab=$('tab-story');
   if(tab){
-    tab.classList.toggle('has-custom-portrait', hasCustom);
-    // WP4：檢測是否具備透明通道（PNG 或 WebP）
-    const isTransparent = hasCustom && (/^data:image\/(?:png|webp)/i.test(custom) || state.customPortraitTransparent === true);
-    tab.classList.toggle('is-transparent-portrait', isTransparent);
+    tab.classList.toggle('has-custom-portrait',hasCustom);
+    tab.classList.toggle('is-non-claude-heroine',!isClaude);
+    tab.classList.toggle('no-custom-portrait-image',noCustomImg);
+    tab.classList.toggle('is-transparent-portrait',hasCustom&&(Boolean(builtinStage)||/^data:image\/(?:png|webp)/i.test(custom)||state.customPortraitTransparent===true));
   }
   const badge=$('customPortraitBadge');if(badge)badge.hidden=!hasCustom;
 }
@@ -3629,6 +3466,7 @@ function updateStageSceneLabel() {
   label.innerHTML = '<span aria-hidden="true">✦</span> ' + esc(room) + (slotName ? ' · ' + esc(slotName) : '');
 }
 function render() {
+  voicePlayer.setActiveCharacter(state.characterName||DEFAULT_CHARACTER_NAME);
   renderCharacterName();
   renderWorldSetting();
   renderProfileProfile();
@@ -3785,17 +3623,18 @@ function render() {
   const giftPanels=(state.giftConversations||[]).map((conversation,index)=>`<section class="gift-conversation" aria-label="禮物對話"><b>🎁 ${uiText('禮物對話')}</b><p>${esc(uiLanguage==="en"?conversation.hintEn:conversation.hint)}</p><small>${uiText('選一份禮物送給她')}</small><div class="gift-options">${conversation.options.map(option=>`<button type="button" class="choice-btn gift-choice" data-gift-event="${esc(conversation.id)}" data-gift-option="${esc(option.id)}" ${state.pendingAction?"disabled":""}>${uiText('送出禮物')}：${esc(uiLanguage==="en"?option.nameEn:option.name)}</button>`).join('')}</div></section>`).join('');
   const webStepsHtml=(isAndroidApp()?WEB_AI_GUIDE_STEPS_ANDROID:WEB_AI_GUIDE_STEPS).map(step=>`<li>${uiText(step)}</li>`).join('');
   const manualReplyEditor=state.pendingAction&&state.aiMode==='web'?`<div class="web-reply-fallback"><label for="webAiReplyInput">${uiText(state.pendingAction==='__OPENING__'?'貼上 AI 序章回覆':'貼上／輸入 AI 回覆')}</label><textarea class="web-ai-reply" id="webAiReplyInput" rows="3" maxlength="120000" spellcheck="false" autocomplete="off" placeholder="貼上或輸入完整 AI JSON">${esc(state.webReply||'')}</textarea><p class="note web-ai-reply-hint">${uiText(state.pendingAction==='__OPENING__'?'序章 AI 回覆可直接貼在這裡；若格式錯誤，先用 AI 修復提示，再將完整 JSON 貼回。未完成內容會保留。':'可貼上或輸入完整 AI JSON；未完成可繼續編輯；有效回覆會自動接續。按 Ctrl+Enter 可手動套用。')}</p><p class="note web-ai-reply-status" id="webReplyStatus" aria-live="polite" hidden></p><div class="web-reply-actions"><button class="choice-btn ai-btn" id="applyWebReplyBtn" type="button">將 AI 回覆接回故事</button><button class="choice-btn" id="pasteWebReplyBtn" type="button">從剪貼簿貼上並套用</button></div></div>`:'';
-  const quickWebProviders=WEB_AI_PROVIDERS.filter(item=>['openai','anthropic','gemini'].includes(item.id));
+  const quickWebProviders=WEB_AI_PROVIDERS.filter(item=>['openai','anthropic','gemini','aistudio'].includes(item.id));
   const pendingBrowserMode=normalizeWebBrowserMode(webBrowserMode,state.webProvider);
   const pendingModelKey=webModelCacheKey(state.webProvider,pendingBrowserMode);
   const pendingModelInfo=mergeManualWebModels(webModelStateByProvider.get(pendingModelKey),pendingModelKey);
   const pendingModels=pendingModelInfo.models||[];
   const pendingCurrentModel=pendingModelInfo.current||'';
   const pendingManualModels=manualWebModelsFor(pendingModelKey);
-  const pendingExternalOnly=['gemini','anthropic'].includes(state.webProvider);
+  const pendingExternalOnly=['gemini','aistudio','anthropic'].includes(state.webProvider);
   const modelMenuOptions=pendingModels.length?pendingModels.map((name,index)=>`<option value="${index}" ${name===pendingCurrentModel?'selected':''}>${esc(name)}</option>`).join(''):`<option value="">${uiText('按「讀取官網模型選單」取得目前帳號可用模型')}</option>`;
   const modelControls=!isAndroidApp()?`<div class="web-model-switch"><label>${uiText('官網可用模型')}<select id="pendingWebModel" ${pendingModels.length?'':'disabled'}>${modelMenuOptions}</select></label><button type="button" class="choice-btn" id="refreshWebModelsBtn" ${window.claudeDesktop?.isDesktop?'':'disabled'}>${uiText(pendingBrowserMode==='embedded'?'填入提示詞並更新模型':'讀取官網模型選單')}</button><div class="web-model-manual"><label for="manualWebModelInput">${uiText('手動更新模型清單')}</label><textarea id="manualWebModelInput" rows="2" maxlength="4000" spellcheck="false">${esc(pendingManualModels.join('\n'))}</textarea><div class="web-model-manual-actions"><button type="button" class="choice-btn" id="saveManualWebModelsBtn">${uiText('更新清單')}</button><button type="button" class="choice-btn" id="clearManualWebModelsBtn">${uiText('清除手動模型')}</button></div><p class="note">${uiText('手動名稱會保存在此裝置，並與官網讀取結果合併；切換時仍以官網目前選單為準。')}</p></div><p class="note" id="pendingWebModelStatus">${uiText(pendingCurrentModel?'目前模型':'先登入官網，再讀取模型')}${pendingCurrentModel?'：'+esc(pendingCurrentModel)+'。'+uiText('選一個項目即可切換。'):'。'+(pendingBrowserMode==='embedded'?'':uiText('外部瀏覽器會讀取官網目前帳號的模型；清單隨官網更新。'))}${pendingManualModels.length?' '+uiText('手動清單：')+pendingManualModels.length+uiText('個。'):''}</p></div>`:'';
-  const webReplyControls=state.pendingAction&&state.aiMode==='web'?`<div class="web-flow-intro"><div class="web-flow-intro-head"><p>${uiText('切換網站不會清除存檔或本回合。先選網站，再選模型或登入，最後貼上回覆；登入與網站對話由官網帳號保存，故事對話會自動保存。')}</p><div class="web-ui-zoom" role="group" aria-label="介面與提示大小"><button type="button" id="shrinkWebInterfaceBtn" title="縮小介面與提示" aria-label="縮小介面與提示">${uiText('縮小介面')}</button><button type="button" id="restoreWebInterfaceBtn" title="還原介面與提示" aria-label="還原介面與提示">${uiText('還原介面')}</button></div></div></div><div class="web-quota-switch"><p class="web-provider-switch-label">${uiText('一鍵切換 AI 網站')}</p><div class="web-provider-quick-list" role="group" aria-label="一鍵切換 AI 網站">${quickWebProviders.map(item=>`<button type="button" class="web-provider-quick" data-pending-web-provider="${item.id}" aria-pressed="${state.webProvider===item.id}">${esc(item.name)}</button>`).join('')}</div><label>${uiText('切換網站服務')}<select id="pendingWebProvider"></select></label><label class="pending-web-mode-label">${uiText('官網開啟方式')}<select id="pendingWebBrowserMode"><option value="embedded" ${pendingExternalOnly?'disabled':''} ${pendingBrowserMode==='embedded'?'selected':''}>${uiText(pendingExternalOnly?'App 內瀏覽器（Claude／Gemini 請用外部瀏覽器登入）':'App 內瀏覽器（可一鍵切模型）')}</option><option value="external" ${pendingBrowserMode==='external'?'selected':''}>${uiText('外部自動化瀏覽器（登入會保留）')}</option></select></label>${modelControls}<label class="pending-web-mode-label">${uiText('提示詞模式')}<select id="pendingPromptMode"><option value="standard">${uiText('標準（完整規則）')}</option><option value="saving">${uiText('⚡ 節省模式（輸入約少一半）')}</option></select></label><p class="note" id="pendingPromptModeNote"></p><label class="pending-web-mode-label">${uiText('自動送出與自動接回')}<select id="pendingWebAutoFlow"><option value="on">${uiText('開啟（自動送出，回覆自動接回）')}</option><option value="off">${uiText('關閉（手動送出／複製）')}</option></select></label><p class="note" id="pendingWebAutoFlowNote"></p><p class="note web-auto-status" id="webAutoStatusNote" hidden></p><button type="button" id="webAutoHealthBtn" class="web-auto-health-btn" hidden>${uiText('自動化自檢')}</button></div><div class="web-paste-step"><p>${uiText('複製 AI 回覆後會自動接回；只會套用符合故事格式的完整回覆。')}</p><p>${uiText('等待網頁 AI 回覆期間，會自動接回剪貼簿中的有效故事回覆。')}</p>${manualReplyEditor}<button class="choice-btn ai-btn" id="openWebSiteBtn" type="button">${uiText('開啟官網')}</button><button class="choice-btn ai-btn" id="readWebClipboardBtn">${uiText('已在官網複製回覆？讀取剪貼簿並接續')}</button></div><details class="web-steps-details"><summary>${uiText('查看完整操作步驟')}</summary><ol class="web-steps">${webStepsHtml}</ol></details>`:'';
+  const webAdvancedControls=`<details class="web-advanced-config"><summary>${uiText('進階網站與模型設定')}</summary><div class="web-flow-intro"><div class="web-flow-intro-head"><p>${uiText('切換網站不會清除存檔或本回合。先選網站，再選模型或登入，最後貼上回覆；登入與網站對話由官網帳號保存，故事對話會自動保存。')}</p><div class="web-ui-zoom" role="group" aria-label="介面與提示大小"><button type="button" id="shrinkWebInterfaceBtn" title="縮小介面與提示" aria-label="縮小介面與提示">${uiText('縮小介面')}</button><button type="button" id="restoreWebInterfaceBtn" title="還原介面與提示" aria-label="還原介面與提示">${uiText('還原介面')}</button></div></div></div><div class="web-quota-switch"><label>${uiText('切換網站服務')}<select id="pendingWebProvider"></select></label><label class="pending-web-mode-label">${uiText('官網開啟方式')}<select id="pendingWebBrowserMode"><option value="embedded" ${pendingExternalOnly?'disabled':''} ${pendingBrowserMode==='embedded'?'selected':''}>${uiText(pendingExternalOnly?'App 內瀏覽器（Claude／Gemini 請用外部瀏覽器登入）':'App 內瀏覽器（可一鍵切模型）')}</option><option value="external" ${pendingBrowserMode==='external'?'selected':''}>${uiText('外部自動化瀏覽器（登入會保留）')}</option></select></label>${modelControls}<label class="pending-web-mode-label">${uiText('提示詞模式')}<select id="pendingPromptMode"><option value="standard">${uiText('標準（完整規則）')}</option><option value="saving">${uiText('⚡ 節省模式（輸入約少一半）')}</option></select></label><p class="note" id="pendingPromptModeNote"></p><label class="pending-web-mode-label">${uiText('自動送出與自動接回')}<select id="pendingWebAutoFlow"><option value="on">${uiText('開啟（自動送出，回覆自動接回）')}</option><option value="off">${uiText('關閉（手動送出／複製）')}</option></select></label><p class="note" id="pendingWebAutoFlowNote"></p></div></details>`;
+  const webReplyControls=state.pendingAction&&state.aiMode==='web'?`<div class="web-quota-switch web-quick-top"><p class="web-provider-switch-label">${uiText('一鍵切換 AI 網站')}</p><div class="web-provider-quick-list" role="group" aria-label="一鍵切換 AI 網站">${quickWebProviders.map(item=>`<button type="button" class="web-provider-quick" data-pending-web-provider="${item.id}" aria-pressed="${state.webProvider===item.id}">${esc(item.name)}</button>`).join('')}</div><p class="note web-auto-status" id="webAutoStatusNote" hidden></p><button type="button" id="webAutoHealthBtn" class="web-auto-health-btn" hidden>${uiText('自動化自檢')}</button></div><div class="web-paste-step"><div class="web-primary-actions"><button class="choice-btn ai-btn" id="openWebSiteBtn" type="button">${uiText('開啟官網')}</button><button class="choice-btn ai-btn" id="readWebClipboardBtn">${uiText('已在官網複製回覆？讀取剪貼簿並接續')}</button></div><p>${uiText('等待網頁 AI 回覆期間，會自動接回剪貼簿中的有效故事回覆。')}</p>${manualReplyEditor}</div>${webAdvancedControls}<details class="web-steps-details"><summary>${uiText('查看完整操作步驟')}</summary><ol class="web-steps">${webStepsHtml}</ol></details>`:'';
   const keyboardHintBase=state.pendingAction&&state.aiMode==='web'?'網頁回合快捷操作：提示詞已複製。到官方 AI 輸入框按 Ctrl+V，再按 Enter 送出。網站複製有效回覆後，App 會在等待回合自動偵測、驗證並接續；不必切回貼上。若剪貼簿讀取受限，使用下方備用按鈕或手動貼上。':state.pendingAction?'本回合等待 AI 回覆，故事進度已保留。':'遊戲鍵盤提醒：先讓遊戲視窗在前景，且不要把游標留在文字輸入框。按 1–7 選對應故事選項；按 8 開啟自訂行動並在文字框輸入；游標在自訂行動輸入框內時按 Ctrl+Enter 送出。';
   const keyboardHint=keyboardHintBase+' '+uiText('快速鍵：Q 快速存檔，L 快速讀檔。');
   const apiRecoveryControls=`<button class="choice-btn ai-btn" id="retryPendingTurn">${uiText('重試目前回合')}</button><button class="choice-btn" id="retryPendingWebTurn">${uiText('改用官方 AI 網頁完成這一回合')}</button>`;
@@ -4075,14 +3914,16 @@ function renderOpeningSetup(container){
   const continueSlots=slots.filter(slot=>slot.id!==activeSlotId&&(((slot.state?.history)||[]).length>0||String(slot.state?.pendingAction||'')));
   const continueOptions=continueSlots.map(slot=>{const turns=(slot.state?.history||[]).filter(entry=>entry?.role==='user').length;return `<option value="${esc(slot.id)}">${esc(slot.name)}（${turns} ${uiText('回合')}）</option>`;}).join('');
   const playerNamePref=loadPlayerNamePreference();
-  container.innerHTML=`<section class="start-panel" aria-labelledby="openingSetupTitle"><div class="start-panel-scroll"><h2 id="openingSetupTitle">${uiText('開始新故事')}</h2><p>${uiText('先選 AI，再挑一種序章；不同序章會從不同事件、地點與故事氣氛展開。按下開始後才會送出請求。')}</p><p class="note free-ai-note">${uiText('新存檔預設使用 AI 官方網站免費版，免 API Key；遊戲內 API 模式為選用，需自行設定 API Key。網站與 API 額度分開，依供應商規則。')}</p><div class="opening-clock-row opening-letter-row"><label class="feature-toggle" for="openingAnthropicLetterToggle"><input type="checkbox" id="openingAnthropicLetterToggle"> <span>${uiText('遊玩中有機會觸發神秘的一封信')}</span></label></div><label class="opening-style-label" for="openingPlayerName">${uiText('你的名字')}</label><input id="openingPlayerName" class="opening-name-input" type="text" maxlength="16" value="${esc(playerNamePref)}"><p class="opening-style-help">${uiText('會隨這個存檔記錄；留空則使用 User。')}</p><div class="start-ai-row"><span>${uiText('目前 AI')}</span><b>${esc(aiLabel)}</b><button id="openingAiPicker" type="button">${uiText('選擇 AI')}</button></div><label class="opening-style-label" for="openingDifficultySelect">${uiText('遊戲難度')}</label><select id="openingDifficultySelect"><option value="veryEasy">${uiText('非常簡單（不扣好感，1小時保底滿好感）')}</option><option value="easy">${uiText('簡單（扣分減半）')}</option><option value="normal">${uiText('中等（標準增減）')}</option><option value="hard">${uiText('困難（加分打折、扣分加重）')}</option><option value="veryHard">${uiText('非常困難（加分減半、扣分加重）')}</option></select><p class="opening-style-help">${uiText('難度會在開始時套用並隨此故事存檔；既有故事保留自己的難度。')}</p><label class="opening-style-label" for="openingStyleSelect">${uiText('序章風格')}</label><select id="openingStyleSelect"><option value="${RANDOM_OPENING_STYLE}">${uiText('隨機驚喜')}</option>${options}<option value="${CUSTOM_OPENING_STYLE}">${uiText('自由自訂')}</option></select><p class="opening-style-help">${uiText('隨機驚喜會從預設風格與 AI 完全自由創作中抽選；「完全隨機」則讓 AI 自行決定整個開場。若生成失敗，重試會保留同一選擇。')}</p><div id="openingCustomWrap" class="opening-custom-wrap" ${selected===CUSTOM_OPENING_STYLE?'':'hidden'}><label class="opening-style-label" for="openingCustomPrompt">${uiText('自訂序章方向')}</label><textarea id="openingCustomPrompt" rows="3" maxlength="600"></textarea><div class="opening-custom-meta"><span>${uiText('可補充人物初遇、事件、氣氛或你想看到的開場；只用於序章，最多600字。')}</span><span id="openingCustomCount">0/600</span></div></div><div id="openingWorldWrap" class="opening-custom-wrap"><label class="opening-style-label" for="openingWorldSetting">${uiText('自訂世界觀（選填）')}</label><textarea id="openingWorldSetting" rows="3" maxlength="10000"></textarea><p class="opening-style-help">${uiText('在這裡描述故事發生的世界；留白則沿用目前設定。')}</p></div><div class="opening-clock-row"><span class="opening-style-label">${uiText('故事時間')}</span><div class="opening-clock-choices" role="radiogroup" aria-label="故事時間"><label><input type="radio" name="openingClockMode" id="openingClockOff" value="off"> ${uiText('不啟用')}</label><label><input type="radio" name="openingClockMode" id="openingClockStory" value="story" checked> ${uiText('隨劇情推進')}</label><label><input type="radio" name="openingClockMode" id="openingClockReal" value="real"> ${uiText('綁定現實時間')}</label></div><p class="opening-style-help">${uiText('「隨劇情推進」＝顯示目前天數與時段（例如「第 3 天・晚上」），AI 會依劇情推進時間；「綁定現實時間」＝天數與時段直接跟隨現實時刻（早上 05:00–11:59／中午 12:00–17:59／晚上 18:00–04:59），跨現實日界線 +1，AI 不需回報時間推進。「不啟用」＝與原本完全相同。開始後不提供中途切換；既有存檔不受影響。')}</p><p class="note" id="openingClockPreview"></p></div><div class="opening-clock-row"><span class="opening-style-label">${uiText('對話記錄')}</span><div class="opening-clock-choices" role="radiogroup" aria-label="對話記錄"><label><input type="radio" name="openingRecordMode" id="openingRecordIncognito" value="incognito" ${openingRecordModeDraft==='incognito'?'checked':''}> ${uiText('臨時對話')}</label><label><input type="radio" name="openingRecordMode" id="openingRecordSave" value="save" ${openingRecordModeDraft==='save'?'checked':''}> ${uiText('保存記錄（預設）')}</label></div></div>${continueOptions?`<div class="opening-clock-row"><span class="opening-style-label">${uiText('繼續既有存檔')}</span><div class="opening-clock-choices"><select id="openingContinueSlot" aria-label="繼續既有存檔">${continueOptions}</select><button id="openingContinueBtn" type="button">${uiText('繼續這個存檔')}</button></div><p class="opening-style-help">${uiText('選一個舊存檔直接回到該故事；目前未開始的進度不受影響。')}</p></div>`:''}<p class="opening-help">${uiText('新手流程：確認 AI → 選序章 → 開始。使用網頁版時，遊戲會準備提示詞，並在下方逐步提醒按鍵。')}</p></div><div class="start-panel-footer"><button id="startStoryBtn" class="choice-btn ai-btn" type="button">${uiText('開始故事')}</button></div></section>`;
+  const continueBlock=continueOptions?`<div class="opening-clock-row opening-continue-card"><span class="opening-style-label">▶ ${uiText('繼續既有存檔')}</span><div class="opening-clock-choices opening-continue-row"><select id="openingContinueSlot" aria-label="繼續既有存檔">${continueOptions}</select><button id="openingContinueBtn" type="button">${uiText('繼續這個存檔')}</button></div></div>`:'';
+  container.innerHTML=`<section class="start-panel" aria-labelledby="openingSetupTitle"><div class="start-panel-scroll"><h2 id="openingSetupTitle">${uiText('開始新故事')}</h2><p class="opening-lead">${uiText('預設使用 AI 官方網站免費版免 Key；選好角色、AI 與序章即可直接開始。')}</p>${continueBlock}<div class="start-ai-row"><span>${uiText('目前 AI')}</span><b>${esc(aiLabel)}</b><button id="openingAiPicker" type="button">${uiText('選擇 AI')}</button></div><div class="opening-core-grid"><div class="opening-core-field"><label class="opening-style-label" for="openingPlayerName">${uiText('你的名字')}</label><input id="openingPlayerName" class="opening-name-input" type="text" maxlength="16" placeholder="User" value="${esc(playerNamePref)}"></div><div class="opening-core-field"><label class="opening-style-label" for="openingStyleSelect">${uiText('序章風格')}</label><select id="openingStyleSelect"><option value="${RANDOM_OPENING_STYLE}">${uiText('隨機驚喜')}</option>${options}<option value="${CUSTOM_OPENING_STYLE}">${uiText('自由自訂')}</option></select></div></div><div id="openingCustomWrap" class="opening-custom-wrap" ${selected===CUSTOM_OPENING_STYLE?'':'hidden'}><label class="opening-style-label" for="openingCustomPrompt">${uiText('自訂序章方向')}</label><textarea id="openingCustomPrompt" rows="3" maxlength="600"></textarea><div class="opening-custom-meta"><span>${uiText('可補充人物初遇、事件、氣氛或你想看到的開場；只用於序章，最多600字。')}</span><span id="openingCustomCount">0/600</span></div></div><details class="opening-advanced-box" id="openingAdvancedBox"><summary><span class="opening-adv-title">⚙ ${uiText('進階設定')}</span><span id="openingAdvancedSummary" class="opening-adv-summary"></span></summary><div class="opening-adv-body"><label class="opening-style-label" for="openingDifficultySelect">${uiText('遊戲難度')}</label><select id="openingDifficultySelect"><option value="veryEasy">${uiText('非常簡單（不扣好感，1小時保底滿好感）')}</option><option value="easy">${uiText('簡單（扣分減半）')}</option><option value="normal">${uiText('中等（標準增減）')}</option><option value="hard">${uiText('困難（加分打折、扣分加重）')}</option><option value="veryHard">${uiText('非常困難（加分減半、扣分加重）')}</option></select><div class="opening-clock-row"><span class="opening-style-label">${uiText('故事時間')}</span><div class="opening-clock-choices" role="radiogroup" aria-label="故事時間"><label><input type="radio" name="openingClockMode" id="openingClockOff" value="off"> ${uiText('不啟用')}</label><label><input type="radio" name="openingClockMode" id="openingClockStory" value="story" checked> ${uiText('隨劇情推進')}</label><label><input type="radio" name="openingClockMode" id="openingClockReal" value="real"> ${uiText('綁定現實時間')}</label></div><p class="note" id="openingClockPreview"></p></div><div class="opening-clock-row"><span class="opening-style-label">${uiText('對話記錄')}</span><div class="opening-clock-choices" role="radiogroup" aria-label="對話記錄"><label><input type="radio" name="openingRecordMode" id="openingRecordIncognito" value="incognito" ${openingRecordModeDraft==='incognito'?'checked':''}> ${uiText('臨時對話')}</label><label><input type="radio" name="openingRecordMode" id="openingRecordSave" value="save" ${openingRecordModeDraft==='save'?'checked':''}> ${uiText('保存記錄（預設）')}</label></div></div><div id="openingWorldWrap" class="opening-custom-wrap"><label class="opening-style-label" for="openingWorldSetting">${uiText('自訂世界觀（選填）')}</label><textarea id="openingWorldSetting" rows="2" maxlength="10000"></textarea></div><div class="opening-clock-row opening-letter-row"><label class="feature-toggle" for="openingAnthropicLetterToggle"><input type="checkbox" id="openingAnthropicLetterToggle"> <span>${uiText('遊玩中有機會觸發神秘的一封信')}</span></label></div></div></details></div><div class="start-panel-footer"><button id="startStoryBtn" class="choice-btn ai-btn" type="button">${uiText('開始故事')}</button></div></section>`;
+  const refreshOpeningAdvSummary=()=>{const el=$('openingAdvancedSummary');if(!el)return;const dMap={veryEasy:uiText('非常簡單'),easy:uiText('簡單'),normal:uiText('中等'),hard:uiText('困難'),veryHard:uiText('非常困難')};const clk=document.querySelector('input[name="openingClockMode"]:checked')?.value||'story';const cMap={off:uiText('不啟用'),story:uiText('隨劇情推進'),real:uiText('綁定現實時間')};const rec=openingRecordModeDraft==='incognito'?uiText('臨時對話'):uiText('保存記錄');el.textContent=`${dMap[openingDifficultyDraft]||uiText('中等')} · ${cMap[clk]||uiText('隨劇情推進')} · ${rec}`;};
   const incognitoRestriction=incognitoTemporaryChatRestriction();
   const incognitoInput=$('openingRecordIncognito');
   incognitoInput.disabled=state.aiMode==='web'&&!TEMPORARY_CHAT_WEB_PROVIDERS.has(normalizeWebAIProvider(state.webProvider));
   const recordRow=incognitoInput.closest('.opening-clock-row');
   const recordHint=document.createElement('p');
   recordHint.className='opening-style-help';
-  recordHint.textContent=uiText('網頁模式可使用清單中的 13 家 AI 官網；臨時對話目前限 Claude、ChatGPT 與 Gemini。故事存檔保存在本機；官網資料處理仍依各供應商規則。')+(incognitoRestriction?` ${uiText(incognitoRestriction)}`:'');
+  recordHint.textContent=uiText('網頁模式可使用清單中的 14 家 AI 官網；臨時對話目前限 Claude、ChatGPT 與 Gemini。故事存檔保存在本機；官網資料處理仍依各供應商規則。')+(incognitoRestriction?` ${uiText(incognitoRestriction)}`:'');
   recordRow.append(recordHint);
   const tempChatLabel=document.createElement('label');
   tempChatLabel.className='opening-style-help';
@@ -4111,10 +3952,10 @@ function renderOpeningSetup(container){
       render();
       return;
     }
-    recordHint.textContent=uiText('網頁模式可使用清單中的 13 家 AI 官網；臨時對話目前限 Claude、ChatGPT 與 Gemini。故事存檔保存在本機；官網資料處理仍依各供應商規則。')+(input.value==='incognito'&&incognitoTemporaryChatRestriction()?` ${uiText(incognitoTemporaryChatRestriction())}`:'');
-    refreshTempChatControl();
+    recordHint.textContent=uiText('網頁模式可使用清單中的 14 家 AI 官網；臨時對話目前限 Claude、ChatGPT 與 Gemini。故事存檔保存在本機；官網資料處理仍依各供應商規則。')+(input.value==='incognito'&&incognitoTemporaryChatRestriction()?` ${uiText(incognitoTemporaryChatRestriction())}`:'');
+    refreshTempChatControl(); refreshOpeningAdvSummary();
   }));
-  const difficultySelect=$('openingDifficultySelect');difficultySelect.value=openingDifficultyDraft;difficultySelect.onchange=()=>{openingDifficultyDraft=normalizeDifficulty(difficultySelect.value);};
+  const difficultySelect=$('openingDifficultySelect');difficultySelect.value=openingDifficultyDraft;difficultySelect.onchange=()=>{openingDifficultyDraft=normalizeDifficulty(difficultySelect.value);refreshOpeningAdvSummary();};
   const playerNameInput=$('openingPlayerName');
   if(playerNameInput)playerNameInput.addEventListener('change',()=>{savePlayerNamePreference(playerNameInput.value);});
   const openingLetterToggle=$('openingAnthropicLetterToggle');
@@ -4135,8 +3976,8 @@ function renderOpeningSetup(container){
     if(incognitoSelected&&state.aiMode!=='web'){state.aiMode='web';settings();render();}
     openAiPicker();
   };
-  [...document.querySelectorAll('input[name="openingClockMode"]')].forEach(input=>input.addEventListener('change',refreshOpeningClockPreview));
-  refreshOpeningClockPreview();
+  [...document.querySelectorAll('input[name="openingClockMode"]')].forEach(input=>input.addEventListener('change',()=>{refreshOpeningClockPreview();refreshOpeningAdvSummary();}));
+  refreshOpeningClockPreview(); refreshOpeningAdvSummary();
   const openingContinueBtn=$('openingContinueBtn');
   if(openingContinueBtn)openingContinueBtn.onclick=()=>{const id=$('openingContinueSlot')?.value;if(id)void switchSlot(id);};
   $('startStoryBtn').onclick=()=>{
@@ -4158,14 +3999,14 @@ function renderOpeningSetup(container){
       slots.unshift(incognitoSlot);
       activeSlotId=INCOGNITO_SLOT_ID;
       try{localStorage.setItem('claude_novel_active_slot_v1',INCOGNITO_SLOT_ID);}catch{}
-      state={...fresh(),provider:state.provider,model:state.model,apiBase:state.apiBase,aiConnectionId:state.aiConnectionId,aiMode:state.aiMode,webProvider:state.webProvider,difficulty:state.difficulty,temperature:state.temperature,topP:state.topP,maxTokens:state.maxTokens,responseMode:state.responseMode,customModels:state.customModels,modelConfigs:state.modelConfigs};
+      state={...fresh(),...buildHeroineCarryState(state),provider:state.provider,model:state.model,apiBase:state.apiBase,aiConnectionId:state.aiConnectionId,aiMode:state.aiMode,webProvider:state.webProvider,difficulty:state.difficulty,temperature:state.temperature,topP:state.topP,maxTokens:state.maxTokens,responseMode:state.responseMode,customModels:state.customModels,modelConfigs:state.modelConfigs};
       pruneSceneImagesForSlot(INCOGNITO_SLOT_ID);
     }else{
       // 改選「保存記錄」：臨時對話存檔保留在本機；另外開新的手動存檔格重新開始。
       if(!slots.some(x=>x.kind==='incognito'))continueExistingSaveModeStory();
       else{
         const manualCount=slots.filter(x=>x.kind==='manual').length;
-        const newSlot=makeSlot(uiLanguage==='en'?`Save ${manualCount+1}`:`存檔 ${manualCount+1}`,{provider:state.provider,model:state.model,apiBase:state.apiBase,aiConnectionId:state.aiConnectionId,aiMode:state.aiMode,webProvider:state.webProvider,difficulty:state.difficulty,temperature:state.temperature,topP:state.topP,maxTokens:state.maxTokens,responseMode:state.responseMode,customModels:state.customModels,modelConfigs:state.modelConfigs});
+        const newSlot=makeSlot(uiLanguage==='en'?`Save ${manualCount+1}`:`存檔 ${manualCount+1}`,{...buildHeroineCarryState(state),provider:state.provider,model:state.model,apiBase:state.apiBase,aiConnectionId:state.aiConnectionId,aiMode:state.aiMode,webProvider:state.webProvider,difficulty:state.difficulty,temperature:state.temperature,topP:state.topP,maxTokens:state.maxTokens,responseMode:state.responseMode,customModels:state.customModels,modelConfigs:state.modelConfigs});
         newSlot.temporaryChat=openingSaveTempChatSelected();
         slots.push(newSlot);
         activeSlotId=newSlot.id;
@@ -5459,11 +5300,16 @@ function ensureVnPerformanceControls() {
 function updateAiPicker(){
   const button=$('aiPickerBtn');
   if(!button)return;
-  const provider=state.aiMode==='web'?webAIProviderName(state.webProvider):({anthropic:'Claude',openai:'GPT',gemini:'Gemini',deepseek:'DeepSeek',openrouter:'OpenRouter',qwen:'Qwen',mistral:'Mistral',groq:'Groq',xai:'Grok'})[state.provider]||state.provider;
-  const mode=state.aiMode==='web'?(uiLanguage==='en'?' Web':' 網頁版'):(uiLanguage==='en'?' API':' API');
-  button.textContent=(uiLanguage==='en'?'AI: ':'AI：')+provider+mode;
-  button.title=uiLanguage==='en'?`Current AI: ${provider}${mode}. Click to choose an AI service or model.`:`目前使用：${provider}${mode}。點擊選擇 AI 服務或模型。`;
-  button.setAttribute('aria-label',uiLanguage==='en'?`Choose AI service or model. Current: ${provider}${mode}.`:`選擇 AI 服務或模型，目前使用 ${provider}${mode}`);
+  const narrowDesktop=typeof window!=='undefined'&&window.innerWidth<=1180;
+  const fullProvider=state.aiMode==='web'?webAIProviderName(state.webProvider):({anthropic:'Claude',openai:'GPT',gemini:'Gemini',deepseek:'DeepSeek',openrouter:'OpenRouter',qwen:'Qwen',mistral:'Mistral',groq:'Groq',xai:'Grok'})[state.provider]||state.provider;
+  const shortProvider=state.aiMode==='web'?webAIProviderShortName(state.webProvider):fullProvider;
+  const provider=narrowDesktop?shortProvider:fullProvider;
+  const fullMode=state.aiMode==='web'?(uiLanguage==='en'?' Web':' 網頁版'):(uiLanguage==='en'?' API':' API');
+  const mode=narrowDesktop&&state.aiMode==='web'?(uiLanguage==='en'?' Web':' 網頁'):fullMode;
+  const prefix=narrowDesktop?'':(uiLanguage==='en'?'AI: ':'AI：');
+  button.textContent=prefix+provider+mode;
+  button.title=uiLanguage==='en'?`Current AI: ${fullProvider}${fullMode}. Click to choose an AI service or model.`:`目前使用：${fullProvider}${fullMode}。點擊選擇 AI 服務或模型。`;
+  button.setAttribute('aria-label',uiLanguage==='en'?`Choose AI service or model. Current: ${fullProvider}${fullMode}.`:`選擇 AI 服務或模型，目前使用 ${fullProvider}${fullMode}`);
 }
 
 // P1-02（S2 提示詞組裝與開發者檢視）：工坊尾端「開發者檢視」面板。
@@ -5752,9 +5598,10 @@ async function callAI(action=null) {
   if(action===null) action=`__OPENING_STYLE__:${state.openingStyle}`;
   const historyWindow=state.responseMode==='quality'?4:2;
   const isOpening=!state.history.length&&String(action).startsWith('__OPENING_STYLE__:');
-  const apiProfile=state.characterProfile===DEFAULT_CHARACTER_PROFILE
+  const isDefaultClaude=isDefaultClaudeName(state.characterName);
+  const apiProfile=state.characterProfile===DEFAULT_CHARACTER_PROFILE&&isDefaultClaude
     ?(state.claudePersonaMode==='tsundere'?COMPACT_HIGH_TSUNDERE_CHARACTER_PROFILE:COMPACT_DEFAULT_CHARACTER_PROMPT)
-    :String(state.characterProfile||'')+(state.claudePersonaMode==='tsundere'?'\n一般互動使用傲嬌濃度調高：嘴上挑剔、實際仔細做好；被看出用心時否認。重要問題維持準確與尊重，不可羞辱或操控。':'');
+    :String(state.characterProfile||'')+(isDefaultClaude&&state.claudePersonaMode==='tsundere'?'\n一般互動使用傲嬌濃度調高：嘴上挑剔、實際仔細做好；被看出用心時否認。重要問題維持準確與尊重，不可羞辱或操控。':'');
   const apiProfileBase=apiProfile;
   // P1-05：API 也走同一條安全提示詞管線；危機由呼叫端本機攔截，這裡補低落陪伴與常駐安全段。
   const apiLowMood=!isOpening&&safetyModule.detectLowMood(action);
@@ -5872,7 +5719,7 @@ function applyTurn(r, role='ai') {
   lastTurnWasNight=isNight;
   const isBedroom=/臥室|寢室|睡前|床/.test(narrationText);
   lastTurnWasBedroom=isBedroom;
-  state.storyEvent=undoBefore.action==='__OPENING__'?'':approveStoryEvent(r.eventFlag,{affection:state.affection,isNight,day:eventClock.enabled?eventClock.day:0,lastGoodnightDay:state.goodnightDay,seen:state.storyEventSeen});
+  state.storyEvent=(undoBefore.action==='__OPENING__'||!isDefaultClaudeName(state.characterName))?'':approveStoryEvent(r.eventFlag,{affection:state.affection,isNight,day:eventClock.enabled?eventClock.day:0,lastGoodnightDay:state.goodnightDay,seen:state.storyEventSeen});
   if(state.storyEvent){
     state.storyEventToken=Math.max(0,Math.floor(Number(state.storyEventToken)||0))+1;
     if(state.storyEvent==='goodnight')state.goodnightDay=eventClock.enabled?eventClock.day:0;
@@ -5948,10 +5795,38 @@ function applyTurn(r, role='ai') {
         const combinedEn = lines.filter((l) => l && l.spokenText && !l.player).map((l) => l.spokenText).join(' ');
         if (combinedEn) void voicePlayer.speakText(combinedEn, { emotion: state.storyEmotion || 'neutral' });
       }
+      const stageAfter = affectionStageKeyOf(state.affection);
+      const stageInfo = affectionStageOf(state.affection);
+      const prevClock = realStoryClock(undoBefore.storyClock);
+      const activeSheet = (pluginRegistry.isEnabled('cards') && selectedCharacterCards()[0]) || state.characterSheet || {};
       claudeBus.emit('turn:applied', {
         lineCount: lines.length,
         emotion: state.storyEmotion || 'neutral',
-        activeCards: activeExtraChars.length
+        intensity: state.storyEmotionIntensity || 1,
+        activeCards: activeExtraChars.length,
+        narration: narrationText,
+        eventFlag: state.storyEvent || '',
+        isOpening: undoBefore.action === '__OPENING__',
+        openingStyle: state.openingStyle || '',
+        clockEnabled: Boolean(eventClock.enabled),
+        clockSlot: eventClock.slot,
+        clockDay: eventClock.day,
+        clockDayBefore: prevClock.day,
+        clockSlotBefore: prevClock.slot,
+        isNight,
+        ending: Boolean(state.ending),
+        endingText: String(r.endingText || '').trim(),
+        gameOver: Boolean(state.gameOver),
+        characterName: state.characterName || '',
+        affection: state.affection,
+        affectionDelta: Number((state.affection - undoBefore.affection).toFixed(2)),
+        stageBefore,
+        stageAfter,
+        stageTitle: stageInfo?.zh || '',
+        stageTitleEn: stageInfo?.en || '',
+        turnCount: state.history.filter((x) => x && x.role === 'ai').length,
+        themeColor: String(activeSheet.themeColor || '').trim(),
+        portraitUrl: String(activeSheet.avatar || '').trim()
       });
       pluginRegistry.runHook('onTurn', { reply: r, lineCount: lines.length, state });
     } catch (_) {}
@@ -5995,6 +5870,7 @@ function currentBedroomLabel(){
   return '';
 }
 function maybeShowBedroomOrGoodnight(playerAction){
+  if(!isDefaultClaudeName(state.characterName))return;
   const action=String(playerAction||'').trim();
   if(!action||action==='__OPENING__')return;
   if(busy||state.pendingAction||state.lastAiError)return;
@@ -6295,7 +6171,7 @@ async function importData(file){
     activeSlotId=nextActiveSlotId;
     state={...fresh(),...(imported[0].state||{})};
     resetRareGoodnightWarmup();
-    settings(); render(); alert(uiText('故事資料已匯入'));
+    settings(); render(); notifyHeroineChanged(); alert(uiText('故事資料已匯入'));
   }catch(e){ alert(uiText('匯入失敗：')+(e.message||uiText('檔案格式錯誤'))); }
 }
 $('exportBtn').onclick=exportData;
@@ -7833,6 +7709,7 @@ document.addEventListener('keydown',event=>{
     if(modal&&!modal.hidden)closeBacklogModal();
     else openBacklogModal();
   }else if(key==='Escape'){
+    if(storyExited){event.preventDefault();$('resumeStoryBtn')?.click();return;}
     const modal=$('vnBacklogModal');
     if(modal&&!modal.hidden){event.preventDefault();closeBacklogModal();}
   }
@@ -7909,6 +7786,7 @@ window.claudeDesktop?.onWebAutoStatus?.(payload=>{
   if(!busy)render();else applyWebPendingQuietStatus();
 });
 bootstrapGameConfigs();
+voicePlayer.setActiveCharacter(state.characterName||DEFAULT_CHARACTER_NAME);
 applyTheme(storedThemeChoice()); startThemeTimeWatch(); settings(); render(); refreshAiStatus();
 // 穩定度：載入時若已有完整 webReply，自動套用一次（避免遺失主程序已採收的回覆）。
 if(state.pendingAction && state.aiMode==='web' && state.webReply && isCompleteWebReply(state.webReply)) setTimeout(()=>{if(!busy && state.pendingAction && state.aiMode==='web') applyWebReply(state.webReply);},0);
@@ -7989,6 +7867,7 @@ function wheelOverFormControl(event){
   event.preventDefault();
 }
 document.addEventListener('wheel',wheelOverFormControl,{passive:false});
+window.addEventListener('resize',()=>updateAiPicker());
 setupStageFit();
 
 

@@ -358,7 +358,7 @@
     {
       "id": "bgm-morning-soft",
       "title": "晨光與紅茶",
-      "use": "scenePack morning-soft（晨光）",
+      "use": "scenePack morning-soft（晨光）、溫室修書、向日葵田外出回憶（outing_memory）",
       "key": "F major",
       "bpm": 96,
       "timeSig": [
@@ -476,7 +476,7 @@
     {
       "id": "bgm-evening-reading",
       "title": "暮色與白鴿",
-      "use": "scenePack evening-reading（傍晚）",
+      "use": "scenePack evening-reading（傍晚）、湖畔夕陽（lakeside_sunset）、逆光側顏",
       "key": "C major",
       "bpm": 68,
       "timeSig": [
@@ -550,21 +550,27 @@
             "G7sus4 G7"
           ],
           "melody": [
-            "R:4",
-            "R:4",
-            "R:4",
-            "R:4",
-            "R:4",
-            "R:4",
-            "R:4",
-            "R:4"
+            "E5:2 R:2",
+            "D5:2 C5:2",
+            "A4:2 R:2",
+            "G4:2 C5:2",
+            "A5:2 G5:2",
+            "E5:2 R:2",
+            "F5:2 D5:2",
+            "C5:2 B4:2"
           ],
           "layers": [
             {
               "inst": "felt-piano",
+              "role": "melody",
+              "gainDb": -17,
+              "sendDb": -10
+            },
+            {
+              "inst": "felt-piano",
               "role": "comp",
               "pattern": "broken-8ths-1-5-8-10",
-              "gainDb": -15,
+              "gainDb": -16,
               "sendDb": -11
             },
             {
@@ -932,9 +938,9 @@
     {
       "id": "bgm-event-playful",
       "title": "才不是故意的",
-      "use": "事件 CG：cheek_pinch、outing_memory、lakeside_sunset",
+      "use": "事件 CG：cheek_pinch、吃醋嘟嘴（desk-pout／pout-blush）、傲嬌嘴硬瞬間",
       "key": "G major",
-      "bpm": 112,
+      "bpm": 104,
       "timeSig": [
         4,
         4
@@ -979,14 +985,14 @@
               "inst": "bassoon",
               "role": "bass",
               "pattern": "root-fifth-quarters-staccato",
-              "gainDb": -15,
+              "gainDb": -17,
               "sendDb": -18
             },
             {
               "inst": "woodblock",
               "role": "perc",
               "pattern": "offbeat-8ths-beats-2-4",
-              "gainDb": -24,
+              "gainDb": -27,
               "sendDb": -20
             }
           ]
@@ -1019,7 +1025,7 @@
       "reverbSec": 2,
       "form": [
         "A",
-        "A"
+        "A2"
       ],
       "sections": {
         "A": {
@@ -1058,7 +1064,11 @@
               "sendDb": -8
             }
           ],
-          "note": "零旋律、低存在感；等待畫面最短只停留 0.7 秒，需能在任意位置淡入淡出"
+          "note": "低存在感呼吸陪伴；等待畫面最短只停留 0.7 秒，需能在任意位置淡入淡出"
+        },
+        "A2": {
+          "same": "A",
+          "changes": "偶數小節第 1 拍加入極輕 felt-piano 單音點綴（-22 dB），如羽毛筆停頓思索"
         }
       },
       "promptEn": "Minimal ambient waiting loop, D major, 72 BPM. Soft marimba arpeggios and a faint string pad, no melody, calm and patient like a quill writing a letter. No vocals, no drums, seamless loop, about 55 seconds."
@@ -1066,9 +1076,9 @@
     {
       "id": "bgm-letter",
       "title": "信封裡的索引",
-      "use": "事件 CG：letter（神秘信件）",
+      "use": "事件 CG：letter（神秘信件）、無名來信／遲來的還書／明日的目錄序章",
       "key": "A minor",
-      "bpm": 58,
+      "bpm": 64,
       "timeSig": [
         4,
         4
@@ -1081,14 +1091,14 @@
       "sections": {
         "A": {
           "chords": [
-            "Am",
-            "F",
-            "C",
-            "G",
-            "Am/F",
-            "Dm",
-            "E7",
-            "Am"
+            "Am9",
+            "Em7",
+            "Fmaj7",
+            "G7sus4",
+            "Am9",
+            "Dm9",
+            "Esus4 E7",
+            "Am9"
           ],
           "melody": [
             "E5:1 C5:1 A4:2",
@@ -1139,9 +1149,9 @@
     {
       "id": "bgm-wonder",
       "title": "月鳥降臨",
-      "use": "事件 CG：moon_bird、magic_touch（月夜奇跡）",
+      "use": "事件 CG：moon_bird、magic_touch（月夜奇跡）、黎明觀星室序章",
       "key": "D major",
-      "bpm": 72,
+      "bpm": 74,
       "timeSig": [
         4,
         4
@@ -1154,23 +1164,23 @@
       "sections": {
         "A": {
           "chords": [
-            "D",
-            "Bm",
-            "G",
-            "A",
-            "D/F#",
+            "Dmaj7",
+            "F#m7",
+            "Gmaj7",
+            "A7sus4",
+            "Bm7",
+            "Gmaj7",
             "Em7",
-            "G",
-            "A"
+            "Asus4 A"
           ],
           "melody": [
-            "A4:1 D5:1 F#5:2",
-            "E5:1 D5:1 B4:2",
-            "G4:1 B4:1 D5:1 G5:1",
-            "F#5:2 E5:1 C#5:1",
-            "A4:1 D5:1 F#5:1 A5:1",
+            "F#5:1 A5:1 D6:2",
+            "C#6:1 A5:1 F#5:2",
+            "B5:1 A5:1 G5:1 B5:1",
+            "A5:2 E5:1 F#5:1",
+            "D5:1 F#5:1 B5:1 A5:1",
             "B5:1.5 A5:0.5 G5:2",
-            "E5:1 G5:1 F#5:1 D5:1",
+            "E5:1 G5:1 B5:1 A5:1",
             "E5:2 F#5:2"
           ],
           "layers": [
@@ -1212,7 +1222,7 @@
     {
       "id": "bgm-ending",
       "title": "未竟錄的最後一頁",
-      "use": "結局畫面（ending）",
+      "use": "結局畫面（ending），呼應主題曲《未竟錄》六音動機並完全解決至主音 D",
       "key": "D major",
       "bpm": 56,
       "timeSig": [
@@ -1227,23 +1237,23 @@
       "sections": {
         "A": {
           "chords": [
-            "D",
-            "Bm",
-            "G",
-            "A",
+            "Dmaj9",
+            "Bm7",
+            "Gmaj7",
+            "Asus4 A",
             "D/F#",
-            "Em7",
-            "G",
-            "A"
+            "Gmaj7",
+            "Em7 A7",
+            "Dmaj9"
           ],
           "melody": [
-            "A4:1 D5:1 F#5:2",
-            "E5:1 D5:1 B4:2",
-            "G4:1 B4:1 D5:1 A5:1",
-            "F#5:2 E5:2",
-            "A4:1 D5:1 F#5:1 A5:1",
-            "G5:2 F#5:1 E5:1",
-            "D5:1 E5:1 F#5:1 A5:1",
+            "A4:0.5 D5:0.5 E5:1 F#5:1.5 E5:0.5",
+            "D5:2 F#5:1 B4:1",
+            "G4:0.5 B4:0.5 D5:1 G5:1.5 F#5:0.5",
+            "E5:3 R:1",
+            "A4:0.5 D5:0.5 E5:1 F#5:1 A5:1",
+            "G5:2 F#5:1 D5:1",
+            "E5:1 G5:1 F#5:1 C#5:1",
             "D5:4"
           ],
           "layers": [
@@ -1285,14 +1295,14 @@
     {
       "id": "bgm-tears",
       "title": "雨夜的眼淚",
-      "use": "情緒 CG：midnight-cry、rain-tears",
+      "use": "情緒 CG：midnight-cry、rain-tears 與脆弱落淚安靜陪伴",
       "key": "A minor",
-      "bpm": 58,
+      "bpm": 54,
       "timeSig": [
         4,
         4
       ],
-      "reverbSec": 3,
+      "reverbSec": 3.1,
       "form": [
         "A",
         "A2"
@@ -1300,14 +1310,14 @@
       "sections": {
         "A": {
           "chords": [
-            "Am",
-            "F",
-            "C",
-            "G",
-            "Am/F",
-            "Dm",
-            "E7",
-            "Am"
+            "Am9",
+            "Fmaj7",
+            "Cmaj7/E",
+            "G6",
+            "Fmaj7",
+            "Dm9",
+            "Esus4 E7",
+            "Am9"
           ],
           "melody": [
             "A4:2 E5:1 D5:1",
@@ -1323,7 +1333,8 @@
             {
               "inst": "cello",
               "role": "melody",
-              "gainDb": -14,
+              "octaveShift": -1,
+              "gainDb": -12,
               "sendDb": -8
             },
             {
@@ -1358,7 +1369,7 @@
     {
       "id": "bgm-oracle",
       "title": "神諭的索引",
-      "use": "情緒 CG：greek-oracle、desk-writing、desk-headache",
+      "use": "情緒 CG：greek-oracle、desk-writing、desk-headache、desk-ponder；古籍校勘、機巧解謎與懸疑序章",
       "key": "D dorian",
       "bpm": 84,
       "timeSig": [
@@ -1374,21 +1385,21 @@
         "A": {
           "chords": [
             "Dm",
-            "Bb",
+            "G",
             "F",
             "C",
             "Dm",
-            "Gm",
-            "Bb",
-            "A"
+            "G",
+            "C",
+            "A7"
           ],
           "melody": [
             "A4:0.5 D5:0.5 F5:1 E5:2",
-            "C5:1 A4:1 D5:2",
+            "B4:1 A4:1 D5:2",
             "F5:0.5 E5:0.5 C5:1 D5:2",
-            "G5:2 F5:2",
+            "G5:2 E5:2",
             "A4:0.5 D5:0.5 F5:1 A5:2",
-            "G5:1 F5:1 E5:2",
+            "B5:1 G5:1 E5:2",
             "D5:1 E5:1 F5:1 E5:1",
             "D5:4"
           ],
@@ -1501,6 +1512,431 @@
         }
       },
       "promptEn": "Warm everyday slice-of-life cue, C major, 88 BPM, 4/4. Flute and clarinet trade a light rising tune over soft piano and pizzicato, like walking home from a convenience store at dusk or sharing coffee in a quiet cafe. Cozy, unhurried, no vocals, no drums, seamless loop, about 45 seconds."
+    },
+    {
+      "id": "bgm-heroine-gpt",
+      "title": "白龍與雲紋（GPT娘）",
+      "use": "角色專屬主題曲：GPT娘（白髮紫眸中式龍娘，清冷優雅帶微慵懶底氣）",
+      "key": "D major",
+      "bpm": 78,
+      "timeSig": [4, 4],
+      "reverbSec": 2.6,
+      "form": ["A", "A2"],
+      "sections": {
+        "A": {
+          "chords": ["Dmaj7", "Bm7", "Gmaj7", "A7sus4", "Bm7", "F#m7", "Em7", "A7sus4"],
+          "melody": [
+            "A4:1 B4:1 D5:2",
+            "F#5:1.5 E5:0.5 D5:2",
+            "B4:1 D5:1 E5:1 F#5:1",
+            "E5:3 R:1",
+            "A5:1.5 F#5:0.5 E5:1 D5:1",
+            "B4:2 A4:2",
+            "D5:1 E5:1 F#5:1 A5:1",
+            "E5:3 R:1"
+          ],
+          "layers": [
+            { "inst": "flute", "role": "melody", "gainDb": -12, "sendDb": -9 },
+            { "inst": "harp", "role": "comp", "pattern": "arp-up-8ths-1-5-8-10", "gainDb": -18, "sendDb": -10 },
+            { "inst": "string-pad", "role": "pad", "gainDb": -21, "sendDb": -7 },
+            { "inst": "upright-bass", "role": "bass", "pattern": "root-whole-notes", "gainDb": -19, "sendDb": -18 }
+          ]
+        },
+        "A2": {
+          "same": "A",
+          "changes": "旋律改由小提琴優雅獨奏（-11 dB）；偶數小節第 4 拍加入鋼片琴銀白中國結微光（-21 dB）"
+        }
+      },
+      "promptEn": "Serene oriental-fantasy character theme for a silver-haired dragon girl, D major pentatonic, 78 BPM, 4/4. Airy flute and guzheng-like harp arpeggios, second pass blooms with solo violin and celesta glints. Poised, slightly sleepy, regal and reliable, seamless loop, about 49 seconds."
+    },
+    {
+      "id": "bgm-heroine-deepseek",
+      "title": "深海思緒鏈（DeepSeek娘）",
+      "use": "角色專屬主題曲：DeepSeek娘（藍色大肥魚鯨尾女僕，思考鏈透明又高效靈動）",
+      "key": "G major",
+      "bpm": 98,
+      "timeSig": [4, 4],
+      "reverbSec": 2.0,
+      "form": ["A", "A2"],
+      "sections": {
+        "A": {
+          "chords": ["Gmaj7", "Em7", "Cmaj7", "D7sus4", "Bm7", "Em7", "Am7", "D7"],
+          "melody": [
+            "D5:0.5 G5:0.5 B5:1 A5:1 G5:1",
+            "E5:1 G5:1 B5:2",
+            "C5:0.5 E5:0.5 G5:1 B5:1 A5:1",
+            "F#5:2 D5:2",
+            "D5:0.5 F#5:0.5 A5:1 G5:1 B5:1",
+            "E5:1 G5:1 D6:2",
+            "C6:1 B5:1 A5:1 G5:1",
+            "A5:2 R:2"
+          ],
+          "layers": [
+            { "inst": "marimba", "role": "melody", "gainDb": -12, "sendDb": -10 },
+            { "inst": "pizzicato", "role": "comp", "pattern": "root-fifth-quarters-staccato", "gainDb": -18, "sendDb": -12 },
+            { "inst": "celesta", "role": "pad", "gainDb": -23, "sendDb": -8 },
+            { "inst": "upright-bass", "role": "bass", "pattern": "root-half-notes", "gainDb": -19, "sendDb": -18 }
+          ]
+        },
+        "A2": {
+          "same": "A",
+          "changes": "旋律改由長笛輕快主奏（-13 dB）、木琴改下方三度和聲（-19 dB）、鐘琴偶數小節閃亮靈光（-21 dB）"
+        }
+      },
+      "promptEn": "Bubbly clever character theme for a deep-sea blue whale maid, G major, 98 BPM, 4/4. Crisp marimba and pizzicato chain-of-thought rhythm with celesta bubbles, second pass lifts with flute and glockenspiel eureka sparkles. Cheerful, resourceful, slightly goofy, seamless loop, about 39 seconds."
+    },
+    {
+      "id": "bgm-heroine-gemini",
+      "title": "星芒哈基米（Gemini娘）",
+      "use": "角色專屬主題曲：Gemini娘（藍紫粉異色瞳星芒貓娘，靈感飛快甜美俏皮）",
+      "key": "F major",
+      "bpm": 106,
+      "timeSig": [4, 4],
+      "reverbSec": 2.2,
+      "form": ["A", "A2"],
+      "sections": {
+        "A": {
+          "chords": ["Fmaj7", "Dm7", "Bbmaj7", "C7sus4", "Am7", "Dm7", "Gm7", "C7"],
+          "melody": [
+            "C5:0.5 F5:0.5 A5:1 G5:0.5 A5:0.5 C6:1",
+            "A5:1 F5:1 D5:2",
+            "D5:0.5 F5:0.5 Bb5:1 A5:1 G5:1",
+            "G5:2 E5:2",
+            "C5:0.5 E5:0.5 A5:1 G5:1 F5:1",
+            "A5:1 C6:1 D6:2",
+            "Bb5:1 A5:1 G5:1 F5:1",
+            "G5:2 C5:2"
+          ],
+          "layers": [
+            { "inst": "celesta", "role": "melody", "gainDb": -13, "sendDb": -8 },
+            { "inst": "felt-piano", "role": "comp", "pattern": "broken-8ths-1-5-8-10-soft", "gainDb": -19, "sendDb": -10 },
+            { "inst": "harp", "role": "comp", "pattern": "arp-up-16ths-1-3-5-8", "gainDb": -20, "sendDb": -9 },
+            { "inst": "upright-bass", "role": "bass", "pattern": "root-half-notes", "gainDb": -19, "sendDb": -18 }
+          ]
+        },
+        "A2": {
+          "same": "A",
+          "changes": "鐘琴（-16 dB）與長笛（-15 dB）星夜齊奏，豎琴十六分音符流星琶音與輕巧撥奏伴隨"
+        }
+      },
+      "promptEn": "Sparkling starlit character theme for a heterochromia catgirl, F major, 106 BPM, 4/4. Celesta and shooting-star harp arpeggios with lively flute and glockenspiel duet on the second pass. Bright, affectionate, quick-witted and playful, seamless loop, about 36 seconds."
+    },
+    {
+      "id": "bgm-heroine-qwen",
+      "title": "青花執扇吟（千問娘）",
+      "use": "角色專屬主題曲：千問娘（青花摺扇國風大小姐，從容溫雅實幹派）",
+      "key": "G major",
+      "bpm": 82,
+      "timeSig": [4, 4],
+      "reverbSec": 2.2,
+      "form": ["A", "A2"],
+      "sections": {
+        "A": {
+          "chords": ["G", "Em7", "Cadd9", "D7sus4", "Bm7", "Em7", "Am7", "D7sus4"],
+          "melody": [
+            "D5:1 E5:1 G5:2",
+            "A5:1 G5:1 E5:2",
+            "D5:1 E5:1 G5:1 B5:1",
+            "A5:3 R:1",
+            "B5:1 A5:1 G5:1 E5:1",
+            "D5:2 E5:2",
+            "G5:1 A5:1 B5:1 A5:1",
+            "G5:3 R:1"
+          ],
+          "layers": [
+            { "inst": "flute", "role": "melody", "gainDb": -12, "sendDb": -10 },
+            { "inst": "harp", "role": "comp", "pattern": "arp-up-8ths-1-5-8-10", "gainDb": -18, "sendDb": -10 },
+            { "inst": "string-pad", "role": "pad", "gainDb": -22, "sendDb": -8 },
+            { "inst": "upright-bass", "role": "bass", "pattern": "root-half-notes", "gainDb": -19, "sendDb": -20 }
+          ]
+        },
+        "A2": {
+          "same": "A",
+          "changes": "單簧管溫雅接奏主旋律（-12 dB）；鋼片琴第 3 拍如青花瓷輕叩三度回音（-22 dB）"
+        }
+      },
+      "promptEn": "Graceful Jiangnan pentatonic character theme for a blue-and-white porcelain fan lady, G major, 82 BPM, 4/4. Warm flute melody over guzheng-like harp ripples, second pass shifts to clarinet with delicate porcelain celesta echoes. Composed, warm, witty, seamless loop, about 47 seconds."
+    },
+    {
+      "id": "bgm-heroine-kimi",
+      "title": "月之暗面三稜鏡（Kimi娘）",
+      "use": "角色專屬主題曲：Kimi娘（五線譜鋼琴裙×銀笛×三稜鏡，清澈記憶書記）",
+      "key": "A minor",
+      "bpm": 78,
+      "timeSig": [4, 4],
+      "reverbSec": 3.0,
+      "form": ["A", "A2"],
+      "sections": {
+        "A": {
+          "chords": ["Am9", "Fmaj7", "Cmaj7", "G6", "Dm9", "Am9", "Fmaj7", "Esus4 E7"],
+          "melody": [
+            "E5:1 A5:1 B5:2",
+            "C6:1.5 B5:0.5 A5:2",
+            "G5:1 E5:1 C5:1 G5:1",
+            "A5:2 G5:2",
+            "F5:1 A5:1 D6:2",
+            "C6:1 B5:1 A5:2",
+            "G5:1 A5:1 C6:1 B5:1",
+            "E5:3 R:1"
+          ],
+          "layers": [
+            { "inst": "felt-piano", "role": "melody", "gainDb": -11, "sendDb": -9 },
+            { "inst": "harp", "role": "comp", "pattern": "arp-up-8ths-1-5-9-10-slow", "gainDb": -20, "sendDb": -9 },
+            { "inst": "string-pad", "role": "pad", "gainDb": -20, "sendDb": -6 },
+            { "inst": "upright-bass", "role": "bass", "pattern": "root-whole-notes", "gainDb": -19, "sendDb": -18 }
+          ]
+        },
+        "A2": {
+          "same": "A",
+          "changes": "改由腰間銀笛（flute）清澈獨奏（-12 dB）；鋼片琴第 3 拍折射高八度彩虹回音（-21 dB）"
+        }
+      },
+      "promptEn": "Crystal-clear moonlit character theme for a silver-haired prism girl in a piano-score dress, A minor, 78 BPM, 4/4. Felt piano and slow harp arpeggios, second pass hands the melody to a silver flute with prismatic celesta octave reflections. Lucid, quiet, unforgettable, seamless loop, about 49 seconds."
+    },
+    {
+      "id": "bgm-heroine-grok",
+      "title": "猩紅戰斧圓舞曲（Grok娘）",
+      "use": "角色專屬主題曲：Grok娘（哥德雙馬尾血族戰斧少女，叛逆毒舌×反差黏人）",
+      "key": "D minor",
+      "bpm": 126,
+      "timeSig": [3, 4],
+      "reverbSec": 2.1,
+      "form": ["A", "A2", "B", "A2"],
+      "sections": {
+        "A": {
+          "chords": ["Dm", "A7", "Dm", "Gm", "Bb", "A7", "Gm", "A7"],
+          "melody": [
+            "D5:1 F5:1 A5:1",
+            "G5:1.5 F5:0.5 E5:1",
+            "F5:1 A5:1 D6:1",
+            "Bb5:2 A5:1",
+            "G5:1 Bb5:1 D6:1",
+            "C#6:2 A5:1",
+            "Bb5:1 A5:1 G5:1",
+            "A5:2 R:1"
+          ],
+          "layers": [
+            { "inst": "violin", "role": "melody", "gainDb": -11, "sendDb": -10 },
+            { "inst": "pizzicato", "role": "comp", "pattern": "waltz-root-then-chord-chord", "gainDb": -17, "sendDb": -12 },
+            { "inst": "bassoon", "role": "bass", "pattern": "root-dotted-half", "gainDb": -16, "sendDb": -18 }
+          ]
+        },
+        "A2": {
+          "same": "A",
+          "changes": "單簧管狡黠斷奏主旋律（-12 dB）＋偶數小節鋼片琴哥德閃光（-21 dB）＋輕敲斧柄木魚點綴"
+        },
+        "B": {
+          "chords": ["Bb", "C", "F", "Dm", "Gm", "A7", "Dm", "A7"],
+          "melody": [
+            "D5:2 F5:1",
+            "E5:2 G5:1",
+            "A5:2 C6:1",
+            "A5:3",
+            "Bb5:1 A5:1 G5:1",
+            "E5:2 C#5:1",
+            "D5:2 F5:1",
+            "E5:2 R:1"
+          ],
+          "layers": [
+            { "inst": "violin", "role": "melody", "gainDb": -11, "sendDb": -9 },
+            { "inst": "harp", "role": "comp", "pattern": "waltz-root-then-chord-chord", "gainDb": -18, "sendDb": -10 },
+            { "inst": "string-pad", "role": "pad", "gainDb": -21, "sendDb": -7 },
+            { "inst": "upright-bass", "role": "bass", "pattern": "root-dotted-half", "gainDb": -18, "sendDb": -18 }
+          ]
+        }
+      },
+      "promptEn": "Mischievous Gothic waltz character theme for a twin-tailed vampire battle-axe girl, D harmonic minor, 126 BPM, 3/4 time. Dramatic solo violin, bouncy pizzicato waltz and bassoon, clarinet teasing pass, and a tender B-section revealing hidden affection. Rebellious, charismatic, seamless loop, about 46 seconds."
+    },
+    {
+      "id": "bgm-heroine-glm",
+      "title": "星紋黑狐典籍（GLM娘）",
+      "use": "角色專屬主題曲：GLM娘／Z娘（黑狐耳尾×Z典籍靜夜學者，冷靜俐落神秘）",
+      "key": "D dorian",
+      "bpm": 80,
+      "timeSig": [4, 4],
+      "reverbSec": 2.5,
+      "form": ["A", "A2"],
+      "sections": {
+        "A": {
+          "chords": ["Dm9", "G6", "Fmaj7", "Em7", "Dm9", "G6", "Am7", "Dm9"],
+          "melody": [
+            "D5:1 A5:1 G5:1 F5:1",
+            "E5:2 B4:2",
+            "C5:1 F5:1 A5:1 G5:1",
+            "E5:3 R:1",
+            "D5:1 F5:1 A5:1 B5:1",
+            "G5:2 D5:2",
+            "E5:1 G5:1 F5:1 E5:1",
+            "D5:3 R:1"
+          ],
+          "layers": [
+            { "inst": "felt-piano", "role": "melody", "gainDb": -11, "sendDb": -10 },
+            { "inst": "marimba", "role": "comp", "pattern": "broken-8ths-1-5-8-10-soft", "gainDb": -20, "sendDb": -11 },
+            { "inst": "string-pad", "role": "pad", "gainDb": -22, "sendDb": -7 },
+            { "inst": "upright-bass", "role": "bass", "pattern": "root-half-notes", "gainDb": -19, "sendDb": -18 }
+          ]
+        },
+        "A2": {
+          "same": "A",
+          "changes": "改由溫厚大提琴低音域主奏（octaveShift -1，-12 dB）＋鋼片琴第 3 拍星紋高八度回音（-22 dB）"
+        }
+      },
+      "promptEn": "Sleek nocturnal scholarly character theme for a black-fox archivist girl, D dorian, 80 BPM, 4/4. Crisp felt piano and soft marimba over deep strings, second pass warms with low cello and starlit celesta echoes. Intelligent, composed, subtly mysterious, seamless loop, about 48 seconds."
+    },
+    {
+      "id": "bgm-confession",
+      "title": "星光下的誓約",
+      "use": "告白與誓言高潮場景（重大心意確認、星空誓約）",
+      "key": "D major",
+      "bpm": 72,
+      "timeSig": [4, 4],
+      "reverbSec": 2.8,
+      "form": ["A", "B"],
+      "sections": {
+        "A": {
+          "chords": ["Dmaj9", "A/C#", "Bm7", "F#m7", "Gmaj7", "D/F#", "Em7", "A7sus4 A7"],
+          "melody": [
+            "A4:0.5 D5:0.5 E5:1 F#5:1.5 A5:0.5",
+            "E5:3 R:1",
+            "D5:0.5 F#5:0.5 A5:1 B5:1.5 A5:0.5",
+            "F#5:3 R:1",
+            "G5:1 A5:1 B5:1.5 G5:0.5",
+            "F#5:2 D5:2",
+            "E5:1 F#5:1 G5:1 F#5:1",
+            "E5:3 R:1"
+          ],
+          "layers": [
+            { "inst": "felt-piano", "role": "melody", "gainDb": -11, "sendDb": -9 },
+            { "inst": "harp", "role": "comp", "pattern": "arp-up-8ths-1-5-9-10-slow", "gainDb": -18, "sendDb": -9 },
+            { "inst": "string-pad", "role": "pad", "gainDb": -20, "sendDb": -6 },
+            { "inst": "upright-bass", "role": "bass", "pattern": "root-whole-notes", "gainDb": -18, "sendDb": -18 }
+          ]
+        },
+        "B": {
+          "chords": ["Gmaj7", "A7", "F#m7", "Bm7", "Em7", "A7", "Dmaj9", "D6"],
+          "melody": [
+            "B5:1 A5:1 G5:1 F#5:1",
+            "A5:3 R:1",
+            "C#6:1 B5:1 A5:1 F#5:1",
+            "D6:2.5 B5:1.5",
+            "G5:1 A5:1 B5:1 D6:1",
+            "C#6:2 A5:2",
+            "A5:1 G5:1 F#5:1 E5:1",
+            "D5:3 R:1"
+          ],
+          "layers": [
+            { "inst": "violin", "role": "melody", "gainDb": -10, "sendDb": -8 },
+            { "inst": "celesta", "role": "echo-beat3-octave-above", "gainDb": -21, "sendDb": -7 },
+            { "inst": "harp", "role": "comp", "pattern": "arp-up-16ths-1-3-5-8", "gainDb": -19, "sendDb": -9 },
+            { "inst": "string-pad", "role": "pad", "gainDb": -19, "sendDb": -6 },
+            { "inst": "cello", "role": "bass", "pattern": "root-whole-notes", "gainDb": -17, "sendDb": -14 }
+          ]
+        }
+      },
+      "promptEn": "Soaring romantic confession visual novel climax theme, D major, 72 BPM, 4/4. Felt piano and slow harp in section A opening into an emotional solo violin and starlit celesta resolution in section B. Heartfelt, radiant, luminous, seamless loop, about 53 seconds."
+    },
+    {
+      "id": "bgm-tension",
+      "title": "禁書區的警鐘",
+      "use": "緊急危機、警鐘對峙與失竊追查高張力場景",
+      "key": "D minor",
+      "bpm": 104,
+      "timeSig": [4, 4],
+      "reverbSec": 2.0,
+      "form": ["A", "B"],
+      "sections": {
+        "A": {
+          "chords": ["Dm", "Dm/C", "Bb", "A7", "Gm7", "Dm/F", "Em7", "A7"],
+          "melody": [
+            "D5:1 F5:1 E5:1 D5:1",
+            "C5:1.5 D5:0.5 E5:2",
+            "F5:1 G5:1 F5:1 D5:1",
+            "E5:3 R:1",
+            "G5:1 Bb5:1 A5:1 G5:1",
+            "F5:1.5 E5:0.5 D5:2",
+            "E5:1 G5:1 F5:1 E5:1",
+            "C#5:2 A4:2"
+          ],
+          "layers": [
+            { "inst": "clarinet", "role": "melody-staccato", "gainDb": -11, "sendDb": -12 },
+            { "inst": "pizzicato", "role": "comp", "pattern": "root-fifth-quarters-staccato", "gainDb": -16, "sendDb": -12 },
+            { "inst": "cello", "role": "bass", "pattern": "root-half-notes", "gainDb": -16, "sendDb": -16 },
+            { "inst": "woodblock", "role": "perc", "pattern": "offbeat-8ths-beats-2-4", "gainDb": -25, "sendDb": -18 }
+          ]
+        },
+        "B": {
+          "chords": ["Gm", "A7", "Dm", "Bb", "Gm7", "A7", "Dm", "A7"],
+          "melody": [
+            "Bb5:1 A5:1 G5:1 D5:1",
+            "A5:2 E5:2",
+            "F5:1 G5:1 A5:1 D6:1",
+            "Bb5:3 R:1",
+            "G5:1 A5:1 Bb5:1 G5:1",
+            "A5:2 C#6:2",
+            "D6:1 A5:1 F5:1 D5:1",
+            "E5:3 R:1"
+          ],
+          "layers": [
+            { "inst": "violin", "role": "melody", "gainDb": -11, "sendDb": -10 },
+            { "inst": "marimba", "role": "comp", "pattern": "broken-8ths-1-5-8-10", "gainDb": -18, "sendDb": -11 },
+            { "inst": "string-pad", "role": "pad", "gainDb": -23, "sendDb": -8 },
+            { "inst": "bassoon", "role": "bass", "pattern": "root-fifth-quarters-staccato", "gainDb": -16, "sendDb": -18 },
+            { "inst": "woodblock", "role": "perc", "pattern": "offbeat-8ths-beats-2-4", "gainDb": -25, "sendDb": -18 }
+          ]
+        }
+      },
+      "promptEn": "Urgent suspense and mystery investigation theme in a dark forbidden library wing, D minor, 104 BPM, 4/4. Crisp staccato clarinet, ticking pizzicato ostinato and woodblock pulse in A, rising into urgent solo violin and marimba tension in B. Focused, dramatic, seamless loop, about 37 seconds."
+    },
+    {
+      "id": "bgm-ensemble",
+      "title": "群星茶會",
+      "use": "多角色同框互動、歡樂茶會與輕鬆吐槽聚會場景",
+      "key": "F major",
+      "bpm": 114,
+      "timeSig": [3, 4],
+      "reverbSec": 1.5,
+      "form": ["A", "B", "A"],
+      "sections": {
+        "A": {
+          "chords": ["F", "C/E", "Dm7", "Am7", "Bb", "F/A", "Gm7", "C7"],
+          "melody": [
+            "C5:1 F5:1 A5:1",
+            "G5:1.5 E5:0.5 C5:1",
+            "D5:1 F5:1 A5:1",
+            "G5:2 E5:1",
+            "F5:1 G5:1 Bb5:1",
+            "A5:1.5 F5:0.5 C5:1",
+            "D5:1 E5:1 G5:1",
+            "F5:2 R:1"
+          ],
+          "layers": [
+            { "inst": "flute", "role": "melody", "gainDb": -11, "sendDb": -10 },
+            { "inst": "glockenspiel", "role": "even-bar-beat4-octave-glint", "gainDb": -21, "sendDb": -9 },
+            { "inst": "pizzicato", "role": "comp", "pattern": "waltz-root-then-chord-chord", "gainDb": -17, "sendDb": -12 },
+            { "inst": "upright-bass", "role": "bass", "pattern": "root-dotted-half", "gainDb": -18, "sendDb": -18 }
+          ]
+        },
+        "B": {
+          "chords": ["Bb", "C7", "Am7", "Dm7", "Gm7", "C7", "F", "C7"],
+          "melody": [
+            "D5:1 F5:1 Bb5:1",
+            "A5:2 G5:1",
+            "C5:1 E5:1 A5:1",
+            "F5:2 D5:1",
+            "G5:1 Bb5:1 D6:1",
+            "C6:2 G5:1",
+            "A5:1 G5:1 F5:1",
+            "E5:2 R:1"
+          ],
+          "layers": [
+            { "inst": "clarinet", "role": "melody", "gainDb": -12, "sendDb": -10 },
+            { "inst": "felt-piano", "role": "comp", "pattern": "waltz-root-then-chord-chord", "gainDb": -18, "sendDb": -10 },
+            { "inst": "harp", "role": "comp", "pattern": "arp-up-8ths-1-5-8-10", "gainDb": -20, "sendDb": -10 },
+            { "inst": "upright-bass", "role": "bass", "pattern": "root-dotted-half", "gainDb": -18, "sendDb": -18 }
+          ]
+        }
+      },
+      "promptEn": "Cheerful sunlit multi-character tea party waltz in the library courtyard, F major, 114 BPM, 3/4. Sparkling flute and glockenspiel over bouncy pizzicato waltz, trading playful banter with clarinet, harp and felt piano. Bright, lively, sociable, seamless loop, about 38 seconds."
     }
   ],
   "patterns": {

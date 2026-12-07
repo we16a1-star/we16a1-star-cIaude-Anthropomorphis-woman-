@@ -233,7 +233,7 @@ function checkAssetsAndModules() {
   const bgmDir = path.join(WWW, 'assets', 'bgm');
   const files = fs.existsSync(bgmDir) ? fs.readdirSync(bgmDir).filter((f) => f.endsWith('.m4a')) : [];
   const totalMb = files.reduce((sum, f) => sum + fs.statSync(path.join(bgmDir, f)).size, 0) / (1024 * 1024);
-  push('bgm-assets', files.length >= 9 && totalMb <= 25 ? 'OK' : 'WARN', `${files.length} 首 .m4a 配樂就緒，總計 ${totalMb.toFixed(2)} MB（<= 25 MB 預算）`);
+  push('bgm-assets', files.length >= 9 && totalMb <= 30 ? 'OK' : 'WARN', `${files.length} 首 .m4a 配樂就緒，總計 ${totalMb.toFixed(2)} MB（<= 30 MB 預算）`);
 
   const required = [
     'app.js', 'app.bundle.js', 'event-bus.js', 'audio-coordinator.js', 'turn-reply-parser.js',

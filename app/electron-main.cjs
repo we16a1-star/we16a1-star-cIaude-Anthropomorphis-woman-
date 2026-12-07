@@ -72,12 +72,13 @@ let activeWebCompanionProvider = '';
 const webCompanionWindows = new Map();
 const AI_WEBSITE_URLS = {
   openai:'https://chatgpt.com/auth/login',anthropic:'https://claude.ai/login',gemini:'https://gemini.google.com/app',
+  aistudio:'https://aistudio.google.com/prompts/new_chat?model=gemini-3.5-flash-lite',
   deepseek:'https://chat.deepseek.com/',grok:'https://grok.com/',qwen:'https://chat.qwen.ai/',
   mistral:'https://chat.mistral.ai/chat',copilot:'https://copilot.com/',perplexity:'https://www.perplexity.ai/',
   meta:'https://www.meta.ai/',kimi:'https://www.kimi.com/',glm:'https://chat.z.ai/',doubao:'https://www.doubao.com/'
 };
 const AI_AUTH_HOSTS = Object.freeze(['google.com','googleusercontent.com','gstatic.com','youtube.com','ytimg.com','googleapis.com','microsoft.com','microsoftonline.com','live.com','apple.com','cloudflare.com','openai.com','facebook.com','x.com','twitter.com',
-  // 支援的 13 家官網「註冊域」：登入常跳到同公司的兄弟子網域（例如 auth.deepseek.com、login.qwen.ai），
+  // 支援的 14 家官網「註冊域」：登入常跳到同公司的兄弟子網域（例如 auth.deepseek.com、login.qwen.ai），
   // 只列官網本身主機會被內建模式的導覽白名單擋掉，造成登入被踢到外部瀏覽器。
   'anthropic.com','deepseek.com','x.ai','qwen.ai','aliyun.com','alibaba.com','taobao.com','alipay.com','mistral.ai','copilot.com','perplexity.ai','meta.ai','meta.com','kimi.com','moonshot.cn','z.ai','zhipuai.cn','doubao.com']);
 const AI_ALLOWED_HOSTS = Object.freeze([...new Set([
@@ -135,10 +136,10 @@ function isAllowedAiWebsiteUrl(value) {
 // App 不會保存、讀取或自動填入 Google 帳密，也不會呼叫 Windows Hello／PIN。
 const webLoginCredentialCache=new Map();
 const aiWebsiteWindowProviders=new WeakMap();
-const WEB_PASSWORD_HOSTS=Object.freeze({openai:['openai.com'],anthropic:['claude.ai','anthropic.com'],gemini:[],deepseek:['deepseek.com'],grok:['grok.com','x.com'],qwen:['qwen.ai'],mistral:['mistral.ai'],copilot:['copilot.com'],perplexity:['perplexity.ai'],meta:['meta.ai','meta.com'],kimi:['kimi.com','moonshot.cn'],glm:['z.ai','zhipuai.cn'],doubao:['doubao.com']});
+const WEB_PASSWORD_HOSTS=Object.freeze({openai:['openai.com'],anthropic:['claude.ai','anthropic.com'],gemini:[],aistudio:[],deepseek:['deepseek.com'],grok:['grok.com','x.com'],qwen:['qwen.ai'],mistral:['mistral.ai'],copilot:['copilot.com'],perplexity:['perplexity.ai'],meta:['meta.ai','meta.com'],kimi:['kimi.com','moonshot.cn'],glm:['z.ai','zhipuai.cn'],doubao:['doubao.com']});
 function prefillWebLoginCredential(win, provider) {
-  // Gemini／Google 登入只在使用者親自操作的外部 Chrome／Edge 視窗完成。
-  if(String(provider||'').toLowerCase()==='gemini')return;
+  // Gemini／AI Studio／Google 登入只在使用者親自操作的外部 Chrome／Edge 視窗完成。
+  if(['gemini','aistudio'].includes(String(provider||'').toLowerCase()))return;
   const credential=webLoginCredentialCache.get(String(provider||''));
   if(!credential?.email||!win||win.isDestroyed?.()||win.webContents?.isDestroyed?.())return;
   const encodedEmail=JSON.stringify(credential.email),encodedPassword=JSON.stringify(credential.password||''),encodedPasswordHosts=JSON.stringify(WEB_PASSWORD_HOSTS[String(provider||'')]||[]),autoLogin=credential.autoLogin===true;
@@ -435,7 +436,7 @@ async function executeModelMenuAction(action, modelName='', options={}) {
   const url=AI_WEBSITE_URLS[provider];
   if(!url)throw new Error('不支援此 AI 網站。');
   const requestedMode=String(options&&options.mode||'');
-  const mode=requestedMode==='external'?'external':requestedMode==='embedded'?'embedded':(provider==='gemini'?'external':'embedded');
+  const mode=requestedMode==='external'?'external':requestedMode==='embedded'?'embedded':(['gemini','aistudio'].includes(provider)?'external':'embedded');
   const script=buildModelMenuScript(action,modelName);
   if(mode==='external'){
     let tabs=[];
@@ -666,9 +667,11 @@ let automationInitialUrl = AI_WEBSITE_URLS.gemini;
   // 不會自動沿用上次登入的帳號。渲染程序以 IPC 同步開關（預設開）。
 let askGoogleAccount = true;
 const GEMINI_CHOOSER_URL = 'https://accounts.google.com/AccountChooser?continue=' + encodeURIComponent(AI_WEBSITE_URLS.gemini);
+const AISTUDIO_CHOOSER_URL = 'https://accounts.google.com/AccountChooser?continue=' + encodeURIComponent(AI_WEBSITE_URLS.aistudio);
 function automationEntryUrl(url) {
   const u = String(url || '');
   if (askGoogleAccount && u === AI_WEBSITE_URLS.gemini) return GEMINI_CHOOSER_URL;
+  if (askGoogleAccount && u === AI_WEBSITE_URLS.aistudio) return AISTUDIO_CHOOSER_URL;
   return u;
 }
 // 本次 App 執行階段是否已經問過帳號（每個階段只問一次，之後沿用同一分頁）。
@@ -704,8 +707,8 @@ async function ensureAutomationBrowser(provider = '') {
     '--no-first-run', '--no-default-browser-check', '--disable-session-crashed-bubble',
     '--disable-sync', '--disable-extensions',
     // Google 登入請用真正的 Chrome／Edge 視窗；關閉 WebAuthn／Passkey 相關功能，
-    // 避免登入流程把使用者導向 Windows Hello／PIN。App 本身不呼叫任何 Windows 金鑰功能。
-    '--disable-features=WebAuthentication,WebAuthenticationCable,WebAuthenticationPasskey,WebAuthenticationConditionalUI',
+    // 避免登入流程把使用者導向 Windows Hello／PIN，並關閉內建 Translate 氣泡以免影響遊戲自動擷取。
+    '--disable-features=Translate,WebAuthentication,WebAuthenticationCable,WebAuthenticationPasskey,WebAuthenticationConditionalUI',
     '--disable-blink-features=AutomationControlled',
     '--window-size=1100,850',
     // 不傳 --remote-allow-origins=*：除錯埠雖然只綁 127.0.0.1，但「任何網頁」都能連
@@ -929,7 +932,9 @@ function findAutomationProviderTab(tabs, url, preferredId = '', provider = '') {
   return candidates.length === 1 ? candidates[0] : null;
 }
 function isGoogleLoginTabFor(tab, base) {
-  if (!isDebuggableAutomationTab(tab) || !base || base !== automationTabBaseUrl(AI_WEBSITE_URLS.gemini)) return false;
+  const geminiBase = automationTabBaseUrl(AI_WEBSITE_URLS.gemini);
+  const aiStudioBase = automationTabBaseUrl(AI_WEBSITE_URLS.aistudio);
+  if (!isDebuggableAutomationTab(tab) || !base || (base !== geminiBase && base !== aiStudioBase)) return false;
   try {
     const parsed = new URL(tab.url);
     if (!/(^|\.)accounts\.google\.com$/.test(parsed.hostname)) return false;
@@ -1332,13 +1337,13 @@ function startWebAutoWatch(runner, {submitted = false, baseline = null, pendingP
     watcher.failures += 1;
     if (watcher.failures === 3) pushWebAutoStatus('retrying', {failures: watcher.failures});
     if (watcher.failures === 4 || watcher.failures === 6) {
-      if (watcher.provider === 'gemini') {
+      if (watcher.provider === 'gemini' || watcher.provider === 'aistudio') {
         void recoverAutomationTab(watcher.provider, AI_WEBSITE_URLS[watcher.provider]).catch(() => {});
       } else {
         void runner.ready().catch(() => {});
       }
     }
-    if (watcher.failures >= (watcher.provider === 'gemini' ? 20 : 8)) {
+    if (watcher.failures >= (watcher.provider === 'gemini' || watcher.provider === 'aistudio' ? 20 : 8)) {
       pushWebAutoStatus('gave-up', {reason: 'probe-failures'});
       stopWebAutoWatch();
     }
@@ -1352,10 +1357,10 @@ function startWebAutoWatch(runner, {submitted = false, baseline = null, pendingP
         stopWebAutoWatch();
         return;
       }
-      // Gemini／Claude：登入頁沒有輸入框。先確認登入狀態；Gemini 必要時自動點官網的「登入」，
+      // Gemini／AI Studio／Claude：登入頁沒有輸入框。先確認登入狀態；Google 帳號必要時自動點官網「登入」，
       // 讓使用者直接在真 Chrome／Edge 視窗輸入帳密；Claude 一律由使用者本人登入或確認。
       // 登入完成後同一個待辦回合會繼續。
-      if (watcher.provider === 'gemini' || watcher.provider === 'anthropic') {
+      if (watcher.provider === 'gemini' || watcher.provider === 'aistudio' || watcher.provider === 'anthropic') {
         let gate = null;
         try { gate = await runner.evaluate(aiWebFlow.buildLoginGateScript(watcher.provider)); } catch {}
         if (webAutoWatch !== watcher) return;
@@ -1481,13 +1486,15 @@ function startWebAutoWatch(runner, {submitted = false, baseline = null, pendingP
         }
         // 已登入（gate 說沒有登出）卻一直沒有輸入框：多半是登入後落在 Gemini 的非對話頁
         // （首頁／介紹頁／通知頁）。把分頁導回對話頁再繼續，而不是誤報需要登入。
-        if (watcher.provider === 'gemini' && watcher.noEditorCount >= 6 && watcher.lastGate && watcher.lastGate.ok && !watcher.lastGate.loggedOut && Date.now() - watcher.lastRecoveryAt >= 8000) {
+        if ((watcher.provider === 'gemini' || watcher.provider === 'aistudio') && watcher.noEditorCount >= 6 && watcher.lastGate && watcher.lastGate.ok && !watcher.lastGate.loggedOut && Date.now() - watcher.lastRecoveryAt >= 8000) {
           watcher.lastRecoveryAt = Date.now();
           await recoverAutomationTab(watcher.provider, AI_WEBSITE_URLS[watcher.provider]).catch(() => null);
           try {
+            const targetAppUrl = AI_WEBSITE_URLS[watcher.provider];
             await runner.evaluate(`(()=>{
-              const appUrl=${JSON.stringify(AI_WEBSITE_URLS.gemini)};
+              const appUrl=${JSON.stringify(targetAppUrl)};
               if(location.hostname==='gemini.google.com'&&!location.pathname.startsWith('/app')){location.href=appUrl;return true;}
+              if(location.hostname==='aistudio.google.com'&&!location.pathname.startsWith('/prompts')){location.href=appUrl;return true;}
               return false;
             })()`);
           } catch {}
@@ -1553,16 +1560,18 @@ async function activateWebAutoFlow(payload) {
       } else {
         preferredTabId = rememberAutomationTab(provider, await openAutomationTab(provider, url));
       }
-      // R51｜帳號不預設：本次 App 執行階段的第一個 Gemini 回合，把既有分頁導向帳號選擇器一次，
+      // R51｜帳號不預設：本次 App 執行階段的第一個 Google AI 回合，把既有分頁導向帳號選擇器一次，
       // 由使用者本人挑帳號後再自動繼續（避免直接沿用上次登入的帳號）。
-      if (provider === 'gemini' && askGoogleAccount && !googleAccountAskedThisRun && url === AI_WEBSITE_URLS.gemini) {
+      if ((provider === 'gemini' || provider === 'aistudio') && askGoogleAccount && !googleAccountAskedThisRun && url === AI_WEBSITE_URLS[provider]) {
         googleAccountAskedThisRun = true;
         try {
           const allTabs = await listAutomationTabs();
-          const geminiTab = allTabs.find(tab => isDebuggableAutomationTab(tab) && tab.url.startsWith(AI_WEBSITE_URLS.gemini));
-          if (geminiTab) {
-            await cdpSend(geminiTab.webSocketDebuggerUrl, {method: 'Page.navigate', params: {url: GEMINI_CHOOSER_URL}});
-            rememberAutomationTab(provider, geminiTab);
+          const targetBase = automationTabBaseUrl(url);
+          const chooserUrl = provider === 'aistudio' ? AISTUDIO_CHOOSER_URL : GEMINI_CHOOSER_URL;
+          const googleTab = allTabs.find(tab => isDebuggableAutomationTab(tab) && targetBase && tab.url.startsWith(targetBase));
+          if (googleTab) {
+            await cdpSend(googleTab.webSocketDebuggerUrl, {method: 'Page.navigate', params: {url: chooserUrl}});
+            rememberAutomationTab(provider, googleTab);
           }
         } catch {}
       }
@@ -1575,8 +1584,8 @@ async function activateWebAutoFlow(payload) {
     // 登入頁沒有輸入框：先保留本回合提示詞，登入完成後再建立臨時對話、填入與送出。
     // 重試幾次，避免 SPA 還在載入時把登入頁誤判成一般頁面。
     let loginGate = null;
-    if (provider === 'gemini' || provider === 'anthropic') loginGate = await readLoginGate(runner, provider);
-    if ((provider === 'gemini' || provider === 'anthropic') && loginGate && loginGate.ok && loginGate.loggedOut) {
+    if (provider === 'gemini' || provider === 'anthropic' || provider === 'aistudio') loginGate = await readLoginGate(runner, provider);
+    if ((provider === 'gemini' || provider === 'anthropic' || provider === 'aistudio') && loginGate && loginGate.ok && loginGate.loggedOut) {
       startWebAutoWatch(runner, {
         provider,
         submitted: false,
@@ -1827,13 +1836,13 @@ function registerVaultIpc() {
   });
   ipcMain.handle('ai-web:login-credential:get', async (event, provider) => {
     assertTrustedRenderer(event);const name=String(provider||'').trim().toLowerCase();if(!Object.hasOwn(AI_WEBSITE_URLS,name))throw new Error('不支援此 AI 網站。');
-    if(name==='gemini')return {email:'',hasPassword:false,autoLogin:false,disabled:true};
+    if(name==='gemini'||name==='aistudio')return {email:'',hasPassword:false,autoLogin:false,disabled:true};
     const providers=await readWebLoginCredentialStore(),item=providers[name];if(item)webLoginCredentialCache.set(name,item);else webLoginCredentialCache.delete(name);
     return {email:String(item?.email||''),hasPassword:Boolean(item?.password),autoLogin:item?.autoLogin===true};
   });
   ipcMain.handle('ai-web:login-credential:save', async (event, payload) => {
     assertTrustedRenderer(event);const name=String(payload?.provider||'').trim().toLowerCase();if(!Object.hasOwn(AI_WEBSITE_URLS,name))throw new Error('不支援此 AI 網站。');
-    if(name==='gemini')throw new Error('Gemini 請在外部 Chrome／Edge 視窗登入；本 App 不保存 Google 帳密。');
+    if(name==='gemini'||name==='aistudio')throw new Error(name==='aistudio'?'Google AI Studio 請在外部 Chrome／Edge 視窗登入；本 App 不保存 Google 帳密。':'Gemini 請在外部 Chrome／Edge 視窗登入；本 App 不保存 Google 帳密。');
     const email=String(payload?.email||'').trim().slice(0,254),password=String(payload?.password||'').slice(0,4096),autoLogin=payload?.autoLogin===true;
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error('請輸入有效的登入信箱。');
     const providers=await readWebLoginCredentialStore(),previous=providers[name];
@@ -2140,7 +2149,7 @@ function registerSceneImageIpc() {
     clipboard.writeText(text);
     const mode = requestedMode === 'external' ? 'external' : 'embedded';
     // 外部模式沿用故事的官網供應商（已登入的自動化瀏覽器）；App 內視窗維持 ChatGPT。
-    const provider = mode === 'external' && requestedProvider === 'gemini' ? 'gemini' : 'openai';
+    const provider = mode === 'external' && (requestedProvider === 'gemini' || requestedProvider === 'aistudio') ? requestedProvider : 'openai';
     let runner;
     if (mode === 'external') {
       const url = AI_WEBSITE_URLS[provider];
@@ -2556,7 +2565,7 @@ async function applyExternalCompanionThirds() {
     mainWindow.setBounds({x: workArea.x, y: workArea.y, width: appWidth, height: workArea.height});
     const ver = await (await fetch(`${automationHttpBase()}/json/version`, {signal: AbortSignal.timeout(2500)})).json();
     const tabs = await (await fetch(`${automationHttpBase()}/json/list`, {signal: AbortSignal.timeout(2500)})).json();
-    const tab = tabs.find(x => x.type === 'page' && /gemini\.google\.com|chatgpt\.com|accounts\.google\.com/.test(String(x.url||'')));
+    const tab = tabs.find(x => x.type === 'page' && /gemini\.google\.com|aistudio\.google\.com|chatgpt\.com|accounts\.google\.com/.test(String(x.url||'')));
     if (!tab) return;
     const info = await cdpSend(ver.webSocketDebuggerUrl, {method: 'Browser.getWindowForTarget', params: {targetId: tab.id}});
     if (!info || !Number.isFinite(info.windowId)) return;
