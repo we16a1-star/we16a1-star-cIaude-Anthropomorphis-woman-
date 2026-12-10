@@ -20,11 +20,45 @@ export const EXTRA_IMAGE_PROVIDERS = Object.freeze([
   },
   {
     id: 'novelai',
-    label: 'NovelAI（Diffusion v4 / 需金鑰）',
-    defaultModel: 'nai-diffusion-4-curated-preview',
-    hint: '需於伺服器 .env 設定 NOVELAI_API_KEY，專精日系 Galgame 角色與 CG。',
+    label: 'NovelAI（Diffusion V5 / 支援中轉站）',
+    defaultModel: 'nai-diffusion-5-curated',
+    hint: '支援官方 NOVELAI_API_KEY 或填入相容中轉站網址，支援 V5 角色參考圖與日系 CG。',
   },
 ]);
+
+export const IMAGE_MODEL_PRESETS = {
+  gemini: [
+    { id: 'gemini-nano-banana-3', label: 'Nano Banana 3（最新主力）' },
+    { id: 'gemini-3-pro-image', label: 'Nano Banana Pro（高階構圖）' },
+    { id: 'gemini-3.1-flash-image', label: 'Gemini 3.1 Flash Image' },
+    { id: 'gemini-2.5-flash-image', label: 'Gemini 2.5 Flash Image' },
+    { id: 'imagen-4.0-generate-001', label: 'Imagen 4.0' },
+    { id: 'imagen-4.0-fast-generate-001', label: 'Imagen 4.0 Fast' },
+  ],
+  openai: [
+    { id: 'gpt-image-2.6-flare', label: 'GPT-Image 2.6 Flare（快速）' },
+    { id: 'gpt-image-2.6-sunburst', label: 'GPT-Image 2.6 Sunburst（精細）' },
+    { id: 'gpt-image-2', label: 'GPT-Image 2' },
+    { id: 'gpt-image-1', label: 'GPT-Image 1' },
+  ],
+  novelai: [
+    { id: 'nai-diffusion-5-curated', label: 'NovelAI Diffusion V5 Curated（推薦）' },
+    { id: 'nai-diffusion-5-full', label: 'NovelAI Diffusion V5 Full' },
+    { id: 'nai-diffusion-4-5-curated', label: 'NovelAI Diffusion V4.5 Curated' },
+    { id: 'nai-diffusion-4-5-full', label: 'NovelAI Diffusion V4.5 Full' },
+  ],
+  pollinations: [
+    { id: 'flux', label: 'Flux（標準免費）' },
+    { id: 'flux-anime', label: 'Flux Anime（日系動漫）' },
+    { id: 'flux-realism', label: 'Flux Realism（寫實光影）' },
+    { id: 'gptimage', label: 'GPTImage（Pollinations）' },
+    { id: 'turbo', label: 'Turbo（極速）' },
+    { id: 'kontext', label: 'Kontext（一致性）' },
+  ],
+  compatible: [
+    { id: 'flux', label: 'Flux（相容端點預設）' },
+  ],
+};
 
 export const EXTRA_IMAGE_SIZES = Object.freeze([
   { id: '1536x864', label: '16:9 寬螢幕舞台（1536×864）' },
@@ -127,6 +161,20 @@ export const HEROINE_DESIGN_LOCKS = Object.freeze([
       'silver-white long hair with subtle pale cyan-blue gradient, white lace headband and crescent-moon "K" ribbon clip, clear calm eyes, NO GLASSES, ' +
       'navy-and-white asymmetric dress patterned with musical staff lines and piano keys, silver flute and "K•" notebook at her waist, ' +
       'holding a clear glass triangular prism refracting rainbow light.',
+  },
+  {
+    id: 'glm_z',
+    name: 'GLM娘',
+    aliases: Object.freeze(['GLM娘', 'Z娘', 'GLM', 'Z.ai娘']),
+    isDefault: false,
+    shortTag: '黑狐耳星紋＋金絲眼鏡＋星圖典籍學者服',
+    avatarPath: 'assets/ai-girls/glm-z.jpg',
+    designLock:
+      'Refined Japanese visual-novel anime illustration with crisp lineart and luminous midnight-indigo cel shading. ' +
+      'Character GLM-chan (adult composed star-chart archivist fox heroine): ' +
+      'jet-black sleek long hair with subtle indigo highlights, fluffy black fox ears with gold star-pattern inner trim and black fox tail, ' +
+      'sharp amber-gold eyes with delicate gold-rimmed spectacles, ' +
+      'dark navy-and-gold astronomical scholar coat over a crisp ivory blouse with constellation embroidery and an antique celestial astrolabe tome.',
   },
 ]);
 
@@ -585,7 +633,7 @@ function readLiveImageConfig(runtimeGen = null) {
 
   return {
     provider: String(provEl?.value || plus.provider || baseCfg.provider || 'gemini').trim().toLowerCase(),
-    model: String(modelEl?.value || plus.model || baseCfg.model || 'gemini-2.5-flash-image').trim(),
+    model: String(modelEl?.value || plus.model || baseCfg.model || 'gemini-nano-banana-3').trim(),
     size: String(sizeEl?.value || plus.size || baseCfg.size || '1536x864').trim(),
     baseUrl: String(baseEl?.value ?? baseCfg.baseUrl ?? '').trim(),
     lockCharacterDesign: lockEl ? Boolean(lockEl.checked) : (baseCfg.lockCharacterDesign ?? true),
@@ -750,7 +798,7 @@ export function patchRuntimeImageGenerator() {
     const canSendReference =
       cfg.mode === 'character' &&
       cfg.useReferenceImage &&
-      (cfg.provider === 'gemini' || cfg.provider === 'openai');
+      (cfg.provider === 'gemini' || cfg.provider === 'openai' || cfg.provider === 'novelai');
     const referenceImage = canSendReference
       ? await encodeReferenceImageDataUrl(heroine.portraitSrc)
       : '';
@@ -765,7 +813,7 @@ export function patchRuntimeImageGenerator() {
         provider: cfg.provider,
         model: cfg.model,
         size: cfg.size,
-        baseUrl: cfg.provider === 'compatible' ? cfg.baseUrl : '',
+        baseUrl: (cfg.provider === 'compatible' || cfg.provider === 'novelai') ? cfg.baseUrl : '',
         accountProfile,
         prompt: composed.prompt,
         ...(composed.negativePrompt ? { negativePrompt: composed.negativePrompt } : {}),
@@ -879,7 +927,7 @@ function enhanceApiImageBox() {
   const saved = readPlusConfig();
   if (provEl && saved.provider) {
     provEl.value = saved.provider;
-    if (baseRow) baseRow.hidden = saved.provider !== 'compatible';
+    if (baseRow) baseRow.hidden = saved.provider !== 'compatible' && saved.provider !== 'novelai';
   }
   if (modelEl && saved.provider && saved.model) {
     modelEl.value = saved.model;
@@ -887,6 +935,67 @@ function enhanceApiImageBox() {
   if (sizeEl && saved.size) {
     sizeEl.value = saved.size;
   }
+
+  // 2.5 掛載快速模型選單與更新按鈕，與自由輸入框雙向同步
+  let modelPresetEl = box.querySelector('#apiImageModelPreset');
+  let refreshModelsBtn = box.querySelector('#apiImageRefreshModelsBtn');
+  if (modelEl && !modelPresetEl) {
+    const presetRow = document.createElement('div');
+    presetRow.className = 'api-img-model-preset-row';
+    modelPresetEl = document.createElement('select');
+    modelPresetEl.id = 'apiImageModelPreset';
+    modelPresetEl.setAttribute('aria-label', '快速選擇生圖模型');
+    refreshModelsBtn = document.createElement('button');
+    refreshModelsBtn.id = 'apiImageRefreshModelsBtn';
+    refreshModelsBtn.type = 'button';
+    refreshModelsBtn.className = 'api-img-mini-btn';
+    refreshModelsBtn.textContent = '🔄 更新模型';
+    presetRow.append(modelPresetEl, refreshModelsBtn);
+    modelEl.parentNode?.insertBefore(presetRow, modelEl);
+  }
+
+  const syncModelPresetOptions = () => {
+    if (!modelPresetEl) return;
+    const pId = provEl?.value || 'gemini';
+    const list = IMAGE_MODEL_PRESETS[pId] || IMAGE_MODEL_PRESETS.compatible || [];
+    const current = String(modelEl?.value || '').trim();
+    modelPresetEl.replaceChildren();
+    for (const item of list) {
+      const opt = document.createElement('option');
+      opt.value = item.id;
+      opt.textContent = item.label || item.id;
+      if (item.id === current) opt.selected = true;
+      modelPresetEl.appendChild(opt);
+    }
+    if (current && !list.some((item) => item.id === current)) {
+      const customOpt = document.createElement('option');
+      customOpt.value = current;
+      customOpt.textContent = `自訂：${current}`;
+      customOpt.selected = true;
+      modelPresetEl.appendChild(customOpt);
+    }
+  };
+  box.__syncModelPresetOptions = syncModelPresetOptions;
+  syncModelPresetOptions();
+
+  modelPresetEl?.addEventListener('change', () => {
+    if (modelEl && modelPresetEl.value) {
+      modelEl.value = modelPresetEl.value;
+      modelEl.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  });
+
+  refreshModelsBtn?.addEventListener('click', async () => {
+    refreshModelsBtn.disabled = true;
+    try {
+      if (window.__modelCatalog?.syncModelCatalog) {
+        await window.__modelCatalog.syncModelCatalog({ force: true });
+      }
+      syncModelPresetOptions();
+    } finally {
+      refreshModelsBtn.disabled = false;
+    }
+  });
 
   // 3. 安裝目前女主角連動橫幅、參考立繪開關、生圖模式（人物 vs 純背景）、負向提示詞與歷史紀錄列
   const plusWrap = document.createElement('div');
@@ -902,7 +1011,7 @@ function enhanceApiImageBox() {
       <button id="apiImageSwitchHeroineBtn" type="button" class="api-img-mini-btn">切換女主</button>
     </div>
     <p id="apiImagePlusHint" class="api-img-plus-hint" hidden></p>
-    <label class="api-img-check" id="apiImageRefRow"><input id="apiImageUseRefPortrait" type="checkbox"${saved.useReferenceImage ? ' checked' : ''}><span>附帶目前女主立繪作為參考圖（Gemini / GPT-Image 外觀一致性強化）</span></label>
+    <label class="api-img-check" id="apiImageRefRow"><input id="apiImageUseRefPortrait" type="checkbox"${saved.useReferenceImage ? ' checked' : ''}><span>附帶目前女主立繪作為參考圖（Gemini / GPT-Image / NovelAI V5 一致性強化）</span></label>
     <label class="api-img-field">生成模式
       <select id="apiImageModeSelect">
         <option value="character"${saved.mode === 'character' ? ' selected' : ''}>人物演出插圖（自動鎖定目前女主外觀）</option>
@@ -982,14 +1091,23 @@ function enhanceApiImageBox() {
       hintEl.textContent = extra ? extra.hint : '';
       hintEl.hidden = !extra;
     }
-    if (baseRow && extra) baseRow.hidden = true;
+    const baseInput = baseRow?.querySelector('#apiImageBaseUrl');
+    if (baseRow) {
+      baseRow.hidden = pId !== 'compatible' && pId !== 'novelai';
+      if (baseInput) {
+        baseInput.placeholder = pId === 'novelai'
+          ? '留空＝官方 image.novelai.net；或填 NovelAI 中轉站網址'
+          : 'http://127.0.0.1:7860/sdapi/v1/txt2img 或 https://.../v1';
+      }
+    }
     const isBg = modeEl?.value === 'background';
     const lockRow = lockCheckEl?.closest('.api-img-check');
     if (lockRow) lockRow.classList.toggle('is-muted', isBg);
     if (refRow) {
-      const supportsRef = pId === 'gemini' || pId === 'openai';
+      const supportsRef = pId === 'gemini' || pId === 'openai' || pId === 'novelai';
       refRow.classList.toggle('is-muted', isBg || !supportsRef);
     }
+    syncModelPresetOptions();
     syncHeroineUi();
   };
   syncUiState();
@@ -1109,7 +1227,7 @@ function enhanceApiImageBox() {
           const canSendRef =
             cfg.mode === 'character' &&
             cfg.useReferenceImage &&
-            (cfg.provider === 'gemini' || cfg.provider === 'openai');
+            (cfg.provider === 'gemini' || cfg.provider === 'openai' || cfg.provider === 'novelai');
           const referenceImage = canSendRef ? await encodeReferenceImageDataUrl(heroine.portraitSrc) : '';
           const res = await fetch(`${apiBase}/api/image`, {
             method: 'POST',
@@ -1211,13 +1329,39 @@ if (typeof document !== 'undefined') {
   }
 }
 
+export function updateImageModelCatalog(imageCatalog = {}) {
+  if (!imageCatalog || typeof imageCatalog !== 'object') return;
+  for (const [provider, list] of Object.entries(imageCatalog)) {
+    if (!Array.isArray(list) || list.length === 0) continue;
+    const merged = [];
+    const seen = new Set();
+    for (const item of list) {
+      const id = String(item?.id || item || '').trim();
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      merged.push({ id, label: String(item?.label || id).trim() || id });
+    }
+    for (const fallback of (IMAGE_MODEL_PRESETS[provider] || [])) {
+      if (seen.has(fallback.id)) continue;
+      seen.add(fallback.id);
+      merged.push(fallback);
+    }
+    IMAGE_MODEL_PRESETS[provider] = merged;
+  }
+  if (typeof document !== 'undefined') {
+    document.getElementById('apiImageGenBox')?.__syncModelPresetOptions?.();
+  }
+}
+
 if (typeof window !== 'undefined') {
   window.__imageGenPlus = {
     HEROINE_DESIGN_LOCKS,
+    IMAGE_MODEL_PRESETS,
     resolveHeroineVisualSpec,
     composeModeAwareImagePrompt,
     historyStore: imageHistoryStore,
     enhanceApiImageBox,
     patchRuntimeImageGenerator,
+    updateModelCatalog: updateImageModelCatalog,
   };
 }

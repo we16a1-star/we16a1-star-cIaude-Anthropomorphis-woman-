@@ -16,8 +16,8 @@ import { claudeBus } from './event-bus.js';
 export const STORAGE_KEY_IMAGE_GEN = 'claude_novel_image_gen_v1';
 
 export const IMAGE_GEN_PROVIDERS = Object.freeze([
-  { id: 'gemini', label: 'Gemini / Imagen API', defaultModel: 'gemini-2.5-flash-image' },
-  { id: 'openai', label: 'OpenAI Images API', defaultModel: 'gpt-image-1' },
+  { id: 'gemini', label: 'Gemini / Nano Banana / Imagen API', defaultModel: 'gemini-nano-banana-3' },
+  { id: 'openai', label: 'OpenAI Images API（GPT-Image 2.6）', defaultModel: 'gpt-image-2.6-flare' },
   { id: 'compatible', label: '自訂相容端點 / 本機 SD WebUI', defaultModel: 'flux' }
 ]);
 
@@ -29,7 +29,7 @@ export const IMAGE_GEN_SIZES = Object.freeze([
 
 const DEFAULT_CONFIG = Object.freeze({
   provider: 'gemini',
-  model: 'gemini-2.5-flash-image',
+  model: 'gemini-nano-banana-3',
   size: '1536x1024',
   baseUrl: '',
   autoOnVnTag: false,
@@ -255,7 +255,7 @@ export function ensureSceneApiImageGenUi(ctx) {
   </select>
 </label>
 <label class="api-img-field">模型名稱
-  <input id="apiImageModel" type="text" maxlength="80" value="${cfg.model}" placeholder="gemini-2.5-flash-image">
+  <input id="apiImageModel" type="text" maxlength="80" value="${cfg.model}" placeholder="gemini-nano-banana-3">
 </label>
 <label class="api-img-field" id="apiImageBaseUrlRow"${cfg.provider === 'compatible' ? '' : ' hidden'}>自訂端點網址
   <input id="apiImageBaseUrl" type="url" maxlength="240" value="${cfg.baseUrl}" placeholder="http://127.0.0.1:7860/sdapi/v1/txt2img 或 https://.../v1">

@@ -3,6 +3,8 @@
 // 注意：36455 本體是 P2-11 的夜間事件 CG，與等待圖無關，保留不動。
 // 不修改 app.js：render() 在 busy 時會在 #choices 放入 .loading-dot，這裡只監看這個既有標記。
 // 若要換圖或調整時間，只改下面的 ART 與 tuning。
+import { formatWaitLabel } from './wait-label.js';
+
 const tab = document.getElementById('tab-story');
 const stage = document.querySelector('.vn-stage');
 const choices = document.getElementById('choices');
@@ -57,7 +59,7 @@ if (tab && stage && choices) {
   const lineEl = overlay.querySelector('.wait-line');
   const hintEl = overlay.querySelector('.wait-hint');
 
-  let showTimer = 0, hideTimer = 0, closeTimer = 0, lineTimer = 0, hintTimer = 0;
+  let showTimer = 0, hideTimer = 0, closeTimer = 0, lineTimer = 0, hintTimer = 0, waitTickTimer = 0;
   let visibleSince = 0, lineIndex = 0, shown = false, theme = 'day';
 
   const lang = () => (document.documentElement.lang === 'en' ? 'en' : 'zh');
@@ -82,7 +84,11 @@ if (tab && stage && choices) {
   }
   function syncTitle() {
     const m = marker();
-    if (m) titleEl.textContent = String(m.textContent || '').trim();
+    const raw = m ? String(m.textContent || '').trim() : '';
+    const elapsed = visibleSince ? (Date.now() - visibleSince) : 0;
+    const isThinking = /思考|thinking/i.test(raw);
+    const label = formatWaitLabel(elapsed, { thinking: isThinking, lang: lang() });
+    titleEl.textContent = raw ? `${raw} · ${label}` : label;
   }
   function show() {
     if (shown || blocked() || !marker()) return;
@@ -119,9 +125,12 @@ if (tab && stage && choices) {
     overlay.hidden = false;
     shown = true;
     visibleSince = Date.now();
+    syncTitle();
     requestAnimationFrame(() => { if (shown) overlay.classList.add('is-visible'); });
     clearInterval(lineTimer);
     lineTimer = setInterval(() => { lineIndex += 1; setLine(); }, tuning.lineEvery);
+    clearInterval(waitTickTimer);
+    waitTickTimer = setInterval(() => { if (shown) syncTitle(); }, 1000);
     clearTimeout(hintTimer);
     hintTimer = setTimeout(() => {
       if (!shown) return;
@@ -132,7 +141,8 @@ if (tab && stage && choices) {
   function close() {
     if (!shown) return;
     shown = false;
-    clearInterval(lineTimer); clearTimeout(hintTimer);
+    clearInterval(lineTimer); clearTimeout(hintTimer); clearInterval(waitTickTimer);
+    waitTickTimer = 0;
     overlay.classList.remove('is-visible');
     clearTimeout(closeTimer);
     closeTimer = setTimeout(() => { if (!shown) overlay.hidden = true; }, tuning.fade);

@@ -15,6 +15,10 @@ Architectural Inspiration Attribution — AnimaVN (MIT License)
 8. 世界書進階正則、選擇性副鍵與遞迴掃描引擎（world-book.js，移植自 frontend/src/debug/lib/worldInfo.ts）
 9. 酒館相容宏展開引擎（macro-engine.js，移植自 frontend/src/debug/lib/macroEngine.ts & macroDefs.ts）
 10. 無閃爍雙層疊圖過場狀態機與對話框快進膠囊（stacked-layers.js / vn-controls.js / story-art.js，移植自 frontend/src/debug/vn/stackedLayers.ts & skipChip.ts）
+11. 離屏圖片解碼快取與切頁重解（asset-gate.js / story-art.js，移植自 frontend/src/debug/vn/assetGate.ts）
+12. 逐字字素分段防切 emoji、串流殘片標籤隱藏與宏換行空白（line-runner.js / vn-script.js / macro-engine.js，移植自 typedParts.ts / script.ts / macroEngine.ts）
+13. 等待階段計時與顏文字提示、回覆模型/延遲紀錄欄位及上游請求斷線取消（wait-label.js / wait-interlude.js / backlog.js / server.js，移植自 waitLabel.ts / history / debug.py）
+14. NovelAI 中轉站支援、V5 角色參考圖與裸圖回傳解析（image-providers-helper.mjs / server.js，借鏡 AnimaBackend/app/plugins/imagegen/nai.py）
 
 完整 MIT 授權條文見同目錄之 AnimaVN-MIT-LICENSE.txt。
 聲明：本專案未採用 AnimaVN 之任何角色圖檔或 CC BY-NC-SA 授權之範例素材（deepseek-chan）。

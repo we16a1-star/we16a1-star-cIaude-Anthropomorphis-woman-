@@ -16,6 +16,36 @@ const STORAGE_KEY_LINE_AUTO_DELAY = 'claude_novel_line_autodelay_v1';
 
 export { STORAGE_KEY_LINE_MODE, STORAGE_KEY_LINE_SPEED, STORAGE_KEY_LINE_AUTOPLAY, STORAGE_KEY_LINE_AUTO_DELAY };
 
+const GRAPHEME_SEGMENTER = typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function'
+  ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+  : null;
+
+/**
+ * 將字串切分為完整字素（Grapheme）陣列，避免 emoji 或結合字元在逐字打字中途被切成半個代理對。
+ */
+export function splitGraphemes(text) {
+  const s = String(text ?? '');
+  if (!s) return [];
+  if (GRAPHEME_SEGMENTER) {
+    return Array.from(GRAPHEME_SEGMENTER.segment(s), (seg) => seg.segment);
+  }
+  return Array.from(s);
+}
+
+/**
+ * 若第 index 個 UTF-16 索引落在字素中間，回傳該字素的結尾索引。
+ */
+export function wholeCharEnd(text, index) {
+  const s = String(text ?? '');
+  if (index <= 0 || index >= s.length) return index;
+  if (GRAPHEME_SEGMENTER) {
+    const seg = GRAPHEME_SEGMENTER.segment(s).containing(index);
+    return seg && seg.index < index ? seg.index + seg.segment.length : index;
+  }
+  const prev = s.charCodeAt(index - 1);
+  return prev >= 0xd800 && prev <= 0xdbff ? index + 1 : index;
+}
+
 function normalizeEntry(entry) {
   if (typeof entry === 'string') {
     return { text: entry, speaker: null, speakerRole: 'narration', speakerCardId: null, named: false, kind: 'narration', emotion: null, scene: null, imagePrompt: null, player: false, spokenText: null, endOffset: null };
@@ -272,6 +302,7 @@ export class LineRunner {
     }
 
     this.currentText = this.lines[this.currentIndex] || '';
+    const graphemes = splitGraphemes(this.currentText);
     let charIndex = 0;
     this.displayedText = '';
     this.isCharTyping = true;
@@ -284,8 +315,8 @@ export class LineRunner {
     }
 
     this.timer = setInterval(() => {
-      if (charIndex < this.currentText.length) {
-        this.displayedText += this.currentText[charIndex];
+      if (charIndex < graphemes.length) {
+        this.displayedText += graphemes[charIndex];
         charIndex++;
         if (this.onLineChange) {
           this.onLineChange(this.displayedText, this.currentIndex, this.lines.length, true);

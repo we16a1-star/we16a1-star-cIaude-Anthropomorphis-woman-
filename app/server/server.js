@@ -16,7 +16,8 @@ import {normalizeStoryEventFlag,normalizeSeenStoryEventFlags} from '../www/story
 import {splitThinkingText} from '../www/thinking-splitter.js';
 import {normalizeSpokenEnList} from '../www/voice-tts.js';
 import {isDefaultClaudeName,buildServerSystemIdentityLine,buildServerEventNote} from '../www/heroine-art.js';
-import {buildPollinationsUrl,extractFirstPngFromZip,normalizeNovelAiSize,parseImageSize,parseReferenceImageDataUrl} from './image-providers-helper.mjs';
+import {buildPollinationsUrl,buildNovelAiPayload,extractFirstPngFromZip,extractNovelAiImage,normalizeNovelAiSize,parseImageSize,parseReferenceImageDataUrl} from './image-providers-helper.mjs';
+import {createModelCatalogService} from './model-catalog-helper.mjs';
 // 本機 AI 服務：桌面 App 與自架網頁版的唯一後端。
 // 職責：組裝提示詞 → 呼叫 AI 供應商 → 驗證 JSON 契約 → 回傳.token 用量；
 // 另提供模型相容性檢測、圖片生成與 BGM 清單。所有資料都不落盤、不讀玩家存檔。
@@ -53,8 +54,8 @@ function configuredProfiles(){
   }
   return result;
 }
-// 所有對外 fetch 都走這裡：統一 120 秒逾時，並把 AbortError 轉成可供前端顯示的 408。
-async function fetchWithTimeout(url,options){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),API_REQUEST_TIMEOUT_MS);try{return await fetch(url,{...options,signal:controller.signal});}catch(error){if(controller.signal.aborted){const timeout=new Error('AI API 等待超過 120 秒，請稍後重試同一回合或改用網頁免費版。');timeout.status=408;throw timeout;}throw error;}finally{clearTimeout(timer);}}
+// 所有對外 fetch 都走這裡：統一 120 秒逾時，並支援外部取消訊號（玩家停止或中斷連線時立即取消上游請求）。
+async function fetchWithTimeout(url,options={},externalSignal=null){const controller=new AbortController();let timedOut=false;const onExternalAbort=()=>{try{controller.abort(externalSignal?.reason);}catch{controller.abort();}};if(externalSignal){if(externalSignal.aborted)onExternalAbort();else externalSignal.addEventListener('abort',onExternalAbort,{once:true});}const timer=setTimeout(()=>{timedOut=true;controller.abort();},API_REQUEST_TIMEOUT_MS);try{return await fetch(url,{...options,signal:controller.signal});}catch(error){if(timedOut){const timeout=new Error('AI API 等待超過 120 秒，請稍後重試同一回合或改用網頁免費版。');timeout.status=408;throw timeout;}if(externalSignal?.aborted){const aborted=new Error('請求已取消');aborted.status=499;throw aborted;}throw error;}finally{clearTimeout(timer);if(externalSignal)externalSignal.removeEventListener('abort',onExternalAbort);}}
 // 上游錯誤轉成單行訊息：優先取 JSON 的 error.message，避免整段 HTML 塞進 Alert。
 async function throwProviderError(response){const raw=await response.text();let detail=raw;try{const parsed=JSON.parse(raw);detail=parsed.error?.message||parsed.message||raw;}catch{}const error=new Error(`AI 服務回報 HTTP ${response.status}：${detail}`);error.status=response.status;throw error;}
 const DEFAULT_WORLD='知識之塔古老圖書館；始於雨夜古籍閱覽室，以彩窗、木書架、紙墨香、雨聲和茶香營造氛圍，逐步探索樓層、藏書與人物秘密。';
@@ -234,19 +235,19 @@ function withUsage(story,provider,raw){const usage=usageOf(provider,raw);if(usag
 // 使用者自訂值只在不合理時被夾到安全範圍。
 function generationConfig(body){const mode=body.responseMode==='fast'?'fast':'quality'; const cap=OUTPUT_TARGET.maxTokens; const defaults=mode==='fast'?{temperature:1.0,topP:0.9,maxTokens:cap.fast}:{temperature:0.85,topP:0.95,maxTokens:cap.quality}; const requested=Number(body.maxTokens); const configured=Number.isFinite(requested)?Math.max(256,Math.min(8192,requested)):defaults.maxTokens; return {mode,temperature:Math.max(0,Math.min(2,Number(body.temperature ?? defaults.temperature))),top_p:Math.max(0,Math.min(1,Number(body.topP ?? defaults.topP))),max_tokens:body.probe?Math.min(configured,MODEL_CHECK_MAX_TOKENS):mode==='fast'?Math.min(configured,cap.fast):configured}}
 // Anthropic 適配器：支援 cache_control 暫時快取系統指令；部分型號不收 temperature 時略過。
-async function anthropic(body){
+async function anthropic(body,signal=null){
   const profile=normalizeAccountProfile(body.accountProfile);const apiKey=requireApiKey('anthropic',profile);const baseURL=process.env[`ANTHROPIC_BASE_URL${profile?'_'+profile:''}`]||process.env.ANTHROPIC_BASE_URL;const c=new Anthropic({apiKey,baseURL,timeout:API_REQUEST_TIMEOUT_MS,maxRetries:1});const g=generationConfig(body);const model=body.model||'claude-sonnet-5';
   const system=requestSystemInstruction(body);
   const request={model,max_tokens:g.max_tokens,system:(ANTHROPIC_CACHE_SYSTEM||model==='claude-fable-5')?[{type:'text',text:system,cache_control:{type:'ephemeral'}}]:system,messages:[{role:'user',content:compactRequestPrompt(body)}]};
   if(!/^claude-(?:opus|sonnet|fable)-5|^claude-(?:opus|sonnet)-4-[78]/i.test(model))request.temperature=g.temperature;
-  const r=await c.messages.create(request);const text=r.content?.map(x=>x.text||'').join('')||'';const story=body.probe?{__raw:text}:parse(text);return withUsage(story,'anthropic',r.usage);
+  const r=await c.messages.create(request,signal?{signal}:undefined);const text=r.content?.map(x=>x.text||'').join('')||'';const story=body.probe?{__raw:text}:parse(text);return withUsage(story,'anthropic',r.usage);
 }
 // Gemini 適配器：responseMimeType=application/json 強制 JSON；Gemini 3 系列不另送 temperature/topP。
-async function gemini(body){const profile=normalizeAccountProfile(body.accountProfile);const apiKey=requireApiKey('gemini',profile);const baseUrl=process.env[`GEMINI_BASE_URL${profile?'_'+profile:''}`]||process.env.GEMINI_BASE_URL;const ai=new GoogleGenAI({apiKey,httpOptions:{baseUrl,timeout:API_REQUEST_TIMEOUT_MS,retryOptions:{attempts:2}}});const g=generationConfig(body);const model=body.model||'gemini-3.8-flash';const config={systemInstruction:requestSystemInstruction(body),responseMimeType:'application/json',maxOutputTokens:g.max_tokens};if(!/^gemini-3(?:\.|-)/i.test(model)){config.temperature=g.temperature;config.topP=g.top_p;}const r=await ai.models.generateContent({model,contents:compactRequestPrompt(body),config});const text=r.text||'';const story=body.probe?{__raw:text}:parse(text);return withUsage(story,'gemini',r.usageMetadata)}
+async function gemini(body,signal=null){const profile=normalizeAccountProfile(body.accountProfile);const apiKey=requireApiKey('gemini',profile);const baseUrl=process.env[`GEMINI_BASE_URL${profile?'_'+profile:''}`]||process.env.GEMINI_BASE_URL;const ai=new GoogleGenAI({apiKey,httpOptions:{baseUrl,timeout:API_REQUEST_TIMEOUT_MS,retryOptions:{attempts:2}}});const g=generationConfig(body);const model=body.model||'gemini-3.8-flash';const config={systemInstruction:requestSystemInstruction(body),responseMimeType:'application/json',maxOutputTokens:g.max_tokens};if(signal)config.abortSignal=signal;if(!/^gemini-3(?:\.|-)/i.test(model)){config.temperature=g.temperature;config.topP=g.top_p;}const r=await ai.models.generateContent({model,contents:compactRequestPrompt(body),config});const text=r.text||'';const story=body.probe?{__raw:text}:parse(text);return withUsage(story,'gemini',r.usageMetadata)}
 // OpenAI 相容適配器：openai / openrouter / deepseek / groq / mistral / xai / qwen 共用同一流程。
 // OpenAI 走 /responses（含 reasoning.effort）；其餘走 /chat/completions。
 // DeepSeek 關閉 thinking 並要求 json_object，遇到舊端點 400 時移除選用欄位重試一次。
-async function compatible(body){
+async function compatible(body,signal=null){
   const provider=body.provider||'openai';
   const configs={
     openai:{prefix:'OPENAI',base:'https://api.openai.com/v1',fallback:'gpt-6.1-terra'},
@@ -267,7 +268,7 @@ async function compatible(body){
     const model=body.model||config.fallback;
     const payload={model,instructions:requestSystemInstruction(body),input:compactRequestPrompt(body),max_output_tokens:g.max_tokens};
     if(/^gpt-(?:5\.6|6)(?:\.1)?-/i.test(model))payload.reasoning={effort:body.probe?'low':(OPENAI_REASONING_EFFORT[g.mode]||'medium')};
-    const r=await fetchWithTimeout(base.replace(/\/$/,'')+'/responses',{method:'POST',headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const r=await fetchWithTimeout(base.replace(/\/$/,'')+'/responses',{method:'POST',headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json'},body:JSON.stringify(payload)},signal);
     if(!r.ok)await throwProviderError(r);
     const j=await r.json();const text=j.output_text||j.output?.flatMap(item=>(item.content||[]).filter(part=>part.type==='output_text').map(part=>part.text)).join('')||'';
     const story=body.probe?{__raw:text}:parse(text);
@@ -283,7 +284,7 @@ async function compatible(body){
     payload.response_format={type:'json_object'};
     if(!body.probe)payload.max_tokens=Math.max(g.max_tokens,4096);
   }
-  const sendChat=payload=>fetchWithTimeout(base.replace(/\/$/,'')+'/chat/completions',{method:'POST',headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  const sendChat=payload=>fetchWithTimeout(base.replace(/\/$/,'')+'/chat/completions',{method:'POST',headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json'},body:JSON.stringify(payload)},signal);
   let r=await sendChat(payload);
   // 少數 DeepSeek 相容模型／舊版端點不接受 thinking 或 response_format；遇到 400 時移除這兩個
   // 選用欄位重試一次，避免「關閉推理」反而讓 API 模式完全不能用。
@@ -354,7 +355,7 @@ async function generateImage(body={}){
   if(provider==='gemini'){
     const apiKey=requireApiKey('gemini',profile);
     const baseUrl=process.env[`GEMINI_BASE_URL${profile?'_'+profile:''}`]||process.env.GEMINI_BASE_URL;
-    const model=String(body.model||'gemini-2.5-flash-image').trim();
+    const model=String(body.model||'gemini-nano-banana-3').trim();
     const ai=new GoogleGenAI({apiKey,httpOptions:{baseUrl,timeout:IMAGE_REQUEST_TIMEOUT_MS,retryOptions:{attempts:1}}});
     if(/^imagen-/i.test(model)){
       const aspect=size==='1024x1024'?'1:1':(size==='1024x1536'?'3:4':(size==='1536x864'||size==='1536x1024'?'16:9':parsedAspect));
@@ -369,7 +370,16 @@ async function generateImage(body={}){
           `Use the attached character portrait as the visual reference for the main heroine's face, hairstyle, accessories, and outfit.\n${promptText}`
         ]
       : promptText;
-    const r=await ai.models.generateContent({model,contents,config:{responseModalities:['IMAGE','TEXT']}});
+    let r;
+    try{
+      r=await ai.models.generateContent({model,contents,config:{responseModalities:['IMAGE','TEXT'],imageConfig:{aspectRatio:parsedAspect}}});
+    }catch(err){
+      if(Number(err?.status||err?.statusCode||0)===400||/imageConfig|aspectRatio/i.test(String(err?.message||''))){
+        r=await ai.models.generateContent({model,contents,config:{responseModalities:['IMAGE','TEXT']}});
+      }else{
+        throw err;
+      }
+    }
     const parts=r?.candidates?.[0]?.content?.parts||[];
     const imgPart=parts.find(p=>p?.inlineData?.data);
     if(!imgPart)throw Error('Gemini 生圖模型未回傳圖片內容（請確認所選模型支援影像輸出）');
@@ -390,30 +400,39 @@ async function generateImage(body={}){
   }
 
   if(provider==='novelai'){
-    const apiKey=String(body.apiKey||process.env[`NOVELAI_API_KEY${profile?'_'+profile:''}`]||process.env.NOVELAI_API_KEY||'').trim();
-    if(!apiKey){const e=new Error('請先於環境變數 NOVELAI_API_KEY 設定 NovelAI 金鑰');e.status=400;throw e;}
-    const model=String(body.model||'nai-diffusion-4-curated-preview').trim();
+    const relayBase=String(body.baseUrl||'').trim();
+    const isRelay=Boolean(relayBase);
+    if(isRelay&&!isSafeCustomImageBaseUrl(relayBase)){
+      const e=new Error('NovelAI 中轉站網址必須為 https:// 或本機 http://127.0.0.1 / localhost');
+      e.status=400;throw e;
+    }
+    // 中轉站隔離：不拿官方 NOVELAI_API_KEY 送給第三方中轉站，避免金鑰外洩。
+    const apiKey=isRelay
+      ?String(body.apiKey||process.env.NOVELAI_RELAY_API_KEY||'').trim()
+      :String(body.apiKey||process.env[`NOVELAI_API_KEY${profile?'_'+profile:''}`]||process.env.NOVELAI_API_KEY||'').trim();
+    if(!apiKey){
+      const e=new Error(isRelay?'請提供 NovelAI 中轉站金鑰（apiKey 或 NOVELAI_RELAY_API_KEY）':'請先於環境變數 NOVELAI_API_KEY 設定 NovelAI 金鑰');
+      e.status=400;throw e;
+    }
+    const model=String(body.model||'nai-diffusion-5-curated').trim();
     const {width:naiW,height:naiH}=normalizeNovelAiSize(parsedW,parsedH);
-    const payload={
-      input:promptText,
-      model,
-      action:'generate',
-      parameters:{
-        width:naiW,
-        height:naiH,
-        scale:5,
-        sampler:'k_euler_ancestral',
-        steps:28,
-        n_samples:1,
-        ucPreset:0,
-        qualityToggle:true,
-        ...(negativePrompt?{negative_prompt:negativePrompt}:{})
-      }
+    const payload=buildNovelAiPayload({model,prompt:promptText,negativePrompt,width:naiW,height:naiH,referenceImage:refImg});
+    const endpoint=isRelay
+      ?(/\/ai\/generate-image$/i.test(relayBase)?relayBase:`${relayBase.replace(/\/+$/,'')}/ai/generate-image`)
+      :'https://image.novelai.net/ai/generate-image';
+    const reqHeaders={
+      'Content-Type':'application/json',
+      Authorization:`Bearer ${apiKey}`,
+      ...(isRelay?{}:{
+        'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36',
+        Origin:'https://novelai.net',
+        Referer:'https://novelai.net/',
+      }),
     };
-    const r=await fetchWithTimeout('https://image.novelai.net/ai/generate-image',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${apiKey}`},body:JSON.stringify(payload)});
+    const r=await fetchWithTimeout(endpoint,{method:'POST',headers:reqHeaders,body:JSON.stringify(payload)});
     if(!r.ok)await throwProviderError(r);
-    const pngBuf=extractFirstPngFromZip(Buffer.from(await r.arrayBuffer()));
-    return {ok:true,provider,model,mime:'image/png',dataUrl:`data:image/png;base64,${pngBuf.toString('base64')}`,latencyMs:Date.now()-started};
+    const {buffer:imgBuf,mime}=extractNovelAiImage(Buffer.from(await r.arrayBuffer()));
+    return {ok:true,provider,model,mime,dataUrl:`data:${mime};base64,${imgBuf.toString('base64')}`,latencyMs:Date.now()-started};
   }
 
   if(provider==='openai'||provider==='compatible'){
@@ -425,7 +444,7 @@ async function generateImage(body={}){
     }
     const apiKey=isCustom?(String(body.apiKey||process.env.CUSTOM_IMAGE_API_KEY||process.env.OPENAI_API_KEY||'').trim()):requireApiKey('openai',profile);
     const base=isCustom?customBase.replace(/\/+$/,''):(process.env[`OPENAI_BASE_URL${profile?'_'+profile:''}`]||process.env.OPENAI_BASE_URL||'https://api.openai.com/v1').replace(/\/+$/,'');
-    const model=String(body.model||(isCustom?'flux':'gpt-image-1')).trim();
+    const model=String(body.model||(isCustom?'flux':'gpt-image-2.6-flare')).trim();
     const headers={'Content-Type':'application/json',...(apiKey?{Authorization:`Bearer ${apiKey}`}:{})};
 
     // 支援本機 Automatic1111 / Forge WebUI（/sdapi/v1/txt2img）
@@ -516,13 +535,26 @@ function logApiError(route,status,message){
   const tag=status>=500?'ERROR':'WARN';
   console.warn(`[API ${tag}] ${route} -> HTTP ${status}: ${String(message||'').slice(0,180)}`);
 }
+const modelCatalogService=createModelCatalogService();
+function resolveCatalogCredentials(provider,accountProfile='',customBaseUrl=''){
+  const p=String(provider||'').trim().toLowerCase();
+  const profile=accountProfile?normalizeAccountProfile(accountProfile):'';
+  if(p==='compatible'||p==='novelai'||p==='pollinations'){
+    return {apiKey:'',baseUrl:customBaseUrl||''};
+  }
+  const prefix=API_ENV_PREFIX[p];
+  if(!prefix)return {apiKey:'',baseUrl:''};
+  const key=(profile?process.env[`${prefix}_API_KEY_${profile}`]:'')||process.env[`${prefix}_API_KEY`]||'';
+  const base=(profile?process.env[`${prefix}_BASE_URL_${profile}`]:'')||process.env[`${prefix}_BASE_URL`]||'';
+  return {apiKey:String(key||'').trim(),baseUrl:String(customBaseUrl||base||'').trim()};
+}
 // 健康檢查：給前端與 tools/backend-check.mjs 判斷能力、BGM 數量、情緒白名單與可用帳號。
-app.get('/api/health',(req,res)=>{const bgm=listBgmAssets();res.json({ok:true,apiVersion:'2.1-harness',capabilities:{story:true,modelCheck:true,imageGen:true,bgmList:true},bgmCount:bgm.count,emotions:STORY_EMOTIONS,profiles:configuredProfiles()});});
+app.get('/api/health',(req,res)=>{const bgm=listBgmAssets();res.json({ok:true,apiVersion:'2.1-harness',capabilities:{story:true,modelCheck:true,imageGen:true,bgmList:true,modelCatalog:true},bgmCount:bgm.count,emotions:STORY_EMOTIONS,profiles:configuredProfiles()});});
 // 除錯面板用：在健康檢查之外補上 Node 版本、uptime 與 BGM 總體積。
 app.get('/api/debug/status',(req,res)=>{const bgm=listBgmAssets();res.json({
   ok:true,
   apiVersion:'2.1-harness',
-  capabilities:{story:true,modelCheck:true,imageGen:true,bgmList:true},
+  capabilities:{story:true,modelCheck:true,imageGen:true,bgmList:true,modelCatalog:true},
   nodeVersion:process.version,
   uptimeSec:Math.round(process.uptime()),
   bgmCount:bgm.count,
@@ -530,10 +562,62 @@ app.get('/api/debug/status',(req,res)=>{const bgm=listBgmAssets();res.json({
   emotions:STORY_EMOTIONS,
   profiles:configuredProfiles()
 });});
+// 模型目錄自動同步：支援查詢全部或單一供應商的最新對話與生圖模型（唯讀 /models 中繼資料，0 扣點）。
+async function handleModelsCatalogRequest(req,res){
+  try{
+    const src=req.method==='POST'?(req.body||{}):(req.query||{});
+    const provider=String(src.provider||'').trim().toLowerCase();
+    const accountProfile=String(src.accountProfile||'').trim();
+    const kind=String(src.kind||'all').trim().toLowerCase();
+    const force=src.force===true||src.force==='1'||src.force==='true';
+    const customBase=String(src.baseUrl||'').trim();
+    if(customBase&&!isSafeCustomImageBaseUrl(customBase)){
+      return res.status(400).json({error:'自訂端點網址必須為 https:// 或本機 http://127.0.0.1 / localhost'});
+    }
+    if(provider){
+      const creds=resolveCatalogCredentials(provider,accountProfile,customBase);
+      const entry=await modelCatalogService.getProviderCatalog({provider,apiKey:creds.apiKey,baseUrl:creds.baseUrl,force});
+      return res.json({
+        ok:true,
+        updatedAt:entry.updatedAt,
+        chat:kind!=='image'&&entry.chat.length?{[provider]:entry.chat}:{},
+        image:kind!=='chat'&&entry.image.length?{[provider]:entry.image}:{},
+        sources:{[provider]:{source:entry.source,cached:Boolean(entry.cached),updatedAt:entry.updatedAt,...(entry.error?{error:entry.error}:{})}},
+      });
+    }
+    const catalog=await modelCatalogService.getAllCatalogs({
+      force,
+      kind,
+      resolveCredentials:(p)=>resolveCatalogCredentials(p,accountProfile,''),
+    });
+    return res.json(catalog);
+  }catch(e){
+    const msg=String(e?.message||'model catalog failed');
+    logApiError('/api/models',400,msg);
+    return res.status(400).json({error:msg});
+  }
+}
+app.get('/api/models',handleModelsCatalogRequest);
+app.post('/api/models',handleModelsCatalogRequest);
 // BGM 清單：前端音樂盒與後端檢查共用，直接反映資料夾現況。
 app.get('/api/bgm/list',(req,res)=>res.json(listBgmAssets()));
 // 故事回合：依 provider 分派到對應適配器；上游 4xx/5xx 原碼透傳，其餘知名額度訊息轉 429。
-app.post('/api/story',async(req,res)=>{try{const b=req.body||{};let out=b.provider==='gemini'?await gemini(b):b.provider==='anthropic'?await anthropic(b):await compatible(b);res.json(out)}catch(e){const message=String(e?.message||'AI error');const upstreamStatus=Number(e?.status||e?.statusCode||0);const status=upstreamStatus>=400&&upstreamStatus<=599?upstreamStatus:(/RESOURCE_EXHAUSTED|rate.?limit|quota|too many requests|usage limit/i.test(message)?429:500);logApiError('/api/story',status,message);res.status(status).json({error:message,status})}});
+// 當玩家按停止或關閉連線時立即中止上游請求，避免浪費多餘 token。
+app.post('/api/story',async(req,res)=>{
+  const ac=new AbortController();
+  const onClose=()=>{if(!res.writableEnded)ac.abort();};
+  res.on('close',onClose);
+  try{
+    const b=req.body||{};
+    const out=b.provider==='gemini'?await gemini(b,ac.signal):b.provider==='anthropic'?await anthropic(b,ac.signal):await compatible(b,ac.signal);
+    if(!res.writableEnded)res.json(out);
+  }catch(e){
+    if(ac.signal.aborted||res.writableEnded)return;
+    const message=String(e?.message||'AI error');const upstreamStatus=Number(e?.status||e?.statusCode||0);const status=upstreamStatus>=400&&upstreamStatus<=599?upstreamStatus:(/RESOURCE_EXHAUSTED|rate.?limit|quota|too many requests|usage limit/i.test(message)?429:500);logApiError('/api/story',status,message);res.status(status).json({error:message,status});
+  }finally{
+    res.off('close',onClose);
+  }
+});
 // 場景插圖生成：成功回傳圖片資料，失敗轉成單行 structured error 給前端顯示。
 app.post('/api/image',async(req,res)=>{try{res.json(await generateImage(req.body||{}));}catch(e){const message=String(e?.message||'image generation failed');const upstreamStatus=Number(e?.status||e?.statusCode||0);const status=upstreamStatus>=400&&upstreamStatus<=599?upstreamStatus:(/RESOURCE_EXHAUSTED|rate.?limit|quota/i.test(message)?429:500);logApiError('/api/image',status,message);res.status(status).json({error:message,status});}});
 // 模型相容性檢測：只送固定短場景，回傳 JSON 契約各欄位的通過／失敗結果。

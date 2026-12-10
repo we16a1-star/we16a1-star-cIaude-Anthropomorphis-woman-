@@ -27,7 +27,50 @@ const SCRIPT_LINE_RE = /^(\s*\**\s*([^\s，。！？、：:「」『』“”"*]
 const ANY_QUOTE_RE = /[「『“"]/;
 const NOT_A_NAME_RE = /^[她他它我你您]|(說|道|問|答|喊|叫|笑|嚷|吼|念|講|語|想|唱|嘆|低語)$/;
 
-const INLINE_TAG_RE = /<(emotion|sprite|scene|bg|image|cg)\s*[:：]\s*([^>\n]{1,160})>|\[(emotion|sprite|scene|bg|image|cg)\s*[:：]\s*([^\]\n]{1,160})\]|[<＜]\s*(我)\s*[>＞]/gi;
+const INLINE_TAG_RE = /<(emotion|sprite|scene|bg|image|cg)>([^<\n]{1,120})<\/\1>|<(emotion|sprite|scene|bg|image|cg)\s*[:：]\s*([^>\n]{1,160})>|\[(emotion|sprite|scene|bg|image|cg)\s*[:：]\s*([^\]\n]{1,160})\]|[<＜]\s*(我)\s*[>＞]/gi;
+
+const PARTIAL_VN_PREFIXES = ['<emotion:', '<sprite:', '<scene:', '<bg:', '<image:', '<cg:', '<emotion>', '<sprite>', '<scene>', '<bg>', '<image>', '<cg>'];
+const PARTIAL_TAG_NOT_LABEL = new Set([...'\r\n[]()>「」『』“”，、。！？']);
+
+/**
+ * 串流輸出時暫時隱藏結尾尚未寫完的行內演出標籤（如 `<emoti`、`<sprite:微`），
+ * 同時避免在裸的 `<sprite>` 後面誤吞正常台詞。
+ */
+export function trimPartialVnTag(text) {
+  const s = String(text ?? '');
+  if (!s) return s;
+  const maxCheck = 160;
+  const from = Math.max(0, s.length - maxCheck);
+  for (let i = from; i < s.length; i += 1) {
+    const tail = s.slice(i);
+    if (tail.includes('\n')) continue;
+    const low = tail.toLowerCase();
+    for (const prefix of PARTIAL_VN_PREFIXES) {
+      const core = prefix.replace(/[:：>]\s*$/, '');
+      if (core.startsWith(low)) {
+        return s.slice(0, i);
+      }
+      if (!low.startsWith(core)) continue;
+      let rest = tail.slice(core.length);
+      let closed = false;
+      if (prefix.endsWith(':')) {
+        const colon = /^\s*(?:([:：>])\s*|$)/.exec(rest);
+        if (!colon) continue;
+        rest = rest.slice(colon[0].length);
+        closed = colon[1] === '>';
+      } else {
+        if (!rest.startsWith('>') && rest !== '') continue;
+        if (rest.startsWith('>')) {
+          closed = true;
+          rest = rest.slice(1);
+        }
+      }
+      if (closed && [...rest].some((ch) => PARTIAL_TAG_NOT_LABEL.has(ch))) continue;
+      return s.slice(0, i);
+    }
+  }
+  return s;
+}
 
 /**
  * 摘除行內演出標籤，並回傳乾淨正文、標籤命中位置、以及乾淨索引 → 原文索引對照表。
@@ -48,11 +91,11 @@ function extractInlineTags(rawText) {
     clean += seg;
 
     const rawTag = match[0];
-    if (match[5]) {
+    if (match[7]) {
       tags.push({ kind: 'player', label: '我', raw: rawTag, cleanPos: clean.length, rawStart: match.index, rawEnd: match.index + rawTag.length });
     } else {
-      const rawKind = (match[1] || match[3] || '').toLowerCase();
-      const label = (match[2] || match[4] || '').trim();
+      const rawKind = (match[1] || match[3] || match[5] || '').toLowerCase();
+      const label = (match[2] || match[4] || match[6] || '').trim();
       const kind = (rawKind === 'scene' || rawKind === 'bg')
         ? 'scene'
         : ((rawKind === 'image' || rawKind === 'cg') ? 'image' : 'emotion');

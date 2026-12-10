@@ -182,6 +182,8 @@ function evalSingleMacro(inner, env, contentHash, offset) {
   if (key === 'datetimeformat') return formatDate(d, rest.trim() || 'YYYY/MM/DD HH:mm');
   if (key === 'idle_duration') return humanizeDuration(env.idleMs);
   if (key === 'lastmessage') return env.lastMessage;
+  if (key === 'newline') return '\n';
+  if (key === 'space') return ' ';
   if (key === 'trim') return '\u0002TRIM\u0002';
 
   if (key === 'roll') {

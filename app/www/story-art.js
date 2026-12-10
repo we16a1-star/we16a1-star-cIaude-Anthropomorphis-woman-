@@ -151,31 +151,42 @@ if (tab && stage && defaultArt && cgArt && grade && transition && dialogue) {
       else underlayArt.style.removeProperty('scale');
     }
     defaultArt.style.opacity = reduced ? '1' : '0';
+    let decodedReady = false;
+    const gateDecode = typeof window !== 'undefined' ? window.__assetGate?.decodeImage : null;
     defaultArt.onload = () => {
       if (generation !== artGeneration) return;
-      requestAnimationFrame(() => {
+      const reveal = () => {
         if (generation !== artGeneration) return;
-        defaultArt.style.opacity = '1';
-        defaultArt.alt = alt;
-        defaultArt.dataset.art = scene || 'default';
-        stage.dataset.sceneKey = scene || 'default';
-        setTone(tone);
-        try {
-          if (window.__claudeBus?.emit) {
-            window.__claudeBus.emit('scene:changed', { sceneKey: scene || 'default', tone, background: file });
-          } else {
-            window.__bgmPlayer?.setScene?.(scene || 'default');
-            window.__ambience?.setScene?.(scene || 'default');
+        requestAnimationFrame(() => {
+          if (generation !== artGeneration) return;
+          defaultArt.style.opacity = '1';
+          defaultArt.alt = alt;
+          defaultArt.dataset.art = scene || 'default';
+          stage.dataset.sceneKey = scene || 'default';
+          setTone(tone);
+          try {
+            if (window.__claudeBus?.emit) {
+              window.__claudeBus.emit('scene:changed', { sceneKey: scene || 'default', tone, background: file });
+            } else {
+              window.__bgmPlayer?.setScene?.(scene || 'default');
+              window.__ambience?.setScene?.(scene || 'default');
+            }
+          } catch (_) {}
+          if (underlayArt && !underlayArt.hidden) {
+            underlayTimer = setTimeout(() => {
+              if (generation !== artGeneration) return;
+              underlayArt.hidden = true;
+              underlayArt.removeAttribute('src');
+            }, 440);
           }
-        } catch (_) {}
-        if (underlayArt && !underlayArt.hidden) {
-          underlayTimer = setTimeout(() => {
-            if (generation !== artGeneration) return;
-            underlayArt.hidden = true;
-            underlayArt.removeAttribute('src');
-          }, 440);
-        }
-      });
+        });
+      };
+      if (typeof gateDecode === 'function' && !decodedReady && !reduced) {
+        decodedReady = true;
+        Promise.resolve(gateDecode(src)).then(reveal, reveal);
+      } else {
+        reveal();
+      }
     };
     defaultArt.src = src;
     if (defaultArt.complete && defaultArt.naturalWidth) defaultArt.onload();

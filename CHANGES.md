@@ -2,6 +2,34 @@
 
 規則（依指示書 §2）：原始碼唯讀；一切修改與新增只寫在本資料夾（同相對路徑）；每筆記「改了什麼／為什麼／如何測試」。金鑰與對話內容不入本資料夾（此處在 OneDrive 同步範圍）。一次只動一個任務的檔案。
 
+## 2026-12-11（v4.6.64 GitHub Release 發佈、生圖模型升級、模型列表自動更新與 AnimaVN v2026.11.30–12.5 引擎更新移植）
+
+- **改了什麼**：
+  - **v4.6.64 GitHub Release**：針對遠端 `origin/main`（`1fa9d2312473140b1460801c640556bd4c9452f0`）建立 `v4.6.64` Release，附加 `ClaudeNiang-Windows11-Setup-4.6.64-x64.exe`（SHA256 `F0B7A25223A48242FC6D4A41066BBC81B3D70298EFBE690D71B96E50C4D0D5A1`）、`RELEASE-NOTES-4.6.64.md` 與 `SHA256-4.6.64-Setup.txt`。
+  - **最新生圖模型與 NovelAI V5 / 中轉站支援**：
+    - `app/server/image-providers-helper.mjs`、`app/server/server.js`、`app/www/image-gen.js`、`app/www/image-gen-plus.js`：升級預設生圖模型至 `gemini-nano-banana-3`（含 `imageConfig.aspectRatio` 與 400 相容退回）、`gpt-image-2.6-flare`（並支援 `gpt-image-2.6-sunburst`／`gpt-image-2`）與 `nai-diffusion-5-curated`（NovelAI V5 Full/Curated 與 V4.5）；實作 NovelAI V5 角色參考圖（`director_reference_images`）、自訂中轉站 `baseUrl` 支援與官方金鑰隔離，以及 ZIP / 裸圖（PNG/JPEG/WebP）統一解析（`extractNovelAiImage`）。
+    - `app/www/image-gen-plus.js`：補齊第 8 位內建女主 `GLM娘`（`glm_z`）外觀設計鎖定，於生圖面板新增 `#apiImageModelPreset` 快速選單與「🔄 更新模型」按鈕，並開放 NovelAI 參考圖開關。
+  - **前後端模型列表自動同步**：
+    - 新增 `app/server/model-catalog-helper.mjs` 與 `GET/POST /api/models`（並於 `/api/health` 與 `/api/debug/status` 回報 `capabilities.modelCatalog: true`）：唯讀拉取各供應商 `/models` 清單（OpenRouter / Pollinations 免金鑰即可更新，其餘依已設定金鑰即時拉取），過濾語音／嵌入／審核雜訊並提供 10 分鐘 TTL 快取與精選保底清單。
+    - 新增 `app/www/model-catalog.js`（掛載於 `app/www/index.html`、`app/www/art-plan.css`）：無破壞性合併最新模型至 `#modelSelect` 與 `#apiImageModelPreset`，提供「🔄 立即同步最新模型列表」與「自動同步最新模型列表」開關及 `localStorage` 快取，啟動、切進設定頁與變更帳號時自動背景更新。
+  - **AnimaVN（`v2026.11.30`–`v2026.12.5`，MIT License）引擎更新移植**：
+    - `app/www/line-runner.js`：移植 `typedParts.ts` 字素分段（`splitGraphemes` / `wholeCharEnd`），避免逐字打字中途切斷 emoji。
+    - `app/www/vn-script.js`：移植 `script.ts` `trimPartialVnTag` 串流殘片標籤保護與 XML 閉合標籤支援。
+    - `app/www/macro-engine.js`：補齊 `{{newline}}` 與 `{{space}}` 宏展開。
+    - `app/www/asset-gate.js`、`app/www/story-art.js`：移植 `assetGate.ts` 離屏 `img.decode()` 8 格 LRU 快取與 `visibilitychange` 切頁自動重解，消除換圖與切回視窗閃白。
+    - `app/www/wait-label.js`、`app/www/wait-interlude.js`：移植 `waitLabel.ts` 等待秒數與 15 秒 `(・_・;)`／60 秒 `(；´Д｀)` 漸進顏文字提示。
+    - `app/www/backlog.js`：保留歷史條目可選 `model`、`provider`、`latencyMs` 紀錄欄位。
+    - `app/server/server.js`：移植 `debug.py` `POST /api/story` 斷線取消機制（`AbortController` 串接 `fetchWithTimeout`、OpenAI、Anthropic 與 Gemini 適配器），玩家停止或斷線時立即中止上游請求。
+    - `licenses/AnimaVN-MIT-NOTICE.txt`：補齊本次移植模組授權致謝清單。
+  - **v4.6.65 安裝包打包交付**：升版 `package.json`／`app/package.json` 至 `4.6.65`、同步 `AnimaVN-MIT-NOTICE.txt`／`AnimaVN-MIT-LICENSE.txt` 至 `app/licenses/` 並納入打包清單，以暫存打包樹建置 `dist/Claude娘 - Windows 11 電腦版-Setup-4.6.65-x64.exe`（`187,143,550 bytes`，SHA256 `5F4E76A88ABFD3167C9B3CCD2B7CEEED068BF42C55A7E0D1EAC76E9903A69383`），`app.asar` 共 `1,405` 筆且 `prune-pack.cjs` 精簡 `7.27 MB`，並建立 `dist/SHA256-4.6.65-Setup.txt` 與 `dist/RELEASE-NOTES-4.6.65.md`。
+- **為什麼**：完成 `v4.6.64` 公開發佈、交付 `v4.6.65` 安裝包，讓對話與生圖模型列表能緊跟官方最新世代自動更新，並同步吸收 AnimaVN 最新一輪演出穩定性與省費機制。
+- **如何測試**：
+  - `esbuild.exe` 重建 `app/www/app.bundle.js`（`1,040,173 bytes`）；`app/www/app.js` 維持 `7,877` 行（`< 8000`）。
+  - `node --check` 通過 `server.js`、`model-catalog-helper.mjs`、`image-providers-helper.mjs`。
+  - 目標測試套件 **43/43 PASS**（含新增 `model-catalog-and-animavn-v2026.test.js` 與更新之 `vn-immersion-and-imagegen.test.js`）；完整 ESM 測試除既有環境缺 `jsdom/xhr-sync-worker.js` 之 `claude-mood-cgs.test.js` 外 **253/254 PASS**。
+  - 本機實機啟動 Express 伺服器驗證 `GET /api/health`（`capabilities.modelCatalog: true`）與 `GET /api/models?kind=all` 回傳完整 9 家對話與 6 家生圖模型清單（HTTP 200）。
+  - `node tools/i18n-check.mjs`：`missingCount: 0`（`543/543`）；`scan3.ps1`：`TOTAL ISSUES=0`。
+
 ## 2026-12-07（Galgame 舞台演出強化：程序化互動音效、動態轉場氣泡、三首新配樂與音樂鑑賞室、AI 動態結局明信片收藏冊）
 
 - **改了什麼**：

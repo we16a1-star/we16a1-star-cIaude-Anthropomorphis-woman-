@@ -48,7 +48,10 @@ export function buildBacklogEntries(history, options = {}) {
       kind,
       speaker,
       text,
-      spokenText: spokenLines.length ? spokenLines.join(' ') : ''
+      spokenText: spokenLines.length ? spokenLines.join(' ') : '',
+      model: typeof item.model === 'string' ? item.model.trim() : '',
+      provider: typeof item.provider === 'string' ? item.provider.trim() : '',
+      latencyMs: Number.isFinite(Number(item.latencyMs)) ? Number(item.latencyMs) : null
     });
   }
 

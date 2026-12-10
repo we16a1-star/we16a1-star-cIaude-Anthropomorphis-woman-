@@ -10,6 +10,8 @@ import {
   normalizeNovelAiSize,
   buildPollinationsUrl,
   extractFirstPngFromZip,
+  extractNovelAiImage,
+  buildNovelAiPayload,
   parseReferenceImageDataUrl,
 } from '../../server/image-providers-helper.mjs';
 
@@ -199,13 +201,21 @@ test('image-providers-helper: parseReferenceImageDataUrl 驗證格式、MIME 正
   assert.equal(parseReferenceImageDataUrl(`data:image/png;base64,${b64}`, 8), null);
 });
 
-test('image-gen-plus: 7 位內建女主與自訂角色外觀解析＋提示詞連動', () => {
-  assert.equal(HEROINE_DESIGN_LOCKS.length, 7);
+test('image-gen-plus: 8 位內建女主（含 GLM娘）與自訂角色外觀解析＋提示詞連動', () => {
+  assert.equal(HEROINE_DESIGN_LOCKS.length, 8);
 
-  for (const name of ['Claude娘', 'Grok娘', 'GPT娘', 'DeepSeek娘', 'Gemini娘', '千問娘', 'Kimi娘']) {
+  for (const name of ['Claude娘', 'Grok娘', 'GPT娘', 'DeepSeek娘', 'Gemini娘', '千問娘', 'Kimi娘', 'GLM娘']) {
     const spec = resolveHeroineVisualSpec({ name });
     assert.equal(spec.isPreset, true, `${name} 應命中內建視覺鎖定`);
   }
+
+  const glmOut = composeModeAwareImagePrompt('星象台觀測夜空', {
+    mode: 'character',
+    lockCharacterDesign: true,
+    heroineName: 'GLM娘',
+  });
+  assert.equal(glmOut.heroine.id, 'glm_z');
+  assert.ok(glmOut.prompt.includes('GLM-chan') && glmOut.prompt.includes('fox ears'));
 
   const grokOut = composeModeAwareImagePrompt('鐘樓屋頂對峙', {
     mode: 'character',
@@ -295,4 +305,30 @@ test('vn-immersion: stepFontScale / resetFontScale 可切換字體比例並與 C
     cssSrc.includes('calc(clamp(16px, 1.5vw, 20px) * var(--story-font-scale, 1))'),
     'claude-editorial.css 應覆寫對話內文字級以響應 --story-font-scale',
   );
+});
+
+test('image-providers-helper: extractNovelAiImage 支援 ZIP 與中轉站裸圖、buildNovelAiPayload 支援 V5 參考圖', () => {
+  const png = makeMinimalPngBytes();
+  const zip = buildTestZip({ data: png, deflate: true });
+  assert.equal(extractNovelAiImage(zip).mime, 'image/png');
+  assert.ok(extractNovelAiImage(zip).buffer.equals(png));
+
+  const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
+  assert.equal(extractNovelAiImage(jpeg).mime, 'image/jpeg');
+
+  const webp = Buffer.from('RIFF\x00\x00\x00\x00WEBP', 'latin1');
+  assert.equal(extractNovelAiImage(webp).mime, 'image/webp');
+
+  const payload = buildNovelAiPayload({
+    model: 'nai-diffusion-5-curated',
+    prompt: '1girl, library',
+    negativePrompt: 'lowres',
+    width: 1216,
+    height: 832,
+    referenceImage: { mimeType: 'image/jpeg', data: 'QUJD' },
+  });
+  assert.equal(payload.model, 'nai-diffusion-5-curated');
+  assert.equal(payload.parameters.v4_prompt.caption.base_caption, '1girl, library');
+  assert.deepEqual(payload.parameters.director_reference_images, ['QUJD']);
+  assert.deepEqual(payload.parameters.director_reference_strength_values, [1]);
 });

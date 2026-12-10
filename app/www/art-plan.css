@@ -3611,6 +3611,47 @@
   padding: 2px 6px !important;
 }
 
+.api-img-model-preset-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.api-img-model-preset-row select {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.model-catalog-bar {
+  margin: 6px 0 12px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(212, 185, 117, .28);
+  background: rgba(255, 250, 240, .55);
+}
+
+.model-catalog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.model-catalog-auto {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 6px;
+  margin: 0 !important;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+#modelCatalogStatus {
+  margin-top: 5px;
+}
+
 /* ── N. 全尺寸 Galgame 介面自適應（手機直屏 ／ 矮寬窗 ／ 超寬帶魚屏） ─── */
 @media (max-width: 479px) {
   #app #tab-story {

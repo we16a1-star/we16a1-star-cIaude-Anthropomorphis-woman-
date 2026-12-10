@@ -1,9 +1,25 @@
 import zlib from 'node:zlib';
 
 const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const JPEG_MAGIC = Buffer.from([0xff, 0xd8, 0xff]);
 const ZIP_LFH_SIG = 0x04034b50;
 const ZIP_CDH_SIG = 0x02014b50;
 const ZIP_EOCD_SIG = 0x06054b50;
+
+/**
+ * 偵測二進位緩衝區的圖片 MIME 類型（PNG / JPEG / WebP），非圖片則回傳 null。
+ */
+export function detectImageMime(buf) {
+  const b = Buffer.isBuffer(buf)
+    ? buf
+    : Buffer.from(buf instanceof ArrayBuffer ? new Uint8Array(buf) : buf || []);
+  if (b.length >= 8 && b.subarray(0, 8).equals(PNG_MAGIC)) return 'image/png';
+  if (b.length >= 3 && b.subarray(0, 3).equals(JPEG_MAGIC)) return 'image/jpeg';
+  if (b.length >= 12 && b.subarray(0, 4).toString('ascii') === 'RIFF' && b.subarray(8, 12).toString('ascii') === 'WEBP') {
+    return 'image/webp';
+  }
+  return null;
+}
 
 function clampInt(value, min, max, fallback) {
   const n = Number(value);
@@ -147,6 +163,81 @@ export function extractFirstPngFromZip(zipBuffer) {
 
   if (firstPngCandidate) return firstPngCandidate;
   throw Error('ZIP 封裝內未找到有效的 PNG 圖片資料');
+}
+
+/**
+ * 解析 NovelAI 或其中轉站回傳的圖片回應：支援直接裸圖（PNG / JPEG / WebP）或 ZIP 壓縮包。
+ */
+export function extractNovelAiImage(rawBuffer) {
+  const buf = Buffer.isBuffer(rawBuffer)
+    ? rawBuffer
+    : Buffer.from(rawBuffer instanceof ArrayBuffer ? new Uint8Array(rawBuffer) : rawBuffer || []);
+  const directMime = detectImageMime(buf);
+  if (directMime) {
+    return { buffer: buf, mime: directMime };
+  }
+  const pngBuf = extractFirstPngFromZip(buf);
+  return { buffer: pngBuf, mime: 'image/png' };
+}
+
+/**
+ * 組裝 NovelAI V4 / V4.5 / V5 生圖請求酬載，支援 V4.5/V5 角色參考圖（Precise Reference）。
+ */
+export function buildNovelAiPayload({
+  model = 'nai-diffusion-5-curated',
+  prompt,
+  negativePrompt = '',
+  width = 1216,
+  height = 832,
+  referenceImage = null,
+} = {}) {
+  const cleanModel = String(model || 'nai-diffusion-5-curated').trim() || 'nai-diffusion-5-curated';
+  const cleanPrompt = String(prompt || '').trim();
+  const cleanNeg = String(negativePrompt || '').trim();
+  const parameters = {
+    width,
+    height,
+    scale: 5,
+    sampler: 'k_euler_ancestral',
+    steps: 28,
+    n_samples: 1,
+    ucPreset: 0,
+    qualityToggle: true,
+    ...(cleanNeg ? { negative_prompt: cleanNeg } : {}),
+  };
+
+  if (/^nai-diffusion-(?:4-5|5)/i.test(cleanModel)) {
+    parameters.v4_prompt = {
+      caption: { base_caption: cleanPrompt, char_captions: [] },
+      use_coords: false,
+      use_order: true,
+    };
+    if (cleanNeg) {
+      parameters.v4_negative_prompt = {
+        caption: { base_caption: cleanNeg, char_captions: [] },
+        legacy_uc: false,
+      };
+    }
+    if (referenceImage?.data) {
+      parameters.director_reference_images = [referenceImage.data];
+      parameters.director_reference_descriptions = [
+        {
+          caption: { base_caption: 'character&style', char_captions: [] },
+          legacy_uc: false,
+        },
+      ];
+      parameters.director_reference_strength_values = [1];
+      parameters.director_reference_secondary_strength_values = [1];
+      parameters.director_reference_information_extracted = [1];
+    }
+  }
+
+  return {
+    input: cleanPrompt,
+    model: cleanModel,
+    action: 'generate',
+    parameters,
+  };
 }
 
 /**
