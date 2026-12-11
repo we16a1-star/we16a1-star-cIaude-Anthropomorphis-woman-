@@ -2,6 +2,44 @@
 
 規則（依指示書 §2）：原始碼唯讀；一切修改與新增只寫在本資料夾（同相對路徑）；每筆記「改了什麼／為什麼／如何測試」。金鑰與對話內容不入本資料夾（此處在 OneDrive 同步範圍）。一次只動一個任務的檔案。
 
+## 2026-12-11（v4.6.68：26 張新美術素材與 GPT Astra 換裝、角色自適應介面風格、移除選角皇冠與全套打包發佈）
+
+- **改了什麼**：
+  - **新美術素材處理與備份（26 張不重複圖，全數轉製為 `4.15 MB` 輕量 WebP）**：
+    - `tools/art-drafts/ref-sheets/`：備份 17 張三視圖／橫版完整設定原稿。
+    - 7 張白底立繪／互動差分（`gpt_dragon_astra.webp`、`gpt_dragon_cloud_cutout.webp`、`gpt_dragon_blush_cutout.webp`、`claude_headpat_cutout.webp`、`claude_desk_chinrest_cutout.webp`、`claude_seated_pout_cutout.webp`、`gemini_idol_seated_cutout.webp`）經外圍 BFS 透明去背；2 張全場景 CG（`claude_sakura_academy.webp`、`claude_papercut_kimono.webp`）與 17 張換裝設定圖（`ref_*.webp`）收錄至 `app/www/assets/gallery/`。
+  - **GPT Astra 模型聯動與故事內自由換裝**：
+    - `app/www/heroine-art.js`、`app/www/app.js`、`app/www/image-gen-plus.js`：實作 `resolveGptDragonVariant()` 與 `getHeroineStagePortrait(name, { model })`，選用含 `astra` 之模型時自動切換 GPT Astra 星環禮服並連動生圖外觀鎖定；同時支援不開啟真實 Astra 模型即透過故事內換裝面板自由切換。
+    - `app/www/config/art_gallery.json`（擴充至 `109` 筆）、`app/www/art-gallery-ui.js`、`app/www/art-plan.css`：於故事選單「場景與插圖」新增 `#storyWardrobeBox` 故事內即時換裝膠囊與典藏畫廊全量登錄。
+  - **角色自適應遊戲介面風格與皇冠圖標清理**：
+    - `app/www/heroine-art.js`、`app/www/claude-editorial.css`：新增 `HEROINE_UI_THEMES` 與 `resolveHeroineUiTheme()`，透過 `--ht-*` 變數與 `body[data-heroine-theme]` 讓 HUD、對話窗、名牌、選項卡、快捷列與選單隨切換的女主（含 GPT Astra 與自訂角色主題色）呈現對應風格，同時維持 `Claude娘` 暖金書庫原設定。
+    - `app/www/vn-immersion.js`、`app/www/art-gallery-ui.js`：清除選角大廳按鈕與客串替換按鈕上的皇冠圖標（`👑`）。
+  - **測試、升版與打包交付**：
+    - 更新 `app/tests/story/heroine-art.test.js`、`app/tests/story/vn-immersion-and-imagegen.test.js`、`app/tests/story/ui-cleanup.test.js`；升版 `package.json`／`app/package.json` 至 `4.6.68`；重建 `app/www/app.bundle.js`（`1,046,642 bytes`）並建置 `dist/Claude娘 - Windows 11 電腦版-Setup-4.6.68-x64.exe`（`195,942,054 bytes`，SHA256 `D188E96E5B43C6AB6C99B0B5E32CCA9CABDC6661468990C4040AE81FD45A5CEB`）。
+- **為什麼**：完成 26 張新素材實裝、支援 GPT Astra 模型聯動與不限模型故事內自由換裝、讓遊戲中介面視覺風格貼合切換後的角色，並徹底清除選角按鈕皇冠圖標。
+- **如何測試**：
+  - `app/www/app.js` 維持 `7,898` 行（`< 7,900`）；ESM 全套 **257/257 PASS**；CJS 7 檔全綠（`album.test.cjs` **75/75 PASS**）；`backend-check.mjs` **15 OK / 1 WARN / 0 FAIL**；`i18n-check.mjs` `missingCount: 0`（543/543）；`scan3.ps1` `TOTAL ISSUES=0`。
+  - `app.asar` 校驗：`version: 4.6.68`、`bundleHashMatch: true`、`galleryEntries: 109`、`hasAstraStage: true`、`preloadChrome158: true`、`bgmCount: 25`、`licCount: 7`。
+
+## 2026-12-11（v4.6.67：生圖與 Gemini 4 模型更新、獨立網頁端與 Chrome 158 UA 修復、本機安裝與雙端實測）
+
+- **改了什麼**：
+  - **最新生圖與對話模型更新**：
+    - `app/server/model-catalog-helper.mjs`、`app/www/index.html`：Gemini 對話精選清單升級為 `gemini-4-hydrogen`、`gemini-4-neon`、`gemini-4-argon`、`gemini-4-carbon`、`gemini-3.5-flash-lite`、`gemini-3.8-flash`；`app/server/server.js` 的 `gemini()` 溫度相容判斷同步擴充至 `gemini-[34]`。
+    - `app/server/model-catalog-helper.mjs`、`app/www/image-gen-plus.js`：Gemini 生圖清單更新為 `gemini-nano-banana-3`、`gemini-nano-banana-2.1`、`gemini-3-pro-image`、`gemini-3.1-flash-lite-image`、`gemini-3.1-flash-image`，移除已下線之 `imagen-4.0-*` 與 `gemini-2.5-flash-image`；NovelAI 生圖清單補上 `nai-diffusion-5-full-medium`。
+    - `app/server/image-providers-helper.mjs`：`buildNovelAiPayload()` 對 V4.5／V5 酬載補上 `params_version: 3`。
+  - **獨立網頁端與桌面版網頁 AI 修復**：
+    - `app/server/server.js`：新增未知 `/api/*` 嚴格回傳 `404 JSON` 與 `express.static(WWW_DIR, { index: 'index.html' })` 靜態前端託管，讓直接啟動後端即可於瀏覽器開啟 `http://127.0.0.1:8787/` 完整遊玩。
+    - `app/electron-main.cjs`、新增 `app/ai-web-preload.cjs`：同步更新網頁 AI 視窗與外部自動化 Chrome 身分至 `Chrome 158`（`158.0.8127.108`），確保 `app.asar` 內建 `ai-web-preload.cjs` 就位。
+  - **BGM 配樂盤點確認**：確認 `app/www/assets/bgm/` 共 25 首原創 `.m4a`（`25.89 MB <= 30 MB`）與全場景／事件／7 位非 Claude 女主曲目皆已完整覆蓋。
+  - **測試與打包交付**：更新 `app/tests/story/model-catalog-and-animavn-v2026.test.js`、`app/tests/story/vn-immersion-and-imagegen.test.js` 與 `tools/backend-check.mjs`（新增 `server-web-static` 檢查）；升版 `package.json`／`app/package.json` 至 `4.6.67`；重建 `app/www/app.bundle.js`（`1,041,258 bytes`）並建置 `dist/Claude娘 - Windows 11 電腦版-Setup-4.6.67-x64.exe`（`191,754,914 bytes`，SHA256 `5269E56464B110B7DF02C67D2B49D1826A9546AAC80E3CF09B91021B0BF5CC71`）。
+- **為什麼**：跟進 Gemini 4 與 Nano Banana 2.1 / 3 / NovelAI V5 最新生圖模型規格、補足自架網頁端靜態前端與桌面版 Chrome 158 UA 身分，並於 Windows 11 本機實裝驗證雙端可正常運行。
+- **如何測試**：
+  - `node --check` 通過 7 個前後端與 Electron 檔案；`app/www/app.js` 維持 `7,898` 行（`< 8000`）。
+  - 完整 ESM 測試：**255/255 PASS**；CJS 測試 7 檔全綠（`wait-interlude.test.cjs` 維持既有 25/26）；`tools/backend-check.mjs` **15 OK / 1 WARN / 0 FAIL**；`tools/i18n-check.mjs` `missingCount: 0`（543/543）；`scan3.ps1` `TOTAL ISSUES=0`。
+  - `app.asar` 校驗 `1,408` 筆（版號 `4.6.67`、`bundleHashMatch: true`、`preloadChrome158: true`、`serverStaticWeb: true`、25 首 BGM、7 份授權檔）。
+  - 本機實裝與實測：`/currentuser /S` 靜默安裝至 `%LOCALAPPDATA%\Programs\claude-novel-windows11\` 並登錄為 `4.6.67`；實機啟動桌面版穩定運行並開啟本機後端埠 `64160`；獨立網頁端於 `127.0.0.1:18787` 實測 `/`、`/app.bundle.js`、`/api/health`、`/api/models`、`/api/bgm/list` 均回傳 HTTP 200。
+
 ## 2026-12-11（v4.6.66 準備：Batch A～D 體檢修復、Backlog 元資料貫通、生圖模組乾跑修復與 ESM 測試全綠）
 
 - **改了什麼**：

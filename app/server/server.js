@@ -243,7 +243,7 @@ async function anthropic(body,signal=null){
   const r=await c.messages.create(request,signal?{signal}:undefined);const text=r.content?.map(x=>x.text||'').join('')||'';const story=body.probe?{__raw:text}:parse(text);if(story&&typeof story==='object')story._model=model;return withUsage(story,'anthropic',r.usage);
 }
 // Gemini 適配器：responseMimeType=application/json 強制 JSON；Gemini 3 系列不另送 temperature/topP。
-async function gemini(body,signal=null){const profile=normalizeAccountProfile(body.accountProfile);const apiKey=requireApiKey('gemini',profile);const baseUrl=process.env[`GEMINI_BASE_URL${profile?'_'+profile:''}`]||process.env.GEMINI_BASE_URL;const ai=new GoogleGenAI({apiKey,httpOptions:{baseUrl,timeout:API_REQUEST_TIMEOUT_MS,retryOptions:{attempts:2}}});const g=generationConfig(body);const model=body.model||'gemini-3.8-flash';const config={systemInstruction:requestSystemInstruction(body),responseMimeType:'application/json',maxOutputTokens:g.max_tokens};if(signal)config.abortSignal=signal;if(!/^gemini-3(?:\.|-)/i.test(model)){config.temperature=g.temperature;config.topP=g.top_p;}const r=await ai.models.generateContent({model,contents:compactRequestPrompt(body),config});const text=r.text||'';const story=body.probe?{__raw:text}:parse(text);if(story&&typeof story==='object')story._model=model;return withUsage(story,'gemini',r.usageMetadata)}
+async function gemini(body,signal=null){const profile=normalizeAccountProfile(body.accountProfile);const apiKey=requireApiKey('gemini',profile);const baseUrl=process.env[`GEMINI_BASE_URL${profile?'_'+profile:''}`]||process.env.GEMINI_BASE_URL;const ai=new GoogleGenAI({apiKey,httpOptions:{baseUrl,timeout:API_REQUEST_TIMEOUT_MS,retryOptions:{attempts:2}}});const g=generationConfig(body);const model=body.model||'gemini-3.8-flash';const config={systemInstruction:requestSystemInstruction(body),responseMimeType:'application/json',maxOutputTokens:g.max_tokens};if(signal)config.abortSignal=signal;if(!/^gemini-[34](?:\.|-)/i.test(model)){config.temperature=g.temperature;config.topP=g.top_p;}const r=await ai.models.generateContent({model,contents:compactRequestPrompt(body),config});const text=r.text||'';const story=body.probe?{__raw:text}:parse(text);if(story&&typeof story==='object')story._model=model;return withUsage(story,'gemini',r.usageMetadata)}
 // OpenAI 相容適配器：openai / openrouter / deepseek / groq / mistral / xai / qwen 共用同一流程。
 // OpenAI 走 /responses（含 reasoning.effort）；其餘走 /chat/completions。
 // DeepSeek 關閉 thinking 並要求 json_object，遇到舊端點 400 時移除選用欄位重試一次。
@@ -516,6 +516,7 @@ async function generateImage(body={},signal=null){
   e.status=400;throw e;
 }
 const SERVER_DIR=path.dirname(fileURLToPath(import.meta.url));
+const WWW_DIR=path.resolve(SERVER_DIR,'../www');
 const BGM_DIR=path.resolve(SERVER_DIR,'../www/assets/bgm');
 // 掃描 www/assets/bgm 的實際檔案，供 /api/health 與 /api/bgm/list 驗證 25 首配樂就位。
 function listBgmAssets(){
@@ -646,6 +647,12 @@ app.post('/api/image',async(req,res)=>{
 });
 // 模型相容性檢測：只送固定短場景，回傳 JSON 契約各欄位的通過／失敗結果。
 app.post('/api/model-check',async(req,res)=>{try{res.json(await probeModel(req.body||{}));}catch(e){res.status(400).json({error:String(e?.message||'model check failed')})}});
+// 未知 /api/* 路由嚴格回 404 JSON，避免落入靜態檔回傳 HTML
+app.use('/api',(_req,res)=>res.status(404).json({error:'Not Found'}));
+// 自架網頁版靜態前端：讓直接啟動 server.js 開啟 http://127.0.0.1:8787/ 即可遊玩
+if(fs.existsSync(WWW_DIR)){
+  app.use(express.static(WWW_DIR,{index:'index.html'}));
+}
 // 由 Electron 主程序呼叫：隨機 token 只存在記憶體，綁 127.0.0.1，回傳 http.Server 供關閉。
 export function startApiServer({port=PORT,host='127.0.0.1',token=''}={}){desktopToken=String(token||'');return new Promise((resolve,reject)=>{const server=app.listen(port,host);server.once('listening',()=>resolve(server));server.once('error',reject);});}
 // 直接執行（自架網頁版）模式：預設只綁 127.0.0.1（「自架者自己的機器」＝僅本機可用）。

@@ -517,7 +517,7 @@ export function createImmersionController({
             <button type="button" data-gal-font-reset="1" data-gal-font-label="1" title="點擊重設為 100%">100%</button>
             <button type="button" data-gal-font-step="1" title="放大字體（]）">A+</button>
           </span>
-          <button type="button" class="gal-hud-nav-btn is-gold" data-gal-act="heroine-select">👑 全畫面選角大廳 (K)</button>
+          <button type="button" class="gal-hud-nav-btn is-gold" data-gal-act="heroine-select">全畫面選角大廳 (K)</button>
           <button type="button" class="gal-hud-nav-btn${info.key === 'profile' ? ' is-active' : ''}" data-gal-nav="profile">👤 角色檔案</button>
           <button type="button" class="gal-hud-nav-btn" data-gal-nav="gallery">🖼 典藏畫廊</button>
           <button type="button" class="gal-hud-nav-btn${info.key === 'workshop' ? ' is-active' : ''}" data-gal-nav="workshop">🧪 創意工坊</button>

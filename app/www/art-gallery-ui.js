@@ -2,6 +2,8 @@
 // 不修改 app.js / app.bundle.js / character-portrait.js；以獨立 localStorage 鍵持久化已套用素材，
 // 並在 DOM 層完整保留透明去背 PNG 通道與 .has-custom-portrait.is-transparent-portrait 狀態。
 
+import { getGptVariantPref, setGptVariantPref } from './heroine-art.js';
+
 const GALLERY_PORTRAIT_KEY = 'claude_novel_gallery_portrait_v1';
 const GALLERY_BG_KEY = 'claude_novel_gallery_bg_v1';
 const CONFIG_URL = 'config/art_gallery.json';
@@ -9,9 +11,9 @@ const DEFAULT_PORTRAIT_SRC = 'assets/portrait.webp';
 
 const CATEGORY_LABELS = [
   { key: 'all', label: '全部素材' },
-  { key: 'portraits', label: 'Claude娘立繪' },
+  { key: 'portraits', label: '角色立繪與換裝' },
   { key: 'cgs', label: '劇情與換裝 CG' },
-  { key: 'refs', label: '三視圖設定稿' },
+  { key: 'refs', label: '三視圖與換裝設定稿' },
   { key: 'guests', label: '客串 AI 娘' },
 ];
 
@@ -24,8 +26,27 @@ function isClaudeHeroineActive() {
   return name === 'Claude娘' || name === '克勞德';
 }
 
+function activeHeroineId() {
+  const name = currentActiveHeroineName();
+  if (name === 'GPT娘' || name === 'ChatGPT娘' || name === 'GPT') return 'gpt_dragon';
+  if (name === 'Gemini娘' || name === 'Gemini') return 'gemini_starcat';
+  if (name === 'Grok娘' || name === 'Grok') return 'grok_vampaxe';
+  if (name === 'DeepSeek娘' || name === 'DeepSeek') return 'deepseek_whale';
+  if (name === '千問娘' || name === '通義千問娘' || name === 'Qwen娘' || name === 'Qwen') return 'qwen_fan';
+  if (name === 'Kimi娘' || name === 'Kimi') return 'kimi_prism';
+  if (name === 'GLM娘' || name === 'Z娘' || name === 'GLM') return 'glm_z';
+  return 'default_claude';
+}
+
 function isGuestHeroineActive(item) {
   if (!item || item.category !== 'guests') return false;
+  const activeId = activeHeroineId();
+  if (item.heroineId && item.heroineId !== activeId) return false;
+  if (item.heroineId === 'gpt_dragon') {
+    const pref = getGptVariantPref();
+    if (item.variant === 'astra') return pref === 'astra';
+    if (!item.variant && pref === 'astra') return false;
+  }
   const active = currentActiveHeroineName();
   return Boolean(item.heroineName ? item.heroineName === active : String(item.title || '').includes(active));
 }
@@ -33,16 +54,22 @@ function isGuestHeroineActive(item) {
 function applyGuestHeroine(item) {
   if (!item?.heroineId) return false;
   writeSavedPortrait(null);
+  if (item.heroineId === 'gpt_dragon') {
+    setGptVariantPref(item.variant || 'auto');
+  }
   const studio = typeof window !== 'undefined' ? window.__multiCharStudio : null;
   if (typeof studio?.switchMainHeroine === 'function') {
     Promise.resolve(studio.switchMainHeroine(item.heroineId))
       .then(() => {
+        window.__claudeRuntime?.refreshCharacterPortrait?.();
         renderGallerySection();
+        renderStoryWardrobe();
         refreshLightboxUi();
       })
       .catch(() => {});
   }
   renderGallerySection();
+  renderStoryWardrobe();
   refreshLightboxUi();
   return true;
 }
@@ -175,6 +202,18 @@ function syncPortraitDom() {
   }
 }
 
+async function ensureTargetHeroine(targetId) {
+  if (!targetId || targetId === 'default_claude') {
+    if (!isClaudeHeroineActive()) {
+      try { await window.__multiCharStudio?.resetMainHeroineToClaude?.(); } catch (_) {}
+    }
+    return;
+  }
+  if (activeHeroineId() !== targetId) {
+    try { await window.__multiCharStudio?.switchMainHeroine?.(targetId); } catch (_) {}
+  }
+}
+
 function applyPortrait(idOrItem) {
   const item = typeof idOrItem === 'string'
     ? entries.find(x => x.id === idOrItem)
@@ -183,20 +222,30 @@ function applyPortrait(idOrItem) {
   if (item.category === 'guests') {
     return applyGuestHeroine(item);
   }
-  // 解決互斥：若玩家目前處於客串 AI 娘身分，套用 Claude娘典藏立繪時先還原正宮名稱與人設
-  if (!isClaudeHeroineActive()) {
-    try {
-      window.__multiCharStudio?.resetMainHeroineToClaude?.();
-    } catch (_) {}
-  }
+  const targetHeroine = item.heroineId || 'default_claude';
   if (readSavedBg()) {
     writeSavedBg(null);
     syncBgDom();
   }
+  // GPT娘的標準／Astra／小藍雲立繪走原生舞台變體，不覆蓋 localStorage 自訂立繪，保留模型與故事內切換一致性
+  if (targetHeroine === 'gpt_dragon' && item.variant) {
+    writeSavedPortrait(null);
+    setGptVariantPref(item.variant);
+    Promise.resolve(ensureTargetHeroine('gpt_dragon')).then(() => {
+      window.__claudeRuntime?.refreshCharacterPortrait?.();
+      renderGallerySection();
+      renderStoryWardrobe();
+      refreshLightboxUi();
+    });
+    return true;
+  }
   writeSavedPortrait(item);
-  syncPortraitDom();
-  renderGallerySection();
-  refreshLightboxUi();
+  Promise.resolve(ensureTargetHeroine(targetHeroine)).then(() => {
+    syncPortraitDom();
+    renderGallerySection();
+    renderStoryWardrobe();
+    refreshLightboxUi();
+  });
   return true;
 }
 
@@ -363,10 +412,10 @@ function refreshLightboxUi() {
   titleEl.textContent = item.title;
   tagEl.textContent = isGuest
     ? (item.transparent ? '客串 AI 娘（透明去背）' : '客串 AI 娘')
-    : (item.transparent ? '透明去背 PNG' : (item.category === 'portraits' ? 'Claude娘立繪' : item.category === 'refs' ? '三視圖設定稿' : '劇情／換裝 CG'));
+    : (item.transparent ? '透明去背 PNG/WebP' : (item.category === 'portraits' ? '角色立繪與換裝' : item.category === 'refs' ? '三視圖與換裝設定稿' : '劇情／換裝 CG'));
   applyBtn.hidden = item.category !== 'portraits' && !isGuest;
   applyBtn.textContent = isGuest
-    ? (isApplied ? '✓ 體驗中' : '👑 體驗替換')
+    ? (isApplied ? '✓ 體驗中' : '體驗替換')
     : (isApplied ? '✓ 目前使用中' : '套用為自訂立繪');
   applyBtn.classList.toggle('is-applied', Boolean(isApplied));
   if (resetPortraitBtn) resetPortraitBtn.hidden = !(item.category === 'portraits' || isGuest || saved || !isClaudeHeroineActive());
@@ -509,7 +558,7 @@ function renderGallerySection() {
       guestBtn.type = 'button';
       guestBtn.className = 'art-gallery-btn is-primary' + (isApplied ? ' is-applied' : '');
       guestBtn.dataset.applyGuest = item.heroineId || item.id;
-      guestBtn.textContent = isApplied ? '體驗中' : '👑 體驗替換';
+      guestBtn.textContent = isApplied ? '體驗中' : '體驗替換';
       guestBtn.onclick = () => applyGuestHeroine(item);
       actions.appendChild(guestBtn);
     } else if (item.category === 'cgs') {
@@ -588,15 +637,102 @@ function installObservers() {
   if (typeof window !== 'undefined') {
     window.addEventListener('heroine:changed', () => {
       renderGallerySection();
+      renderStoryWardrobe();
+      refreshLightboxUi();
+    });
+    window.addEventListener('heroine:variant-changed', () => {
+      renderGallerySection();
+      renderStoryWardrobe();
       refreshLightboxUi();
     });
   }
+}
+
+function renderStoryWardrobe() {
+  if (typeof document === 'undefined') return;
+  const host = document.getElementById('gmMenuScene');
+  if (!host) return;
+  let box = document.getElementById('storyWardrobeBox');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'storyWardrobeBox';
+    box.className = 'bg-adjust story-wardrobe-box';
+    const subhead = host.querySelector('.game-menu-subhead');
+    if (subhead && subhead.nextSibling) host.insertBefore(box, subhead.nextSibling);
+    else host.prepend(box);
+  }
+
+  const hid = activeHeroineId();
+  const saved = readSavedPortrait();
+  const savedBg = readSavedBg();
+  const gptPref = getGptVariantPref();
+  const chips = [];
+
+  if (hid === 'gpt_dragon') {
+    chips.push(
+      { label: '🤖 自動（Astra 模型聯動）', active: !saved && gptPref === 'auto', onClick: () => { clearPortrait({ triggerNativeReset: false }); setGptVariantPref('auto'); renderStoryWardrobe(); } },
+      { label: '✨ GPT Astra 星環禮服', active: !saved && gptPref === 'astra', onClick: () => { clearPortrait({ triggerNativeReset: false }); setGptVariantPref('astra'); renderStoryWardrobe(); } },
+      { label: '🐉 白龍標準裝', active: !saved && gptPref === 'standard', onClick: () => { clearPortrait({ triggerNativeReset: false }); setGptVariantPref('standard'); renderStoryWardrobe(); } },
+      { label: '☁️ 浮空小藍雲', active: !saved && gptPref === 'cloud', onClick: () => { clearPortrait({ triggerNativeReset: false }); setGptVariantPref('cloud'); renderStoryWardrobe(); } },
+      { label: '💗 心動愛心', active: saved?.id === 'gpt_dragon_blush_cutout', onClick: () => applyPortrait('gpt_dragon_blush_cutout') },
+    );
+  } else if (hid === 'gemini_starcat') {
+    chips.push(
+      { label: '✨ 預設星空貓娘', active: !saved, onClick: () => { clearPortrait({ triggerNativeReset: true }); renderStoryWardrobe(); } },
+      { label: '🌟 星光偶像坐姿', active: saved?.id === 'gemini_idol_seated_cutout', onClick: () => applyPortrait('gemini_idol_seated_cutout') },
+    );
+  } else if (hid === 'default_claude') {
+    chips.push(
+      { label: '📖 預設正裝', active: !saved, onClick: () => { clearPortrait({ triggerNativeReset: true }); renderStoryWardrobe(); } },
+      { label: '✋ 摸頭微笑', active: saved?.id === 'claude_headpat_cutout', onClick: () => applyPortrait('claude_headpat_cutout') },
+      { label: '☕ 書桌托腮', active: saved?.id === 'claude_desk_chinrest_cutout', onClick: () => applyPortrait('claude_desk_chinrest_cutout') },
+      { label: '😤 翹腳嘟嘴', active: saved?.id === 'claude_seated_pout_cutout', onClick: () => applyPortrait('claude_seated_pout_cutout') },
+      { label: '🌸 櫻花校園背景', active: savedBg?.id === 'claude_sakura_academy', onClick: () => (savedBg?.id === 'claude_sakura_academy' ? clearBackground() : applyBackground('claude_sakura_academy')) },
+      { label: '🏮 紙雕華服背景', active: savedBg?.id === 'claude_papercut_kimono', onClick: () => (savedBg?.id === 'claude_papercut_kimono' ? clearBackground() : applyBackground('claude_papercut_kimono')) },
+    );
+  } else {
+    chips.push(
+      { label: `✨ ${currentActiveHeroineName()} 原設舞台立繪`, active: !saved, onClick: () => { clearPortrait({ triggerNativeReset: true }); renderStoryWardrobe(); } },
+      { label: '✨ 切換 GPT Astra 星環禮服', active: false, onClick: () => applyPortrait('gpt_dragon_astra_cutout') },
+    );
+  }
+
+  box.innerHTML = '';
+  const title = document.createElement('b');
+  title.className = 'bg-adjust-title';
+  title.textContent = `👗 故事內即時換裝（${currentActiveHeroineName()}）`;
+  const note = document.createElement('p');
+  note.className = 'bg-adjust-note';
+  note.textContent = hid === 'gpt_dragon'
+    ? '無須切換真實 GPT Astra 模型即可自由換裝；選「自動」時會在模型為 Astra 時自動換上星環禮服。'
+    : '點擊下方服裝或互動差分立即套用到目前故事舞台，隨時可還原或開啟典藏設定集。';
+  const row = document.createElement('div');
+  row.className = 'story-wardrobe-row';
+  for (const ch of chips) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'wardrobe-chip' + (ch.active ? ' is-active' : '');
+    btn.textContent = ch.label;
+    btn.onclick = ch.onClick;
+    row.appendChild(btn);
+  }
+  const galleryBtn = document.createElement('button');
+  galleryBtn.type = 'button';
+  galleryBtn.className = 'wardrobe-chip';
+  galleryBtn.textContent = '🎨 典藏畫廊與 17 套設定圖';
+  galleryBtn.onclick = () => {
+    document.getElementById('gameMenuCloseBtn')?.click();
+    openGalleryTab();
+  };
+  row.appendChild(galleryBtn);
+  box.append(title, note, row);
 }
 
 async function init() {
   installObservers();
   syncPortraitDom();
   syncBgDom();
+  renderStoryWardrobe();
   try {
     const res = await fetch(CONFIG_URL);
     if (!res.ok) return;
@@ -605,6 +741,7 @@ async function init() {
       entries = data.entries;
       mountGallerySection();
       renderGallerySection();
+      renderStoryWardrobe();
     }
   } catch (_) {
     // 離線或測試精簡環境略過網路錯誤

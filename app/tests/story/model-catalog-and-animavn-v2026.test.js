@@ -19,8 +19,13 @@ import { mergeModelsIntoSelect } from '../../www/model-catalog.js';
 
 test('model-catalog-helper: 精選對話與生圖清單含最新主力模型並正確分類排除非對話模型', () => {
   assert.ok(CURATED_IMAGE_MODELS.gemini.some((m) => m.id === 'gemini-nano-banana-3'));
+  assert.ok(CURATED_IMAGE_MODELS.gemini.some((m) => m.id === 'gemini-nano-banana-2.1'));
+  assert.ok(CURATED_IMAGE_MODELS.gemini.some((m) => m.id === 'gemini-3.1-flash-lite-image'));
+  assert.ok(!CURATED_IMAGE_MODELS.gemini.some((m) => /^imagen-4\.0/i.test(m.id)));
   assert.ok(CURATED_IMAGE_MODELS.openai.some((m) => m.id === 'gpt-image-2.6-flare'));
   assert.ok(CURATED_IMAGE_MODELS.novelai.some((m) => m.id === 'nai-diffusion-5-curated'));
+  assert.ok(CURATED_IMAGE_MODELS.novelai.some((m) => m.id === 'nai-diffusion-5-full-medium'));
+  assert.ok(CURATED_CHAT_MODELS.gemini.some((m) => m.id === 'gemini-4-hydrogen'));
   assert.ok(CURATED_CHAT_MODELS.openai.some((m) => m.id === 'gpt-6.1-terra'));
 
   assert.equal(classifyModelEntry('gemini', 'models/gemini-3.8-flash'), 'chat');

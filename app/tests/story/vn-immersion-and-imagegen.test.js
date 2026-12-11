@@ -235,6 +235,15 @@ test('image-gen-plus: 8 位內建女主（含 GLM娘）與自訂角色外觀解�
   assert.ok(!grokOut.prompt.includes('Co-starring characters present if mentioned: Grok娘'), '不得重複將主女主列為配角');
   assert.ok(grokOut.prompt.includes('Gemini娘'), '同台配角仍應保留');
 
+  const gptAstraOut = composeModeAwareImagePrompt('星穹觀測台', {
+    mode: 'character',
+    lockCharacterDesign: true,
+    heroineName: 'GPT娘',
+    gptVariant: 'astra',
+  });
+  assert.ok(gptAstraOut.prompt.includes('planet-ring waist orbit'), 'GPT Astra 換裝應套用星環禮服外觀鎖定');
+  assert.ok(gptAstraOut.prompt.includes('NO GLASSES'));
+
   const customGlass = composeModeAwareImagePrompt('圖書館深夜閱讀', {
     mode: 'character',
     lockCharacterDesign: true,
@@ -331,6 +340,7 @@ test('image-providers-helper: extractNovelAiImage 支援 ZIP 與中轉站裸圖�
     referenceImage: { mimeType: 'image/jpeg', data: 'QUJD' },
   });
   assert.equal(payload.model, 'nai-diffusion-5-curated');
+  assert.equal(payload.parameters.params_version, 3);
   assert.equal(payload.parameters.v4_prompt.caption.base_caption, '1girl, library');
   assert.deepEqual(payload.parameters.director_reference_images, ['QUJD']);
   assert.deepEqual(payload.parameters.director_reference_strength_values, [1]);

@@ -107,12 +107,65 @@ export function isDefaultClaudeName(name = '') {
   return Boolean(matched && matched.id === 'default_claude');
 }
 
+export const GPT_VARIANT_STORAGE_KEY = 'claude_novel_gpt_variant_v1';
+export const GPT_STAGE_VARIANTS = Object.freeze({
+  standard: 'assets/ai-girls/stage/gpt_dragon.webp',
+  astra: 'assets/ai-girls/stage/gpt_dragon_astra.webp',
+  cloud: 'assets/gallery/portraits/gpt_dragon_cloud_cutout.webp',
+});
+
+export function normalizeGptVariantPref(value = '') {
+  const clean = String(value || '').trim().toLowerCase();
+  if (clean === 'astra' || clean === 'standard' || clean === 'cloud') return clean;
+  return 'auto';
+}
+
+export function isGptAstraModel(model = '') {
+  return /\bastra\b/i.test(String(model || ''));
+}
+
+export function getGptVariantPref() {
+  try {
+    if (typeof localStorage === 'undefined') return 'auto';
+    return normalizeGptVariantPref(localStorage.getItem(GPT_VARIANT_STORAGE_KEY) || 'auto');
+  } catch {
+    return 'auto';
+  }
+}
+
+export function setGptVariantPref(value = 'auto') {
+  const pref = normalizeGptVariantPref(value);
+  try {
+    if (typeof localStorage !== 'undefined') {
+      if (pref === 'auto') localStorage.removeItem(GPT_VARIANT_STORAGE_KEY);
+      else localStorage.setItem(GPT_VARIANT_STORAGE_KEY, pref);
+    }
+  } catch {}
+  try {
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+      window.dispatchEvent(new CustomEvent('heroine:variant-changed', { detail: { heroineId: 'gpt_dragon', preference: pref } }));
+    }
+  } catch {}
+  return pref;
+}
+
+export function resolveGptDragonVariant({ model = '', preference = '' } = {}) {
+  const pref = normalizeGptVariantPref(preference);
+  if (pref === 'astra' || pref === 'cloud' || pref === 'standard') return pref;
+  return isGptAstraModel(model) ? 'astra' : 'standard';
+}
+
 /**
  * 取得內建非 Claude 客串女主之官方透明舞台立繪路徑；Claude娘或純自訂角回傳空字串。
  */
-export function getHeroineStagePortrait(name = '') {
+export function getHeroineStagePortrait(name = '', options = {}) {
   const matched = findRegistryEntry(name, HEROINE_ART);
   if (!matched || matched.id === 'default_claude') return '';
+  if (matched.id === 'gpt_dragon') {
+    const pref = options?.preference !== undefined ? options.preference : getGptVariantPref();
+    const variant = resolveGptDragonVariant({ model: options?.model || '', preference: pref });
+    return GPT_STAGE_VARIANTS[variant] || String(matched.stagePortrait || '');
+  }
   return String(matched.stagePortrait || '');
 }
 
@@ -298,23 +351,194 @@ export function getHeroineThemeColor(name = '') {
   return getCustomHeroineThemeColor(name);
 }
 
+export const HEROINE_UI_THEMES = Object.freeze({
+  gpt_dragon: Object.freeze({
+    id: 'gpt_dragon',
+    accent: '#C9BFE6',
+    accent2: '#EAE4FF',
+    surface: 'rgba(22, 19, 36, 0.90)',
+    surface2: 'rgba(13, 12, 24, 0.95)',
+    border: 'rgba(201, 191, 230, 0.56)',
+    glow: 'rgba(201, 191, 230, 0.24)',
+    chipText: '#ECE6FF',
+    numBg: 'linear-gradient(135deg, #EAE4FF 0%, #9E8FD6 100%)',
+    numText: '#19132B',
+  }),
+  gpt_dragon_astra: Object.freeze({
+    id: 'gpt_dragon_astra',
+    accent: '#9D8BF5',
+    accent2: '#F0D082',
+    surface: 'rgba(13, 18, 42, 0.92)',
+    surface2: 'rgba(8, 11, 28, 0.96)',
+    border: 'rgba(164, 148, 252, 0.62)',
+    glow: 'rgba(157, 139, 245, 0.30)',
+    chipText: '#F4DF9E',
+    numBg: 'linear-gradient(135deg, #F4DF9E 0%, #8E7BE8 100%)',
+    numText: '#121530',
+  }),
+  gemini_starcat: Object.freeze({
+    id: 'gemini_starcat',
+    accent: '#B48CFF',
+    accent2: '#F59CC8',
+    surface: 'rgba(24, 16, 42, 0.90)',
+    surface2: 'rgba(14, 10, 28, 0.95)',
+    border: 'rgba(186, 145, 255, 0.58)',
+    glow: 'rgba(232, 142, 206, 0.26)',
+    chipText: '#F8D4EC',
+    numBg: 'linear-gradient(135deg, #F6B2D8 0%, #9A74EE 100%)',
+    numText: '#1C102E',
+  }),
+  grok_vampaxe: Object.freeze({
+    id: 'grok_vampaxe',
+    accent: '#D94B64',
+    accent2: '#E8BC6B',
+    surface: 'rgba(30, 14, 20, 0.91)',
+    surface2: 'rgba(18, 9, 13, 0.96)',
+    border: 'rgba(228, 87, 111, 0.58)',
+    glow: 'rgba(228, 87, 111, 0.26)',
+    chipText: '#FFD5DC',
+    numBg: 'linear-gradient(135deg, #F2CB7E 0%, #C93A54 100%)',
+    numText: '#22090F',
+  }),
+  deepseek_whale: Object.freeze({
+    id: 'deepseek_whale',
+    accent: '#5E9DF2',
+    accent2: '#9AD6FF',
+    surface: 'rgba(12, 24, 42, 0.91)',
+    surface2: 'rgba(8, 16, 30, 0.96)',
+    border: 'rgba(104, 168, 248, 0.58)',
+    glow: 'rgba(94, 157, 242, 0.28)',
+    chipText: '#CBE8FF',
+    numBg: 'linear-gradient(135deg, #A9DCFF 0%, #3E7BD6 100%)',
+    numText: '#0A1A30',
+  }),
+  qwen_fan: Object.freeze({
+    id: 'qwen_fan',
+    accent: '#6B91E8',
+    accent2: '#D0E0FF',
+    surface: 'rgba(15, 23, 44, 0.91)',
+    surface2: 'rgba(10, 15, 31, 0.96)',
+    border: 'rgba(128, 164, 240, 0.56)',
+    glow: 'rgba(107, 145, 232, 0.24)',
+    chipText: '#DDE9FF',
+    numBg: 'linear-gradient(135deg, #DDE9FF 0%, #527AD8 100%)',
+    numText: '#0F1930',
+  }),
+  kimi_prism: Object.freeze({
+    id: 'kimi_prism',
+    accent: '#98B9F2',
+    accent2: '#CBB8FF',
+    surface: 'rgba(16, 22, 38, 0.91)',
+    surface2: 'rgba(10, 14, 26, 0.96)',
+    border: 'rgba(162, 190, 246, 0.56)',
+    glow: 'rgba(152, 185, 242, 0.25)',
+    chipText: '#E2ECFF',
+    numBg: 'linear-gradient(135deg, #D5EEFF 0%, #8C9EE8 100%)',
+    numText: '#11182C',
+  }),
+  glm_z: Object.freeze({
+    id: 'glm_z',
+    accent: '#7E8CE0',
+    accent2: '#E6C87E',
+    surface: 'rgba(15, 18, 38, 0.92)',
+    surface2: 'rgba(10, 12, 26, 0.96)',
+    border: 'rgba(142, 154, 230, 0.58)',
+    glow: 'rgba(126, 140, 224, 0.26)',
+    chipText: '#F0DFAA',
+    numBg: 'linear-gradient(135deg, #ECD28E 0%, #6876CE 100%)',
+    numText: '#11142B',
+  }),
+});
+
 /**
- * 於頁面套用或清除當前女主角的主題色點綴 CSS 變數。
+ * 解析當前女主角對應的遊戲介面主題色盤；預設 Claude娘回傳 null 保留暖金書庫風格。
  */
-export function applyHeroineAccent(name = '') {
-  const color = getHeroineThemeColor(name);
+export function resolveHeroineUiTheme(name = '', options = {}) {
+  const matched = findRegistryEntry(name, HEROINE_ART);
+  if (matched) {
+    if (matched.id === 'default_claude') return null;
+    if (matched.id === 'gpt_dragon') {
+      const pref = options?.preference !== undefined ? options.preference : getGptVariantPref();
+      const model = options?.model !== undefined
+        ? options.model
+        : (typeof window !== 'undefined' ? (window.__claudeRuntime?.getActiveModel?.() || '') : '');
+      const variant = resolveGptDragonVariant({ model, preference: pref });
+      return variant === 'astra' ? HEROINE_UI_THEMES.gpt_dragon_astra : HEROINE_UI_THEMES.gpt_dragon;
+    }
+    return HEROINE_UI_THEMES[matched.id] || null;
+  }
+
+  const customColor = getCustomHeroineThemeColor(name);
+  if (!customColor) return null;
+  return {
+    id: 'custom',
+    accent: customColor,
+    accent2: customColor,
+    surface: `color-mix(in srgb, ${customColor} 16%, #111018)`,
+    surface2: `color-mix(in srgb, ${customColor} 10%, #090910)`,
+    border: `color-mix(in srgb, ${customColor} 58%, transparent)`,
+    glow: `color-mix(in srgb, ${customColor} 28%, transparent)`,
+    chipText: `color-mix(in srgb, ${customColor} 35%, #FFFFFF)`,
+    numBg: `linear-gradient(135deg, color-mix(in srgb, ${customColor} 40%, #FFFFFF) 0%, ${customColor} 100%)`,
+    numText: '#14121B',
+  };
+}
+
+/**
+ * 於頁面套用或清除當前女主角的主題色點綴與介面風格 CSS 變數。
+ */
+export function applyHeroineAccent(name = '', options = {}) {
+  const theme = resolveHeroineUiTheme(name, options);
+  const color = getHeroineThemeColor(name) || theme?.accent || '';
   if (typeof document === 'undefined' || !document.documentElement) {
     return color;
   }
-  if (color) {
-    document.documentElement.style.setProperty('--heroine-accent', color);
+  const rootStyle = document.documentElement.style;
+  if (theme || color) {
+    const t = theme || {
+      id: 'custom',
+      accent: color,
+      accent2: color,
+      surface: `color-mix(in srgb, ${color} 16%, #111018)`,
+      surface2: `color-mix(in srgb, ${color} 10%, #090910)`,
+      border: `color-mix(in srgb, ${color} 58%, transparent)`,
+      glow: `color-mix(in srgb, ${color} 28%, transparent)`,
+      chipText: `color-mix(in srgb, ${color} 35%, #FFFFFF)`,
+      numBg: `linear-gradient(135deg, color-mix(in srgb, ${color} 40%, #FFFFFF) 0%, ${color} 100%)`,
+      numText: '#14121B',
+    };
+    rootStyle.setProperty('--heroine-accent', t.accent);
+    rootStyle.setProperty('--ht-accent', t.accent);
+    rootStyle.setProperty('--ht-accent-2', t.accent2);
+    rootStyle.setProperty('--ht-surface', t.surface);
+    rootStyle.setProperty('--ht-surface-2', t.surface2);
+    rootStyle.setProperty('--ht-border', t.border);
+    rootStyle.setProperty('--ht-glow', t.glow);
+    rootStyle.setProperty('--ht-chip-text', t.chipText);
+    rootStyle.setProperty('--ht-num-bg', t.numBg);
+    rootStyle.setProperty('--ht-num-text', t.numText);
     if (document.body) {
       document.body.dataset.heroineAccent = '1';
+      document.body.dataset.heroineTheme = t.id;
     }
   } else {
-    document.documentElement.style.removeProperty('--heroine-accent');
+    for (const prop of [
+      '--heroine-accent',
+      '--ht-accent',
+      '--ht-accent-2',
+      '--ht-surface',
+      '--ht-surface-2',
+      '--ht-border',
+      '--ht-glow',
+      '--ht-chip-text',
+      '--ht-num-bg',
+      '--ht-num-text',
+    ]) {
+      rootStyle.removeProperty(prop);
+    }
     if (document.body) {
       delete document.body.dataset.heroineAccent;
+      delete document.body.dataset.heroineTheme;
     }
   }
   return color;
@@ -476,11 +700,15 @@ if (typeof window !== 'undefined') {
   };
 
   window.addEventListener('heroine:changed', syncAccentFromDom);
+  window.addEventListener('heroine:variant-changed', syncAccentFromDom);
   if (typeof document !== 'undefined') {
     const onReady = () => {
       installStagePortraitObservers();
       applyHeroineAccent(readDomHeroineName());
       syncStagePortraitDom();
+      document.getElementById('modelSelect')?.addEventListener('change', () => {
+        applyHeroineAccent(readDomHeroineName());
+      });
     };
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', onReady, { once: true });

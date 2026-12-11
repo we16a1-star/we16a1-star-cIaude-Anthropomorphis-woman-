@@ -3,6 +3,7 @@
 // 獨立於 app.bundle.js / app.js / image-gen.js，保留既有測試與匯出介面 100% 相容。
 
 import { buildEnhancedImagePrompt, dataUrlToImageFile } from './image-gen.js';
+import { getGptVariantPref, resolveGptDragonVariant } from './heroine-art.js';
 
 export const STORAGE_KEY_IMAGE_GEN_PLUS = 'claude_novel_image_gen_plus_v1';
 export const STORAGE_KEY_IMAGE_HISTORY = 'claude_novel_image_gen_history_v1';
@@ -28,12 +29,11 @@ export const EXTRA_IMAGE_PROVIDERS = Object.freeze([
 
 export const IMAGE_MODEL_PRESETS = {
   gemini: [
-    { id: 'gemini-nano-banana-3', label: 'Nano Banana 3（最新主力）' },
+    { id: 'gemini-nano-banana-3', label: 'Nano Banana 3（最新旗艦）' },
+    { id: 'gemini-nano-banana-2.1', label: 'Nano Banana 2.1（穩定主力・多圖參考）' },
     { id: 'gemini-3-pro-image', label: 'Nano Banana Pro（高階構圖）' },
-    { id: 'gemini-3.1-flash-image', label: 'Gemini 3.1 Flash Image' },
-    { id: 'gemini-2.5-flash-image', label: 'Gemini 2.5 Flash Image' },
-    { id: 'imagen-4.0-generate-001', label: 'Imagen 4.0' },
-    { id: 'imagen-4.0-fast-generate-001', label: 'Imagen 4.0 Fast' },
+    { id: 'gemini-3.1-flash-lite-image', label: 'Nano Banana 2 Lite（輕量極速）' },
+    { id: 'gemini-3.1-flash-image', label: 'Gemini 3.1 Flash Image（相容保留）' },
   ],
   openai: [
     { id: 'gpt-image-2.6-flare', label: 'GPT-Image 2.6 Flare（快速）' },
@@ -44,6 +44,7 @@ export const IMAGE_MODEL_PRESETS = {
   novelai: [
     { id: 'nai-diffusion-5-curated', label: 'NovelAI Diffusion V5 Curated（推薦）' },
     { id: 'nai-diffusion-5-full', label: 'NovelAI Diffusion V5 Full' },
+    { id: 'nai-diffusion-5-full-medium', label: 'NovelAI Diffusion V5 Full Medium' },
     { id: 'nai-diffusion-4-5-curated', label: 'NovelAI Diffusion V4.5 Curated' },
     { id: 'nai-diffusion-4-5-full', label: 'NovelAI Diffusion V4.5 Full' },
   ],
@@ -196,23 +197,37 @@ function extractCustomAppearanceExcerpt(profile = '') {
   return text.replace(/\s+/g, ' ').slice(0, 420);
 }
 
+const GPT_ASTRA_VISUAL_OVERRIDE = Object.freeze({
+  shortTag: '銀白龍角翼尾＋星夜藍白星環禮服（GPT Astra）',
+  avatarPath: 'assets/ai-girls/gpt-dragon-astra.jpg',
+  designLock:
+    'Refined Japanese visual-novel anime illustration with ultra-fine delicate lineart and luminous celestial cel-watercolor shading. ' +
+    'Character GPT-chan (Astra celestial dragon maiden, adult cool-elegant heroine): ' +
+    'waist-length silky silver-white wavy hair with subtle pale lavender-gray gradient, ahoge, white Chinese-knot hair ornament, cool violet eyes, NO GLASSES, ' +
+    'curved ivory-white segmented dragon horns, pointed elf ears, translucent pale-lavender-white dragon wings and scaled white dragon tail, ' +
+    'starry deep-navy and crisp white asymmetrical celestial halter dress with gold constellation embroidery, purple gem brooch, crescent-moon left shoulder ornament, ' +
+    'floating golden-rimmed planet-ring waist orbit, and navy-and-white heeled ankle boots.',
+});
+
 /**
  * 依目前女主角名稱與人設文字，解析對應的外觀鎖定描述、標籤與預設參考頭像。
  */
-export function resolveHeroineVisualSpec({ name = '', profile = '' } = {}) {
+export function resolveHeroineVisualSpec({ name = '', profile = '', model = '', gptVariant = '' } = {}) {
   const cleanName = String(name || '').trim() || 'Claude娘';
   const normalizedLower = cleanName.toLowerCase();
 
   for (const preset of HEROINE_DESIGN_LOCKS) {
     if (preset.aliases.some((alias) => alias.toLowerCase() === normalizedLower)) {
+      const useAstra = preset.id === 'gpt_dragon'
+        && resolveGptDragonVariant({ model, preference: gptVariant }) === 'astra';
       return {
         id: preset.id,
         name: preset.isDefault ? 'Claude娘' : preset.name,
         isDefault: Boolean(preset.isDefault),
         isPreset: true,
-        shortTag: preset.shortTag,
-        avatarPath: preset.avatarPath,
-        designLock: preset.designLock,
+        shortTag: useAstra ? GPT_ASTRA_VISUAL_OVERRIDE.shortTag : preset.shortTag,
+        avatarPath: useAstra ? GPT_ASTRA_VISUAL_OVERRIDE.avatarPath : preset.avatarPath,
+        designLock: useAstra ? GPT_ASTRA_VISUAL_OVERRIDE.designLock : preset.designLock,
         mentionsGlasses: Boolean(preset.mentionsGlasses),
       };
     }
@@ -272,13 +287,15 @@ export function composeModeAwareImagePrompt(
     negativePrompt = DEFAULT_NEGATIVE_PROMPT,
     heroineName = '',
     heroineProfile = '',
+    model = '',
+    gptVariant = '',
     useReferenceImage = false,
   } = {},
 ) {
   const normalizedMode = mode === 'background' ? 'background' : 'character';
   const raw = String(scenePrompt || '').trim() || '雨夜古老圖書閱覽室，溫暖油燈與窗外微雨光影';
   const negBase = String(negativePrompt ?? DEFAULT_NEGATIVE_PROMPT).trim();
-  const heroine = resolveHeroineVisualSpec({ name: heroineName, profile: heroineProfile });
+  const heroine = resolveHeroineVisualSpec({ name: heroineName, profile: heroineProfile, model, gptVariant });
 
   if (normalizedMode === 'background') {
     const bgPrompt =
@@ -501,7 +518,10 @@ function detectActiveHeroineFromDom() {
     document.getElementById('profileCharacterNameInput')?.value?.trim() ||
     'Claude娘';
   const profile = document.getElementById('profileCharacterProfile')?.value || '';
-  const spec = resolveHeroineVisualSpec({ name, profile });
+  const activeModel = typeof window !== 'undefined'
+    ? (window.__claudeRuntime?.getActiveModel?.() || document.getElementById('modelSelect')?.value || '')
+    : '';
+  const spec = resolveHeroineVisualSpec({ name, profile, model: activeModel, gptVariant: getGptVariantPref() });
 
   const storySrc = document.getElementById('storyPortrait')?.getAttribute('src')?.trim() || '';
   const profileSrc = document.getElementById('profilePortrait')?.getAttribute('src')?.trim() || '';

@@ -255,9 +255,9 @@ if (typeof window !== 'undefined') {
     atmosphere: sceneAtmosphere,
     typeSound: { TYPE_SOUNDS, load: loadTypeSoundPreference, save: saveTypeSoundPreference, play: playTypeSound },
     macro: { evaluateMacros, createMacroEnv },
-    getActiveAccountProfile: () => currentAiConnection()?.profileId || '',
+    getActiveAccountProfile: () => currentAiConnection()?.profileId || '', getActiveModel: () => state.model || '', refreshCharacterPortrait: () => renderCharacterPortrait(),
     openBacklog: openBacklogModal, getStoryContext: () => ({ characterName: state.characterName, activeCards: selectedCharacterCards().map(c => c.name) })
-  };
+  }; if (typeof window !== 'undefined') window.addEventListener('heroine:variant-changed', () => renderCharacterPortrait());
   // 保留既有 window.__* 相容別名
   window.__audioBus = audioBus;
   window.__typeSound = window.__claudeRuntime.typeSound;
@@ -3316,7 +3316,7 @@ function insertInputTemplate(kind){
 function setStatus(text='') { $('userLabel').textContent = text || uiText('本機使用 · 不需登入'); }
 function renderCharacterPortrait(){
   const isClaude=isDefaultClaudeName(state.characterName);
-  const builtinStage=!isClaude?getHeroineStagePortrait(state.characterName):'';
+  const builtinStage=!isClaude?getHeroineStagePortrait(state.characterName,{model:state.model}):'';
   const custom=normalizeCharacterPortrait(state.characterPortrait);
   const hasCustom=Boolean(custom||builtinStage);
   const noCustomImg=!isClaude&&!hasCustom;
@@ -6422,7 +6422,7 @@ $('modelSelect').onchange=()=>{
   }
   state.aiMode='api';if(currentAiConnection()?.provider!==state.provider)state.aiConnectionId=null;
   if(!save()){state=previous;settings();return;}
-  settings();renderAiConnections();updateAiPicker();
+  settings();renderAiConnections();updateAiPicker();renderCharacterPortrait();
 };
 $('addAiAccountBtn').onclick=()=>showAiAccountForm();
 $('saveAiAccountBtn').onclick=saveAiConnection;

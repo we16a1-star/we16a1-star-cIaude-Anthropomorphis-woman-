@@ -208,6 +208,7 @@ export function buildNovelAiPayload({
   };
 
   if (/^nai-diffusion-(?:4-5|5)/i.test(cleanModel)) {
+    parameters.params_version = 3;
     parameters.v4_prompt = {
       caption: { base_caption: cleanPrompt, char_captions: [] },
       use_coords: false,

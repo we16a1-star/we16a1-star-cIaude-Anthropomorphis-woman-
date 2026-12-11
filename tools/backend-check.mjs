@@ -158,6 +158,13 @@ async function runEmbeddedServerAudit() {
       push('server-routes', 'FAIL', `路由驗證異常：model-check=${mcRes.status}, 404=${nfRes.status}`);
     }
 
+    const webRes = await req('/', { auth: false });
+    if (webRes.status === 200 && /<!doctype html>/i.test(webRes.text) && webRes.text.includes('app.bundle.js')) {
+      push('server-web-static', 'OK', 'GET / 獨立網頁端靜態前端回傳 200（含 index.html 與 app.bundle.js）');
+    } else {
+      push('server-web-static', 'FAIL', `GET / 獨立網頁端異常：status=${webRes.status}`);
+    }
+
     // 驗證 POST /api/image（缺 prompt 回 400、非法 provider 回 400、無金鑰回可讀 JSON 錯誤）
     const imgEmpty = await req('/api/image', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) });
     const imgBadProv = await req('/api/image', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provider: 'unknown', prompt: 'library' }) });

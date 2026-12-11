@@ -10,6 +10,9 @@ import {
   resolveHeroineFaceUrl,
   getHeroineThemeColor,
   applyHeroineAccent,
+  resolveHeroineUiTheme,
+  resolveGptDragonVariant,
+  getHeroineStagePortrait,
 } from '../../www/heroine-art.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -82,11 +85,11 @@ test('heroine-art: 已註冊客串 AI 娘 WebP 資產存在性、RIFF/WEBP 標�
   assert.equal(resolveHeroineFaceUrl('worried', kimiResolved), 'assets/expressions/heroines/kimi_prism/story-daily.webp');
 });
 
-test('heroine-art: art_gallery.json 保留 49 筆基礎典藏並完整收錄 6 位客串透明立繪、18 張 Claude 新 CG、7 位女主橫版設定圖與 AI 娘七人群像橫幅', () => {
+test('heroine-art: art_gallery.json 完整收錄基礎典藏、新增去背立繪/CG、17 張換裝設定圖與客串立繪', () => {
   const galleryPath = join(wwwDir, 'config', 'art_gallery.json');
   const data = JSON.parse(readFileSync(galleryPath, 'utf8'));
   assert.ok(Array.isArray(data.entries));
-  assert.equal(data.entries.length, 81, '應為 49 基礎＋6 客串＋18 Claude 新 CG＋7 橫版完整設定圖＋1 群像橫幅（共 81 筆）');
+  assert.equal(data.entries.length, 109, '應完整收錄 109 筆畫廊與設定集條目');
 
   const counts = { portraits: 0, cgs: 0, refs: 0, guests: 0 };
   for (const item of data.entries) {
@@ -94,7 +97,7 @@ test('heroine-art: art_gallery.json 保留 49 筆基礎典藏並完整收錄 6 �
     const fileFull = join(wwwDir, 'assets', item.file);
     assert.ok(existsSync(fileFull), `畫廊資產檔案應存在：${item.file}`);
   }
-  assert.deepEqual(counts, { portraits: 15, cgs: 46, refs: 14, guests: 6 });
+  assert.deepEqual(counts, { portraits: 22, cgs: 48, refs: 31, guests: 8 });
 
   for (const hid of ['grok_vampaxe', 'gpt_dragon', 'deepseek_whale', 'gemini_starcat', 'qwen_fan', 'kimi_prism']) {
     const entry = data.entries.find((e) => e.heroineId === hid);
@@ -184,4 +187,41 @@ test('heroine-art: portrait-anim.js 與 multi-char-system.js 接線完整且保�
   const galleryUiSrc = readFileSync(join(wwwDir, 'art-gallery-ui.js'), 'utf8');
   assert.ok(galleryUiSrc.includes('.tab-panel[id^="tab-"]'), 'openGalleryTab 應動態解析實際掛載之 .tab-panel 分頁');
   assert.ok(galleryUiSrc.includes('[data-tab="settings"]'), 'openGalleryTab 應支援切換至實際掛載畫廊之 settings 分頁');
+});
+
+test('heroine-art: GPT娘 Astra 模型聯動與故事內自由換裝純函式', () => {
+  assert.equal(resolveGptDragonVariant({ model: 'gpt-6-astra', preference: 'auto' }), 'astra');
+  assert.equal(resolveGptDragonVariant({ model: 'openai/gpt-6-astra', preference: 'auto' }), 'astra');
+  assert.equal(resolveGptDragonVariant({ model: 'claude-sonnet-5', preference: 'auto' }), 'standard');
+  assert.equal(resolveGptDragonVariant({ model: 'gemini-4-hydrogen', preference: 'astra' }), 'astra');
+  assert.equal(resolveGptDragonVariant({ model: 'gpt-6-astra', preference: 'cloud' }), 'cloud');
+
+  assert.equal(
+    getHeroineStagePortrait('GPT娘', { model: 'gpt-6-astra', preference: 'auto' }),
+    'assets/ai-girls/stage/gpt_dragon_astra.webp',
+  );
+  assert.equal(
+    getHeroineStagePortrait('GPT娘', { model: 'claude-sonnet-5', preference: 'astra' }),
+    'assets/ai-girls/stage/gpt_dragon_astra.webp',
+  );
+  assert.equal(
+    getHeroineStagePortrait('GPT娘', { model: 'gpt-6-astra', preference: 'standard' }),
+    'assets/ai-girls/stage/gpt_dragon.webp',
+  );
+  assert.equal(
+    getHeroineStagePortrait('GPT娘', { model: 'claude-sonnet-5', preference: 'cloud' }),
+    'assets/gallery/portraits/gpt_dragon_cloud_cutout.webp',
+  );
+});
+
+test('heroine-art: resolveHeroineUiTheme 隨角色與 GPT Astra 換裝切換介面主題色盤', () => {
+  assert.equal(resolveHeroineUiTheme('Claude娘'), null);
+  assert.equal(resolveHeroineUiTheme('GPT娘', { model: 'gpt-6-sol', preference: 'auto' })?.id, 'gpt_dragon');
+  assert.equal(resolveHeroineUiTheme('GPT娘', { model: 'gpt-6-astra', preference: 'auto' })?.id, 'gpt_dragon_astra');
+  assert.equal(resolveHeroineUiTheme('GPT娘', { model: 'claude-sonnet-5', preference: 'astra' })?.id, 'gpt_dragon_astra');
+
+  for (const name of ['Grok娘', 'DeepSeek娘', 'Gemini娘', '千問娘', 'Kimi娘', 'GLM娘']) {
+    const theme = resolveHeroineUiTheme(name);
+    assert.ok(theme && theme.accent && theme.surface && theme.border && theme.numBg, `${name} 應回傳完整介面主題色盤`);
+  }
 });

@@ -14,8 +14,8 @@ const agentDesktopBridge = require('./agent-desktop-bridge.cjs');
 
 // 官網視窗與外部自動化瀏覽器共用的 Chrome 身分。版本要與實際安裝的 Chrome 一致，
 // UA、UA-CH 與 preload 三處必須同步，否則 Google 會把登入頁判成不相容的內嵌瀏覽器。
-const AI_WEB_CHROME_MAJOR = '155';
-const AI_WEB_CHROME_FULL = '155.0.8059.85';
+const AI_WEB_CHROME_MAJOR = '158';
+const AI_WEB_CHROME_FULL = '158.0.8127.108';
 const AI_WEB_CHROME_UA = `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${AI_WEB_CHROME_MAJOR}.0.0.0 Safari/537.36`;
 const AI_WEB_CHROME_BRANDS = Object.freeze([
   {brand: 'Google Chrome', version: AI_WEB_CHROME_MAJOR},

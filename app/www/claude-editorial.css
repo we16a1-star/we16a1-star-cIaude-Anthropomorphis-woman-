@@ -6146,3 +6146,101 @@ body.is-full-galgame-ui #tab-workshop .workshop {
     grid-template-columns: 1fr;
   }
 }
+
+/* 18.8 角色主題自適應遊戲介面風格（body[data-heroine-theme]） */
+body[data-heroine-theme] #app #tab-story .game-hud .game-hud-main {
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--ht-accent) 42%, transparent), transparent 85%) top left / 100% 1px no-repeat,
+    var(--ht-surface);
+  border-color: var(--ht-border);
+}
+
+body[data-heroine-theme] #app #tab-story .game-hud .scene-heading b#sceneProgress {
+  color: var(--ht-chip-text);
+}
+
+body[data-heroine-theme] #app #tab-story .game-hud .affection-box {
+  border-color: var(--ht-border);
+  background: var(--ht-surface-2);
+}
+
+body[data-heroine-theme] #app #tab-story:not(.text-only) .vn-dialogue-window {
+  background: linear-gradient(180deg, var(--ht-surface) 0%, var(--ht-surface-2) 100%);
+  border-color: var(--ht-border);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, .74),
+    0 0 28px var(--ht-glow),
+    inset 0 1px 0 rgba(255, 255, 255, .14);
+}
+
+body[data-heroine-theme] #app #tab-story:not(.text-only) .vn-speaker {
+  border-color: var(--ht-border);
+  background:
+    radial-gradient(circle at 18% 50%, var(--ht-glow), transparent 68%),
+    linear-gradient(135deg, var(--ht-surface) 0%, var(--ht-surface-2) 100%);
+}
+
+body[data-heroine-theme] #app #tab-story #choices > .choice-btn[data-i],
+body[data-heroine-theme] #app #tab-story #choices .choices-list > .choice-btn[data-i] {
+  border-color: var(--ht-border);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ht-accent) 20%, transparent) 0%, var(--ht-surface) 30%, var(--ht-surface-2) 100%);
+  box-shadow:
+    inset 3px 0 0 var(--ht-accent),
+    0 8px 22px rgba(0, 0, 0, .46),
+    inset 0 1px 0 rgba(255, 255, 255, .10);
+}
+
+body[data-heroine-theme] #app #tab-story #choices > .choice-btn[data-i]:hover:not(:disabled),
+body[data-heroine-theme] #app #tab-story #choices .choices-list > .choice-btn[data-i]:hover:not(:disabled) {
+  border-color: var(--ht-accent-2);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ht-accent) 34%, transparent) 0%, var(--ht-surface) 38%, var(--ht-surface-2) 100%);
+  box-shadow:
+    inset 4px 0 0 var(--ht-accent-2),
+    0 10px 26px rgba(0, 0, 0, .58),
+    0 0 18px var(--ht-glow);
+}
+
+body[data-heroine-theme] #app #tab-story #choices > .choice-btn[data-i] .choice-num,
+body[data-heroine-theme] #app #tab-story #choices .choices-list > .choice-btn[data-i] .choice-num {
+  background: var(--ht-num-bg);
+  color: var(--ht-num-text);
+  border-color: rgba(255, 255, 255, .75);
+}
+
+body[data-heroine-theme] #app #tab-story #vnQuickBar {
+  background: var(--ht-surface-2);
+  border-color: var(--ht-border);
+}
+
+body[data-heroine-theme] #app #tab-story .vn-quick-font-group {
+  background: color-mix(in srgb, var(--ht-accent) 14%, transparent);
+  border-color: var(--ht-border);
+}
+
+body[data-heroine-theme] #app #tab-story .vn-quick-font-group .vn-quick-btn {
+  color: var(--ht-chip-text);
+}
+
+body[data-heroine-theme] #app #tab-story .vn-quick-font-group .vn-quick-btn:hover {
+  background: color-mix(in srgb, var(--ht-accent) 32%, transparent);
+}
+
+body[data-heroine-theme] #gameMenu .game-menu-sheet,
+body[data-heroine-theme] #gmBacklog .game-overlay-sheet {
+  border-color: var(--ht-border);
+  background: linear-gradient(180deg, var(--ht-surface) 0%, var(--ht-surface-2) 100%);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, .78), 0 0 28px var(--ht-glow);
+}
+
+body[data-heroine-theme] .gal-subpage-hud {
+  border-color: var(--ht-border);
+  background: var(--ht-surface);
+}
+
+body[data-heroine-theme] .gal-hud-nav-btn.is-active,
+body[data-heroine-theme] .gal-hud-nav-btn.is-gold,
+body[data-heroine-theme] .wardrobe-chip.is-active {
+  border-color: var(--ht-accent-2);
+  background: color-mix(in srgb, var(--ht-accent) 26%, var(--ht-surface-2));
+  color: var(--ht-chip-text);
+}

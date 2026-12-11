@@ -29,11 +29,12 @@ export const CURATED_CHAT_MODELS = Object.freeze({
     { id: 'gpt-5.6-luna', label: 'GPT-5.6 Luna · 較快' },
   ]),
   gemini: Object.freeze([
+    { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen · 最新主力' },
+    { id: 'gemini-4-neon', label: 'Gemini 4 Neon · 旗艦高速' },
+    { id: 'gemini-4-argon', label: 'Gemini 4 Argon · 均衡推理' },
+    { id: 'gemini-4-carbon', label: 'Gemini 4 Carbon · 深度推理' },
+    { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite · 免費輕量' },
     { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash' },
-    { id: 'gemini-3.7-flash', label: 'Gemini 3.7 Flash' },
-    { id: 'gemini-3.6-flash', label: 'Gemini 3.6 Flash' },
-    { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite' },
-    { id: 'gemini-3.1-pro-preview', label: 'Gemini 3.1 Pro Preview' },
   ]),
   deepseek: Object.freeze([
     { id: 'deepseek-v4-pro', label: 'DeepSeek V4 Pro' },
@@ -66,12 +67,11 @@ export const CURATED_CHAT_MODELS = Object.freeze({
 
 export const CURATED_IMAGE_MODELS = Object.freeze({
   gemini: Object.freeze([
-    { id: 'gemini-nano-banana-3', label: 'Nano Banana 3（最新主力）' },
+    { id: 'gemini-nano-banana-3', label: 'Nano Banana 3（最新旗艦）' },
+    { id: 'gemini-nano-banana-2.1', label: 'Nano Banana 2.1（穩定主力・多圖參考）' },
     { id: 'gemini-3-pro-image', label: 'Nano Banana Pro（高階構圖）' },
-    { id: 'gemini-3.1-flash-image', label: 'Gemini 3.1 Flash Image' },
-    { id: 'gemini-2.5-flash-image', label: 'Gemini 2.5 Flash Image' },
-    { id: 'imagen-4.0-generate-001', label: 'Imagen 4.0' },
-    { id: 'imagen-4.0-fast-generate-001', label: 'Imagen 4.0 Fast' },
+    { id: 'gemini-3.1-flash-lite-image', label: 'Nano Banana 2 Lite（輕量極速）' },
+    { id: 'gemini-3.1-flash-image', label: 'Gemini 3.1 Flash Image（相容保留）' },
   ]),
   openai: Object.freeze([
     { id: 'gpt-image-2.6-flare', label: 'GPT-Image 2.6 Flare（快速）' },
@@ -82,6 +82,7 @@ export const CURATED_IMAGE_MODELS = Object.freeze({
   novelai: Object.freeze([
     { id: 'nai-diffusion-5-curated', label: 'NovelAI Diffusion V5 Curated（推薦）' },
     { id: 'nai-diffusion-5-full', label: 'NovelAI Diffusion V5 Full' },
+    { id: 'nai-diffusion-5-full-medium', label: 'NovelAI Diffusion V5 Full Medium' },
     { id: 'nai-diffusion-4-5-curated', label: 'NovelAI Diffusion V4.5 Curated' },
     { id: 'nai-diffusion-4-5-full', label: 'NovelAI Diffusion V4.5 Full' },
   ]),

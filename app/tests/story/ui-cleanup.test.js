@@ -19,6 +19,8 @@ test('選角入口只留在開局與設定，故事 HUD／快速列不再出現'
 test('正宮文字與王冠圖標已清除，名字框太陽保留', () => {
   assert.ok(!multi.includes('正宮'), '不應再有正宮文字');
   assert.ok(!multi.includes('👑'), '不應再有王冠圖標');
+  assert.ok(!read('vn-immersion.js').includes('👑'), 'vn-immersion.js 不應再有王冠圖標');
+  assert.ok(!read('art-gallery-ui.js').includes('👑'), 'art-gallery-ui.js 不應再有王冠圖標');
   assert.ok(editorial.includes('--ce-sunburst-svg'), '名字框太陽應保留');
   assert.ok(!editorial.includes('body[data-heroine-accent="1"] #dialogueName'), '名字文字底線應移除');
   assert.ok(!html.includes('speaker-ornament'), '名牌多餘的 ✦ 裝飾應移除');
