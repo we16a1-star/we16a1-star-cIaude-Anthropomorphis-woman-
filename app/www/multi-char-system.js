@@ -1,4 +1,5 @@
 import './heroine-art.js';
+import { resolveActiveHeroineOutfit } from './heroine-art.js';
 // PC 端多角色卡「同台共戲・互動影響劇情走向」與進階新建角色卡系統
 // 不修改 app.js / app.bundle.js：
 // 1. 透過 pluginRegistry 的 onPrompt / onTurn / onLine 掛鉤讀取即時 state.characterCards 與 state.characterCardIds，
@@ -962,6 +963,15 @@ function dispatchJsonCardImport(payloadObj) {
   return true;
 }
 
+function buildHeroineOutfitDirective(mainCharName = 'Claude娘', uiLanguage = 'zh-Hant') {
+  const outfit = resolveActiveHeroineOutfit(mainCharName);
+  if (!outfit || outfit.isDefault || !outfit.outfitPromptZh) return '';
+  if (uiLanguage === 'en') {
+    return `[Current Heroine Outfit] ${mainCharName} is currently wearing "${outfit.label}" (${outfit.imageOutfitLock || outfit.outfitPromptZh}). Naturally reflect this outfit when describing appearance or movement.`;
+  }
+  return `【目前角色著裝同步】${mainCharName} 此刻穿著「${outfit.label}」（${outfit.outfitPromptZh}），描寫外觀與互動動作時請自然貼合此套服飾。`;
+}
+
 function registerMultiCharPlugin() {
   const reg = window.__claudePlugins || window.__claudeRuntime?.plugins;
   if (!reg || typeof reg.register !== 'function') return false;
@@ -983,6 +993,10 @@ function registerMultiCharPlugin() {
           metaMap: multiCharStore.readMeta(),
           uiLanguage: ctx?.uiLanguage || 'zh-Hant',
         });
+        const outfitDir = buildHeroineOutfitDirective(snap.mainCharName, ctx?.uiLanguage || 'zh-Hant');
+        if (outfitDir && Array.isArray(ctx?.extraDirectives)) {
+          ctx.extraDirectives.push(outfitDir);
+        }
         if (dirs.length && Array.isArray(ctx?.extraDirectives)) {
           ctx.extraDirectives.push(...dirs);
         }

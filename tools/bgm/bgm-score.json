@@ -1536,25 +1536,61 @@
             "E5:3 R:1"
           ],
           "layers": [
-            { "inst": "flute", "role": "melody", "gainDb": -12, "sendDb": -9 },
-            { "inst": "harp", "role": "comp", "pattern": "arp-up-8ths-1-5-8-10", "gainDb": -18, "sendDb": -10 },
+            { "inst": "dizi", "role": "melody", "gainDb": -13, "sendDb": -9 },
+            { "inst": "guzheng", "role": "comp", "pattern": "arp-up-8ths-1-5-8-10", "gainDb": -17, "sendDb": -10 },
             { "inst": "string-pad", "role": "pad", "gainDb": -21, "sendDb": -7 },
             { "inst": "upright-bass", "role": "bass", "pattern": "root-whole-notes", "gainDb": -19, "sendDb": -18 }
           ]
         },
         "A2": {
           "same": "A",
-          "changes": "旋律改由小提琴優雅獨奏（-11 dB）；偶數小節第 4 拍加入鋼片琴銀白中國結微光（-21 dB）"
+          "changes": "旋律改由小提琴優雅獨奏（-11 dB）；古箏雲紋琶音（-17 dB）；偶數小節第 4 拍加入鋼片琴銀白中國結微光（-21 dB）"
         }
       },
-      "promptEn": "Serene oriental-fantasy character theme for a silver-haired dragon girl, D major pentatonic, 78 BPM, 4/4. Airy flute and guzheng-like harp arpeggios, second pass blooms with solo violin and celesta glints. Poised, slightly sleepy, regal and reliable, seamless loop, about 49 seconds."
+      "promptEn": "Serene oriental-fantasy character theme for a silver-haired dragon girl, D major pentatonic, 78 BPM, 4/4. Chinese dizi flute and guzheng arpeggios, second pass blooms with solo violin and celesta glints. Poised, slightly sleepy, regal and reliable, seamless loop, about 49 seconds."
+    },
+    {
+      "id": "bgm-heroine-gpt-astra",
+      "title": "星環天穹（GPT Astra）",
+      "use": "角色專屬主題曲：GPT Astra（星夜藍白行星環龍娘，星軌神聖空靈底氣）",
+      "key": "G major",
+      "bpm": 74,
+      "timeSig": [4, 4],
+      "reverbSec": 2.9,
+      "form": ["A", "A2"],
+      "sections": {
+        "A": {
+          "chords": ["Em9", "Cmaj7", "Gmaj7", "D6", "Em9", "Cmaj7", "Am7", "Bm7"],
+          "melody": [
+            "B4:1 E5:1 G5:2",
+            "F#5:1.5 D5:0.5 B4:2",
+            "G5:1 A5:1 B5:1.5 G5:0.5",
+            "F#5:3 R:1",
+            "E5:1 G5:1 B5:1 D6:1",
+            "C6:1.5 B5:0.5 G5:2",
+            "A5:1 G5:1 E5:1 D5:1",
+            "E5:3 R:1"
+          ],
+          "layers": [
+            { "inst": "celesta", "role": "melody", "gainDb": -12, "sendDb": -7 },
+            { "inst": "harp", "role": "comp", "pattern": "arp-up-8ths-1-5-9-10-slow", "gainDb": -18, "sendDb": -8 },
+            { "inst": "string-pad", "role": "pad", "gainDb": -19, "sendDb": -6 },
+            { "inst": "cello", "role": "bass", "pattern": "root-whole-notes", "gainDb": -18, "sendDb": -14 }
+          ]
+        },
+        "A2": {
+          "same": "A",
+          "changes": "主旋律由小提琴華麗展開（-11 dB）；鋼片琴第 3 拍星環高八度回音（-20 dB）；豎琴十六分星軌琶音（-18 dB）"
+        }
+      },
+      "promptEn": "Celestial astral dragon maiden character theme, E dorian / G major, 74 BPM, 4/4. Luminous celesta and slow cosmic harp arpeggios over deep string pads, second pass lifts with soaring solo violin and octave starlight echoes. Majestic, serene, seamless loop, about 52 seconds."
     },
     {
       "id": "bgm-heroine-deepseek",
       "title": "深海思緒鏈（DeepSeek娘）",
       "use": "角色專屬主題曲：DeepSeek娘（藍色大肥魚鯨尾女僕，思考鏈透明又高效靈動）",
       "key": "G major",
-      "bpm": 98,
+      "bpm": 102,
       "timeSig": [4, 4],
       "reverbSec": 2.0,
       "form": ["A", "A2"],
@@ -1574,25 +1610,25 @@
           "layers": [
             { "inst": "marimba", "role": "melody", "gainDb": -12, "sendDb": -10 },
             { "inst": "pizzicato", "role": "comp", "pattern": "root-fifth-quarters-staccato", "gainDb": -18, "sendDb": -12 },
-            { "inst": "celesta", "role": "pad", "gainDb": -23, "sendDb": -8 },
-            { "inst": "upright-bass", "role": "bass", "pattern": "root-half-notes", "gainDb": -19, "sendDb": -18 }
+            { "inst": "celesta", "role": "pad", "gainDb": -22, "sendDb": -8 },
+            { "inst": "cello", "role": "bass", "pattern": "root-whole-notes", "gainDb": -19, "sendDb": -14 }
           ]
         },
         "A2": {
           "same": "A",
-          "changes": "旋律改由長笛輕快主奏（-13 dB）、木琴改下方三度和聲（-19 dB）、鐘琴偶數小節閃亮靈光（-21 dB）"
+          "changes": "旋律改由長笛輕快主奏（-13 dB）、木琴改下方三度和聲（-19 dB）、大提琴深海鯨鳴鋪底（-19 dB）、鐘琴偶數小節閃亮靈光（-21 dB）"
         }
       },
-      "promptEn": "Bubbly clever character theme for a deep-sea blue whale maid, G major, 98 BPM, 4/4. Crisp marimba and pizzicato chain-of-thought rhythm with celesta bubbles, second pass lifts with flute and glockenspiel eureka sparkles. Cheerful, resourceful, slightly goofy, seamless loop, about 39 seconds."
+      "promptEn": "Bubbly clever character theme for a deep-sea blue whale maid, G major, 102 BPM, 4/4. Crisp marimba and pizzicato chain-of-thought rhythm with deep cello whale-song bass and celesta bubbles, second pass lifts with flute and glockenspiel eureka sparkles. Cheerful, resourceful, slightly goofy, seamless loop, about 38 seconds."
     },
     {
       "id": "bgm-heroine-gemini",
       "title": "星芒哈基米（Gemini娘）",
-      "use": "角色專屬主題曲：Gemini娘（藍紫粉異色瞳星芒貓娘，靈感飛快甜美俏皮）",
+      "use": "角色專屬主題曲：Gemini娘（藍紫粉異色瞳星芒貓娘，元氣哈基米跳躍感）",
       "key": "F major",
-      "bpm": 106,
+      "bpm": 118,
       "timeSig": [4, 4],
-      "reverbSec": 2.2,
+      "reverbSec": 2.1,
       "form": ["A", "A2"],
       "sections": {
         "A": {
@@ -1616,15 +1652,15 @@
         },
         "A2": {
           "same": "A",
-          "changes": "鐘琴（-16 dB）與長笛（-15 dB）星夜齊奏，豎琴十六分音符流星琶音與輕巧撥奏伴隨"
+          "changes": "鐘琴（-16 dB）與長笛（-15 dB）星夜齊奏，豎琴十六分音符流星琶音與貓步撥奏伴隨"
         }
       },
-      "promptEn": "Sparkling starlit character theme for a heterochromia catgirl, F major, 106 BPM, 4/4. Celesta and shooting-star harp arpeggios with lively flute and glockenspiel duet on the second pass. Bright, affectionate, quick-witted and playful, seamless loop, about 36 seconds."
+      "promptEn": "Sparkling starlit bouncy character theme for a heterochromia catgirl, F major, 118 BPM, 4/4. Celesta and shooting-star harp arpeggios with lively flute and glockenspiel duet on the second pass. Bright, affectionate, quick-witted and playful, seamless loop, about 33 seconds."
     },
     {
       "id": "bgm-heroine-qwen",
       "title": "青花執扇吟（千問娘）",
-      "use": "角色專屬主題曲：千問娘（青花摺扇國風大小姐，從容溫雅實幹派）",
+      "use": "角色專屬主題曲：千問娘（青花摺扇國風大小姐，竹笛古箏江南韻味）",
       "key": "G major",
       "bpm": 82,
       "timeSig": [4, 4],
@@ -1644,18 +1680,18 @@
             "G5:3 R:1"
           ],
           "layers": [
-            { "inst": "flute", "role": "melody", "gainDb": -12, "sendDb": -10 },
-            { "inst": "harp", "role": "comp", "pattern": "arp-up-8ths-1-5-8-10", "gainDb": -18, "sendDb": -10 },
-            { "inst": "string-pad", "role": "pad", "gainDb": -22, "sendDb": -8 },
+            { "inst": "dizi", "role": "melody", "gainDb": -13, "sendDb": -10 },
+            { "inst": "guzheng", "role": "comp", "pattern": "arp-up-8ths-1-5-8-10", "gainDb": -17, "sendDb": -10 },
+            { "inst": "string-pad", "role": "pad", "gainDb": -23, "sendDb": -8 },
             { "inst": "upright-bass", "role": "bass", "pattern": "root-half-notes", "gainDb": -19, "sendDb": -20 }
           ]
         },
         "A2": {
           "same": "A",
-          "changes": "單簧管溫雅接奏主旋律（-12 dB）；鋼片琴第 3 拍如青花瓷輕叩三度回音（-22 dB）"
+          "changes": "竹笛與古箏持續清雅對答，加入鋼片琴第 3 拍青花瓷輕叩三度回音（-22 dB）與極輕木魚拍板"
         }
       },
-      "promptEn": "Graceful Jiangnan pentatonic character theme for a blue-and-white porcelain fan lady, G major, 82 BPM, 4/4. Warm flute melody over guzheng-like harp ripples, second pass shifts to clarinet with delicate porcelain celesta echoes. Composed, warm, witty, seamless loop, about 47 seconds."
+      "promptEn": "Graceful Jiangnan pentatonic character theme for a blue-and-white porcelain fan lady, G major, 82 BPM, 4/4. Authentic Chinese bamboo dizi flute over bright guzheng ripples, with delicate porcelain celesta echoes and soft woodblock pulse. Composed, warm, witty, seamless loop, about 47 seconds."
     },
     {
       "id": "bgm-heroine-kimi",
@@ -1664,7 +1700,7 @@
       "key": "A minor",
       "bpm": 78,
       "timeSig": [4, 4],
-      "reverbSec": 3.0,
+      "reverbSec": 3.1,
       "form": ["A", "A2"],
       "sections": {
         "A": {
@@ -1688,7 +1724,7 @@
         },
         "A2": {
           "same": "A",
-          "changes": "改由腰間銀笛（flute）清澈獨奏（-12 dB）；鋼片琴第 3 拍折射高八度彩虹回音（-21 dB）"
+          "changes": "改由腰間銀笛（flute）清澈獨奏（-12 dB）；鋼片琴第 3 拍折射高八度彩虹回音（-20 dB）"
         }
       },
       "promptEn": "Crystal-clear moonlit character theme for a silver-haired prism girl in a piano-score dress, A minor, 78 BPM, 4/4. Felt piano and slow harp arpeggios, second pass hands the melody to a silver flute with prismatic celesta octave reflections. Lucid, quiet, unforgettable, seamless loop, about 49 seconds."
@@ -1696,9 +1732,9 @@
     {
       "id": "bgm-heroine-grok",
       "title": "猩紅戰斧圓舞曲（Grok娘）",
-      "use": "角色專屬主題曲：Grok娘（哥德雙馬尾血族戰斧少女，叛逆毒舌×反差黏人）",
+      "use": "角色專屬主題曲：Grok娘（哥德雙馬尾血族戰斧少女，大鍵琴哥德華麗×反差黏人）",
       "key": "D minor",
-      "bpm": 126,
+      "bpm": 128,
       "timeSig": [3, 4],
       "reverbSec": 2.1,
       "form": ["A", "A2", "B", "A2"],
@@ -1717,13 +1753,13 @@
           ],
           "layers": [
             { "inst": "violin", "role": "melody", "gainDb": -11, "sendDb": -10 },
-            { "inst": "pizzicato", "role": "comp", "pattern": "waltz-root-then-chord-chord", "gainDb": -17, "sendDb": -12 },
+            { "inst": "harpsichord", "role": "comp", "pattern": "waltz-root-then-chord-chord", "gainDb": -17, "sendDb": -12 },
             { "inst": "bassoon", "role": "bass", "pattern": "root-dotted-half", "gainDb": -16, "sendDb": -18 }
           ]
         },
         "A2": {
           "same": "A",
-          "changes": "單簧管狡黠斷奏主旋律（-12 dB）＋偶數小節鋼片琴哥德閃光（-21 dB）＋輕敲斧柄木魚點綴"
+          "changes": "單簧管狡黠斷奏主旋律（-12 dB）＋大鍵琴華麗哥德圓舞曲伴奏（-17 dB）＋偶數小節鋼片琴哥德閃光＋輕敲斧柄木魚點綴"
         },
         "B": {
           "chords": ["Bb", "C", "F", "Dm", "Gm", "A7", "Dm", "A7"],
@@ -1745,14 +1781,14 @@
           ]
         }
       },
-      "promptEn": "Mischievous Gothic waltz character theme for a twin-tailed vampire battle-axe girl, D harmonic minor, 126 BPM, 3/4 time. Dramatic solo violin, bouncy pizzicato waltz and bassoon, clarinet teasing pass, and a tender B-section revealing hidden affection. Rebellious, charismatic, seamless loop, about 46 seconds."
+      "promptEn": "Mischievous Gothic waltz character theme for a twin-tailed vampire battle-axe girl, D harmonic minor, 128 BPM, 3/4 time. Dramatic solo violin over gothic harpsichord waltz and bassoon, clarinet teasing pass, and a tender B-section revealing hidden affection. Rebellious, charismatic, seamless loop, about 45 seconds."
     },
     {
       "id": "bgm-heroine-glm",
       "title": "星紋黑狐典籍（GLM娘）",
       "use": "角色專屬主題曲：GLM娘／Z娘（黑狐耳尾×Z典籍靜夜學者，冷靜俐落神秘）",
       "key": "D dorian",
-      "bpm": 80,
+      "bpm": 82,
       "timeSig": [4, 4],
       "reverbSec": 2.5,
       "form": ["A", "A2"],
@@ -1781,7 +1817,7 @@
           "changes": "改由溫厚大提琴低音域主奏（octaveShift -1，-12 dB）＋鋼片琴第 3 拍星紋高八度回音（-22 dB）"
         }
       },
-      "promptEn": "Sleek nocturnal scholarly character theme for a black-fox archivist girl, D dorian, 80 BPM, 4/4. Crisp felt piano and soft marimba over deep strings, second pass warms with low cello and starlit celesta echoes. Intelligent, composed, subtly mysterious, seamless loop, about 48 seconds."
+      "promptEn": "Sleek nocturnal scholarly character theme for a black-fox archivist girl, D dorian, 82 BPM, 4/4. Crisp felt piano and soft marimba over deep strings, second pass warms with low cello and starlit celesta echoes. Intelligent, composed, subtly mysterious, seamless loop, about 47 seconds."
     },
     {
       "id": "bgm-confession",

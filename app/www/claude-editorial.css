@@ -6147,10 +6147,10 @@ body.is-full-galgame-ui #tab-workshop .workshop {
   }
 }
 
-/* 18.8 角色主題自適應遊戲介面風格（body[data-heroine-theme]） */
+/* 18.8 角色主題自適應遊戲介面風格（body[data-heroine-theme]，對齊 B 站角色視覺識別） */
 body[data-heroine-theme] #app #tab-story .game-hud .game-hud-main {
   background:
-    linear-gradient(90deg, color-mix(in srgb, var(--ht-accent) 42%, transparent), transparent 85%) top left / 100% 1px no-repeat,
+    linear-gradient(90deg, color-mix(in srgb, var(--ht-accent) 46%, transparent), color-mix(in srgb, var(--ht-accent-2) 28%, transparent) 60%, transparent 88%) top left / 100% 1.5px no-repeat,
     var(--ht-surface);
   border-color: var(--ht-border);
 }
@@ -6164,8 +6164,30 @@ body[data-heroine-theme] #app #tab-story .game-hud .affection-box {
   background: var(--ht-surface-2);
 }
 
+body[data-heroine-theme] #app #tab-story .game-hud .affection-box progress {
+  accent-color: var(--ht-accent);
+}
+
+body[data-heroine-theme] #app #tab-story .game-hud .affection-box progress::-webkit-progress-value {
+  background: linear-gradient(90deg, var(--ht-accent), var(--ht-accent-2));
+}
+
+body[data-heroine-theme] #app #tab-story .game-hud .affection-box progress::-moz-progress-bar {
+  background: linear-gradient(90deg, var(--ht-accent), var(--ht-accent-2));
+}
+
 body[data-heroine-theme] #app #tab-story:not(.text-only) .vn-dialogue-window {
-  background: linear-gradient(180deg, var(--ht-surface) 0%, var(--ht-surface-2) 100%);
+  border-radius: var(--ht-radius-panel, 12px);
+  background:
+    linear-gradient(90deg, var(--ht-accent-2) 0 100%) 9px 9px / 11px 1.5px no-repeat,
+    linear-gradient(180deg, var(--ht-accent-2) 0 100%) 9px 9px / 1.5px 11px no-repeat,
+    linear-gradient(90deg, var(--ht-accent-2) 0 100%) calc(100% - 9px) 9px / 11px 1.5px no-repeat,
+    linear-gradient(180deg, var(--ht-accent-2) 0 100%) calc(100% - 9px) 9px / 1.5px 11px no-repeat,
+    linear-gradient(90deg, var(--ht-accent-2) 0 100%) 9px calc(100% - 9px) / 11px 1.5px no-repeat,
+    linear-gradient(180deg, var(--ht-accent-2) 0 100%) 9px calc(100% - 9px) / 1.5px 11px no-repeat,
+    linear-gradient(90deg, var(--ht-accent-2) 0 100%) calc(100% - 9px) calc(100% - 9px) / 11px 1.5px no-repeat,
+    linear-gradient(180deg, var(--ht-accent-2) 0 100%) calc(100% - 9px) calc(100% - 9px) / 1.5px 11px no-repeat,
+    linear-gradient(180deg, var(--ht-surface) 0%, var(--ht-surface-2) 100%);
   border-color: var(--ht-border);
   box-shadow:
     0 24px 60px rgba(0, 0, 0, .74),
@@ -6173,15 +6195,113 @@ body[data-heroine-theme] #app #tab-story:not(.text-only) .vn-dialogue-window {
     inset 0 1px 0 rgba(255, 255, 255, .14);
 }
 
+body[data-heroine-theme] #app #tab-story:not(.text-only) .vn-dialogue-window::before {
+  border-color: color-mix(in srgb, var(--ht-accent-2) 34%, transparent);
+  border-radius: calc(var(--ht-radius-panel, 12px) - 4px);
+}
+
+body[data-heroine-theme] #app #tab-story:not(.text-only) .vn-dialogue-window::after {
+  background: var(--ht-accent-2);
+}
+
 body[data-heroine-theme] #app #tab-story:not(.text-only) .vn-speaker {
   border-color: var(--ht-border);
+  color: var(--ht-chip-text);
   background:
     radial-gradient(circle at 18% 50%, var(--ht-glow), transparent 68%),
     linear-gradient(135deg, var(--ht-surface) 0%, var(--ht-surface-2) 100%);
 }
 
+/* 各角色專屬名牌 SVG 紋章（取代預設向日葵；Claude娘維持 --ce-sunburst-svg 不變） */
+body[data-heroine-theme="gpt_dragon"] #app #tab-story:not(.text-only) .vn-speaker::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23EFEBFF' stroke-width='1.5' d='M12 2.5L16.5 7 12 11.5 7.5 7zM12 12.5L16.5 17 12 21.5 7.5 17zM3 12l4-4 4 4-4 4zM13 12l4-4 4 4-4 4z'/%3E%3Ccircle cx='12' cy='12' r='2' fill='%23C9BFE6'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 0 5px rgba(201, 191, 230, .7));
+}
+
+body[data-heroine-theme="gpt_dragon_astra"] #app #tab-story:not(.text-only) .vn-speaker::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cellipse cx='12' cy='12' rx='10' ry='4.2' transform='rotate(-24 12 12)' fill='none' stroke='%23F2D280' stroke-width='1.4'/%3E%3Cpath fill='%239D8BF5' d='M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7z'/%3E%3Ccircle cx='12' cy='10' r='1.6' fill='%23FFF5D6'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 0 6px rgba(242, 210, 128, .75));
+}
+
+body[data-heroine-theme="gemini_starcat"] #app #tab-story:not(.text-only) .vn-speaker::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23F59CC8'/%3E%3Cstop offset='0.5' stop-color='%23B48CFF'/%3E%3Cstop offset='1' stop-color='%23F5D37E'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' d='M12 1.5l2.4 8.1L22.5 12l-8.1 2.4L12 22.5l-2.4-8.1L1.5 12l8.1-2.4z'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 0 6px rgba(245, 156, 200, .75));
+}
+
+body[data-heroine-theme="grok_vampaxe"] #app #tab-story:not(.text-only) .vn-speaker::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23D94B64' stroke='%23E8BC6B' stroke-width='1.1' d='M4 4l8 5.5L20 4l-3.5 8L20 20l-8-5.5L4 20l3.5-8z'/%3E%3Ccircle cx='12' cy='12' r='2' fill='%23E8BC6B'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 0 6px rgba(217, 75, 100, .8));
+}
+
+body[data-heroine-theme="deepseek_whale"] #app #tab-story:not(.text-only) .vn-speaker::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%235E9DF2' stroke='%23BCE4FF' stroke-width='1.1' d='M3 13c0-4.2 3.8-7 8.5-7 3.8 0 6.5 2 6.5 5.2 0 1-.3 1.8-.8 2.4 1.5.2 3-.6 3.8-2 .4 2.8-1.4 5.4-4.5 5.8-1.5.8-3.3 1.1-5.2 1.1C6.5 18.5 3 16.4 3 13z'/%3E%3Ccircle cx='8.5' cy='11.8' r='1.1' fill='%23FFFFFF'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 0 6px rgba(94, 157, 242, .75));
+}
+
+body[data-heroine-theme="qwen_fan"] #app #tab-story:not(.text-only) .vn-speaker::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%236B91E8' stroke='%23E6F0FF' stroke-width='1.2' d='M2.5 14.5C5 7.5 19 7.5 21.5 14.5L15 19.5c-1.8-1.4-4.2-1.4-6 0z'/%3E%3Cpath stroke='%23E6F0FF' stroke-width='1' d='M12 18.5V9.5M12 18.5L7.5 11.2M12 18.5l4.5-7.3'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 0 5px rgba(107, 145, 232, .75));
+}
+
+body[data-heroine-theme="kimi_prism"] #app #tab-story:not(.text-only) .vn-speaker::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpolygon points='12,3 21,19 3,19' fill='rgba(152,185,242,0.22)' stroke='%23CBB8FF' stroke-width='1.5'/%3E%3Cpath stroke='%239AD8FF' stroke-width='1.4' d='M2 12l7.2-1.5'/%3E%3Cpath stroke='%23F5B2D8' stroke-width='1.3' d='M15.8 11.2L22 9'/%3E%3Cpath stroke='%23A8F0D8' stroke-width='1.3' d='M16.8 13.4L22 14.2'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 0 6px rgba(152, 185, 242, .8));
+}
+
+body[data-heroine-theme="glm_z"] #app #tab-story:not(.text-only) .vn-speaker::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='9.5' fill='none' stroke='%237E8CE0' stroke-width='1.3'/%3E%3Cpath fill='none' stroke='%23E6C87E' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M7.5 8h9l-9 8h9'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 0 5px rgba(230, 200, 126, .7));
+}
+
+/* 角色專屬對話窗質感紋理（低干擾保持閱讀清晰） */
+body[data-heroine-theme="deepseek_whale"] #app #tab-story:not(.text-only) .vn-dialogue-window::before {
+  border-style: dashed;
+  border-color: rgba(188, 228, 255, .36);
+}
+
+body[data-heroine-theme="gemini_starcat"] #app #tab-story:not(.text-only) .vn-dialogue-window {
+  background:
+    linear-gradient(90deg, #F59CC8 0%, #B48CFF 50%, #F5D37E 100%) top center / 100% 2px no-repeat,
+    radial-gradient(circle at 86% 14%, rgba(245, 211, 126, .12), transparent 52%),
+    linear-gradient(180deg, var(--ht-surface) 0%, var(--ht-surface-2) 100%);
+}
+
+body[data-heroine-theme="kimi_prism"] #app #tab-story:not(.text-only) .vn-dialogue-window {
+  background:
+    linear-gradient(90deg, #9AD8FF 0%, #B8A8FF 32%, #F4B4D8 58%, #FFE2A8 80%, #A8F0D8 100%) top center / 100% 2px no-repeat,
+    repeating-linear-gradient(180deg, transparent 0 11px, rgba(162, 190, 246, .045) 11px 12px),
+    linear-gradient(180deg, var(--ht-surface) 0%, var(--ht-surface-2) 100%);
+}
+
+body[data-heroine-theme="grok_vampaxe"] #app #tab-story:not(.text-only) .vn-dialogue-window {
+  background:
+    linear-gradient(90deg, rgba(217, 75, 100, .75), rgba(232, 188, 107, .85) 50%, rgba(217, 75, 100, .75)) top center / 100% 2px no-repeat,
+    linear-gradient(135deg, rgba(217, 75, 100, .10), transparent 42%),
+    linear-gradient(180deg, var(--ht-surface) 0%, var(--ht-surface-2) 100%);
+}
+
+body[data-heroine-theme="gpt_dragon_astra"] #app #tab-story:not(.text-only) .vn-dialogue-window {
+  background:
+    linear-gradient(90deg, rgba(157, 139, 245, .65), #F2D280 50%, rgba(157, 139, 245, .65)) top center / 100% 2px no-repeat,
+    radial-gradient(ellipse 64% 48% at 88% 8%, rgba(242, 210, 128, .11), transparent 68%),
+    linear-gradient(180deg, var(--ht-surface) 0%, var(--ht-surface-2) 100%);
+}
+
+body[data-heroine-theme="qwen_fan"] #app #tab-story:not(.text-only) .vn-dialogue-window::before {
+  border-width: 1.5px;
+  border-color: rgba(230, 240, 255, .28);
+}
+
+body[data-heroine-theme="glm_z"] #app #tab-story:not(.text-only) .vn-dialogue-window {
+  background:
+    linear-gradient(90deg, rgba(126, 140, 224, .5), rgba(230, 200, 126, .75) 50%, rgba(126, 140, 224, .5)) top center / 100% 1.5px no-repeat,
+    radial-gradient(circle at 12% 18%, rgba(230, 200, 126, .08), transparent 55%),
+    linear-gradient(180deg, var(--ht-surface) 0%, var(--ht-surface-2) 100%);
+}
+
 body[data-heroine-theme] #app #tab-story #choices > .choice-btn[data-i],
 body[data-heroine-theme] #app #tab-story #choices .choices-list > .choice-btn[data-i] {
+  border-radius: calc(var(--ht-radius-panel, 12px) - 2px);
   border-color: var(--ht-border);
   background: linear-gradient(90deg, color-mix(in srgb, var(--ht-accent) 20%, transparent) 0%, var(--ht-surface) 30%, var(--ht-surface-2) 100%);
   box-shadow:
@@ -6207,6 +6327,21 @@ body[data-heroine-theme] #app #tab-story #choices .choices-list > .choice-btn[da
   border-color: rgba(255, 255, 255, .75);
 }
 
+body[data-heroine-theme] #app #tab-story #choices > .free-choice-toggle {
+  border-color: var(--ht-border);
+  background: var(--ht-surface-2);
+  color: var(--ht-chip-text);
+}
+
+body[data-heroine-theme] #app #tab-story .wait-caption {
+  border-color: var(--ht-border);
+  background: var(--ht-surface);
+}
+
+body[data-heroine-theme] #app #tab-story .wait-caption::before {
+  background: linear-gradient(90deg, var(--ht-accent-2), var(--ht-accent), transparent);
+}
+
 body[data-heroine-theme] #app #tab-story #vnQuickBar {
   background: var(--ht-surface-2);
   border-color: var(--ht-border);
@@ -6225,11 +6360,34 @@ body[data-heroine-theme] #app #tab-story .vn-quick-font-group .vn-quick-btn:hove
   background: color-mix(in srgb, var(--ht-accent) 32%, transparent);
 }
 
+body[data-heroine-theme] #vnBgmNowPlayingBtn.is-playing,
+body[data-heroine-theme] #vnBgmJukeboxPopover {
+  border-color: var(--ht-border);
+  background: var(--ht-surface);
+}
+
+body[data-heroine-theme] .vn-bgm-track-item.is-active {
+  border-color: var(--ht-accent-2);
+  background: color-mix(in srgb, var(--ht-accent) 22%, var(--ht-surface-2));
+}
+
+body[data-heroine-theme] .vn-mr-progress-fill {
+  background: linear-gradient(90deg, var(--ht-accent), var(--ht-accent-2));
+}
+
+body[data-heroine-theme] #gameMenu .game-menu-panel,
 body[data-heroine-theme] #gameMenu .game-menu-sheet,
 body[data-heroine-theme] #gmBacklog .game-overlay-sheet {
   border-color: var(--ht-border);
   background: linear-gradient(180deg, var(--ht-surface) 0%, var(--ht-surface-2) 100%);
   box-shadow: 0 24px 64px rgba(0, 0, 0, .78), 0 0 28px var(--ht-glow);
+}
+
+body[data-heroine-theme] #gameMenu .game-menu-item:hover,
+body[data-heroine-theme] #gameMenu .game-menu-grid .tab-btn.active {
+  border-color: var(--ht-accent-2);
+  background: color-mix(in srgb, var(--ht-accent) 20%, var(--ht-surface-2));
+  box-shadow: inset 3px 0 0 0 var(--ht-accent-2);
 }
 
 body[data-heroine-theme] .gal-subpage-hud {
@@ -6243,4 +6401,43 @@ body[data-heroine-theme] .wardrobe-chip.is-active {
   border-color: var(--ht-accent-2);
   background: color-mix(in srgb, var(--ht-accent) 26%, var(--ht-surface-2));
   color: var(--ht-chip-text);
+}
+
+.story-wardrobe-preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(18, 13, 10, .72);
+  border: 1px solid var(--ht-border, rgba(212, 164, 76, .34));
+}
+
+.story-wardrobe-preview img {
+  width: 68px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  flex-shrink: 0;
+}
+
+.story-wardrobe-preview-info {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.story-wardrobe-preview-info strong {
+  font-size: 12px;
+  color: var(--ht-chip-text, #F6E6C6);
+}
+
+.story-wardrobe-preview-info small {
+  font-size: 11px;
+  color: var(--ce-ink-muted, #C7B9A5);
+  line-height: 1.35;
 }

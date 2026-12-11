@@ -209,10 +209,10 @@ function renderNote(bufL, bufR, revL, revR, {
   const velJitter = inst === 'felt-piano' ? (0.94 + rng() * 0.12) : (0.97 + rng() * 0.06);
   const amp = gainAmp * velJitter;
 
-  // 分數延遲 Karplus-Strong 撥弦（pizzicato / harp，解決高音區整數延遲走音）
-  if (inst === 'pizzicato' || inst === 'harp') {
-    const isHarp = inst === 'harp';
-    const bright = isHarp ? 0.56 : 0.44;
+  // 分數延遲 Karplus-Strong 撥弦（pizzicato / harp / guzheng）
+  if (inst === 'pizzicato' || inst === 'harp' || inst === 'guzheng') {
+    const isHarp = inst === 'harp' || inst === 'guzheng';
+    const bright = inst === 'guzheng' ? 0.72 : (inst === 'harp' ? 0.56 : 0.44);
     // 補償一階平滑濾波器造成的 (1 - bright) 取樣群延遲，讓高音準度 < 1 cent
     const exactDelay = Math.max(2.0, (SR / freq) - (1 - bright));
     const delayInt = Math.floor(exactDelay);
@@ -221,7 +221,9 @@ function renderNote(bufL, bufR, revL, revR, {
     const ring = new Float32Array(bufLen);
     // 依頻率微調衰減，使高音不過長、低音飽滿自然
     const pitchNorm = Math.max(0, Math.min(1, (effectiveMidi - 48) / 36));
-    const decay = isHarp ? (0.9972 - pitchNorm * 0.0018) : (0.9875 - pitchNorm * 0.004);
+    const decay = inst === 'guzheng'
+      ? (0.9978 - pitchNorm * 0.0015)
+      : (inst === 'harp' ? (0.9972 - pitchNorm * 0.0018) : (0.9875 - pitchNorm * 0.004));
     const totalSec = isHarp ? Math.min(3.4, Math.max(durSec + 1.5, 2.0)) : Math.min(0.65, durSec + 0.28);
     const len = Math.min(Math.floor(totalSec * SR), bufL.length - startIdx);
 
@@ -341,6 +343,26 @@ function renderNote(bufL, bufR, revL, revR, {
       vibratoDelay = 0.50;
       lyricalArch = true;
       break;
+    case 'dizi':
+      atkSec = 0.042;
+      tailSec = 0.18;
+      cutoffHz = 4200;
+      harmonics = [1, 0.34, 0.14, 0.05];
+      noiseMix = 0.042;
+      vibratoHz = 5.4;
+      vibratoCents = 14;
+      vibratoDelay = 0.36;
+      lyricalArch = true;
+      break;
+    case 'harpsichord':
+      atkSec = 0.002;
+      decayTau = 0.68;
+      tailSec = 1.4;
+      cutoffHz = 4800;
+      detuneCents = [-2.2, 2.2];
+      harmonics = [1, 0.62, 0.40, 0.25, 0.14, 0.08];
+      harmonicDecayRate = 1.9;
+      break;
     case 'clarinet':
       atkSec = 0.050;
       tailSec = 0.18;
@@ -420,7 +442,7 @@ function renderNote(bufL, bufR, revL, revR, {
       break;
   }
 
-  const isPercussive = ['felt-piano', 'celesta', 'music-box', 'glockenspiel', 'marimba', 'upright-bass'].includes(inst);
+  const isPercussive = ['felt-piano', 'celesta', 'music-box', 'glockenspiel', 'marimba', 'upright-bass', 'harpsichord'].includes(inst);
   const totalSec = isPercussive ? Math.max(playDur, tailSec) : (playDur + tailSec);
   const len = Math.min(Math.floor(totalSec * SR), bufL.length - startIdx);
   if (len <= 0) return;
@@ -589,10 +611,10 @@ function buildTrackEvents(track, allTrackMap) {
   const exprRng = makeRng(20261201 + track.id.split('').reduce((a, c) => a * 31 + c.charCodeAt(0), 7));
 
   const panForInst = {
-    'felt-piano': -0.08, 'string-pad': 0.0, 'pizzicato': -0.24, 'harp': 0.26,
-    'celesta': 0.22, 'music-box': 0.18, 'flute': -0.16, 'clarinet': 0.14,
+    'felt-piano': -0.08, 'string-pad': 0.0, 'pizzicato': -0.24, 'harp': 0.26, 'guzheng': 0.24,
+    'celesta': 0.22, 'music-box': 0.18, 'flute': -0.16, 'dizi': -0.14, 'clarinet': 0.14,
     'cello': -0.18, 'violin': 0.14, 'bassoon': -0.22, 'glockenspiel': 0.28,
-    'marimba': -0.12, 'upright-bass': 0.0, 'woodblock': 0.30
+    'marimba': -0.12, 'upright-bass': 0.0, 'woodblock': 0.30, 'harpsichord': 0.20
   };
 
   for (const secName of track.form) {
@@ -735,9 +757,17 @@ function buildTrackEvents(track, allTrackMap) {
       layers = [
         { inst: 'violin', role: 'melody', gainDb: -11, sendDb: -9 },
         { inst: 'celesta', role: 'even-bar-beat4-octave-glint', gainDb: -21, sendDb: -8 },
-        { inst: 'harp', role: 'comp', pattern: 'arp-up-8ths-1-5-8-10', gainDb: -18, sendDb: -10 },
+        { inst: 'guzheng', role: 'comp', pattern: 'arp-up-8ths-1-5-8-10', gainDb: -17, sendDb: -10 },
         { inst: 'string-pad', role: 'pad', gainDb: -20, sendDb: -7 },
         { inst: 'upright-bass', role: 'bass', pattern: 'root-whole-notes', gainDb: -18, sendDb: -18 }
+      ];
+    } else if (track.id === 'bgm-heroine-gpt-astra' && secName === 'A2') {
+      layers = [
+        { inst: 'violin', role: 'melody', gainDb: -11, sendDb: -8 },
+        { inst: 'celesta', role: 'echo-beat3-octave-above', gainDb: -20, sendDb: -7 },
+        { inst: 'harp', role: 'comp', pattern: 'arp-up-16ths-1-3-5-8', gainDb: -18, sendDb: -8 },
+        { inst: 'string-pad', role: 'pad', gainDb: -19, sendDb: -6 },
+        { inst: 'cello', role: 'bass', pattern: 'root-whole-notes', gainDb: -18, sendDb: -14 }
       ];
     } else if (track.id === 'bgm-heroine-deepseek' && secName === 'A2') {
       layers = [
@@ -745,28 +775,29 @@ function buildTrackEvents(track, allTrackMap) {
         { inst: 'marimba', role: 'harmony-third-below', gainDb: -19, sendDb: -11 },
         { inst: 'glockenspiel', role: 'even-bar-beat4-octave-glint', gainDb: -21, sendDb: -9 },
         { inst: 'pizzicato', role: 'comp', pattern: 'root-fifth-quarters-staccato', gainDb: -18, sendDb: -12 },
-        { inst: 'upright-bass', role: 'bass', pattern: 'root-half-notes', gainDb: -19, sendDb: -18 }
+        { inst: 'cello', role: 'bass', pattern: 'root-whole-notes', gainDb: -19, sendDb: -14 }
       ];
     } else if (track.id === 'bgm-heroine-gemini' && secName === 'A2') {
       layers = [
         { inst: 'glockenspiel', role: 'melody', gainDb: -16, sendDb: -9 },
         { inst: 'flute', role: 'melody', gainDb: -15, sendDb: -10 },
         { inst: 'harp', role: 'comp', pattern: 'arp-up-16ths-1-3-5-8', gainDb: -19, sendDb: -9 },
-        { inst: 'pizzicato', role: 'comp', pattern: 'root-beat1-fifth-beat3', gainDb: -19, sendDb: -12 },
+        { inst: 'pizzicato', role: 'comp', pattern: 'root-beat1-fifth-beat3', gainDb: -18, sendDb: -12 },
         { inst: 'upright-bass', role: 'bass', pattern: 'root-half-notes', gainDb: -19, sendDb: -18 }
       ];
     } else if (track.id === 'bgm-heroine-qwen' && secName === 'A2') {
       layers = [
-        { inst: 'clarinet', role: 'melody', gainDb: -12, sendDb: -10 },
+        { inst: 'dizi', role: 'melody', gainDb: -13, sendDb: -10 },
         { inst: 'celesta', role: 'echo-beat3-third-above', gainDb: -22, sendDb: -9 },
-        { inst: 'harp', role: 'comp', pattern: 'arp-up-8ths-1-5-8-10', gainDb: -18, sendDb: -10 },
-        { inst: 'string-pad', role: 'pad', gainDb: -22, sendDb: -8 },
-        { inst: 'upright-bass', role: 'bass', pattern: 'root-half-notes', gainDb: -18, sendDb: -20 }
+        { inst: 'guzheng', role: 'comp', pattern: 'arp-up-8ths-1-5-8-10', gainDb: -17, sendDb: -10 },
+        { inst: 'string-pad', role: 'pad', gainDb: -23, sendDb: -8 },
+        { inst: 'woodblock', role: 'perc', pattern: 'offbeat-8ths-beats-2-4', gainDb: -28, sendDb: -18 },
+        { inst: 'upright-bass', role: 'bass', pattern: 'root-half-notes', gainDb: -19, sendDb: -20 }
       ];
     } else if (track.id === 'bgm-heroine-kimi' && secName === 'A2') {
       layers = [
         { inst: 'flute', role: 'melody', gainDb: -12, sendDb: -8 },
-        { inst: 'celesta', role: 'echo-beat3-octave-above', gainDb: -21, sendDb: -7 },
+        { inst: 'celesta', role: 'echo-beat3-octave-above', gainDb: -20, sendDb: -7 },
         { inst: 'felt-piano', role: 'comp', pattern: 'broken-8ths-1-5-8-10-soft', gainDb: -18, sendDb: -9 },
         { inst: 'string-pad', role: 'pad', gainDb: -20, sendDb: -6 },
         { inst: 'upright-bass', role: 'bass', pattern: 'root-whole-notes', gainDb: -19, sendDb: -18 }
@@ -774,8 +805,8 @@ function buildTrackEvents(track, allTrackMap) {
     } else if (track.id === 'bgm-heroine-grok' && secName === 'A2') {
       layers = [
         { inst: 'clarinet', role: 'melody-staccato', gainDb: -12, sendDb: -11 },
+        { inst: 'harpsichord', role: 'comp', pattern: 'waltz-root-then-chord-chord', gainDb: -17, sendDb: -12 },
         { inst: 'celesta', role: 'even-bar-beat4-octave-glint', gainDb: -21, sendDb: -9 },
-        { inst: 'pizzicato', role: 'comp', pattern: 'waltz-root-then-chord-chord', gainDb: -17, sendDb: -12 },
         { inst: 'bassoon', role: 'bass', pattern: 'root-dotted-half', gainDb: -16, sendDb: -18 },
         { inst: 'woodblock', role: 'perc', pattern: 'waltz-beat3-tap', gainDb: -26, sendDb: -18 }
       ];

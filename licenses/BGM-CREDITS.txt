@@ -2,7 +2,7 @@
 ================================================================
 
 來源與著作權：
-  本目錄（app/www/assets/bgm/*.m4a）全數 25 首背景音樂（18 首圖書館故事配樂＋7 首角色專屬主題曲）均由本專案自製原創，
+  本目錄（app/www/assets/bgm/*.m4a）全數 26 首背景音樂（18 首圖書館故事配樂＋8 首角色專屬主題曲）均由本專案自製原創，
   樂譜設計來源為 tools/bgm/bgm-score.json，
   由 tools/bgm/render-bgm.mjs（v2c 全角色與故事微調版）以純程式離線 DSP 合成 44.1 kHz 立體聲母帶，
   並經 Windows 系統內建 Media Foundation 轉碼為 AAC (.m4a)。
@@ -10,9 +10,9 @@
 
 授權條款：
   MIT License / 專案自有原創（允許自由隨《Claude娘的圖書館》安裝檔散布與衍生修改）。
-  取得／重製日期：2026-12-07
+  取得／重製日期：2026-12-11
   母帶規格：44.1 kHz Stereo / K 加權 -18.0 LUFS / True Peak <= -1.2 dBTP / 雙遍無縫循環
-  二十五首總體積：25.89 MB（27,151,920 bytes，符合 <= 30 MB 預算）
+  二十六首總體積：26.59 MB（27,877,400 bytes，符合 <= 30 MB 預算）
 
 曲目清單與 SHA256 校驗碼：
  1. bgm-title.m4a            | 書頁之間（主題曲）       | 101.05s | 1.56 MB | SHA256: F2F3D3E2E49D8919CDDABE776FD298113A831CE9BE03E54C5A1AB92D1BFA8D05
@@ -30,15 +30,16 @@
 13. bgm-tears.m4a            | 雨夜的眼淚               |  71.11s | 1.37 MB | SHA256: E3D266685B6F71D08AED3A3DEC9A8E0136A7CFA0FE43198EE86994B94939F9EF
 14. bgm-oracle.m4a           | 神諭的索引               |  45.71s | 0.88 MB | SHA256: DDCB8C0AF2E201207C2E7434E1EB6C759E9BA793CF8F66DAC6BE21DE391A754D
 15. bgm-daily.m4a            | 街角的晚風               |  43.64s | 0.84 MB | SHA256: F575A6DF940F339D4448E6DA2DC49004A4E516D408680E363C79241568CC1D74
-16. bgm-heroine-gpt.m4a      | 白龍與雲紋（GPT娘）      |  49.23s | 0.76 MB | SHA256: 53B9B5E7A25DFC8AD4AB67845AD6ACCC178458AD4A0E9EA7D89B6CD44CDCBF6D
-17. bgm-heroine-deepseek.m4a | 深海思緒鏈（DeepSeek娘） |  39.18s | 0.61 MB | SHA256: 6127F4C18D730BAB33D8741980A18F90288B9445BE851BA56980B4F8C8F31294
-18. bgm-heroine-gemini.m4a   | 星芒哈基米（Gemini娘）   |  36.23s | 0.56 MB | SHA256: 590393F65D1ED336CA302FADF775C73F980507BFFC0EE36C32FA3ACEB57AB8D7
-19. bgm-heroine-qwen.m4a     | 青花執扇吟（千問娘）     |  46.83s | 0.72 MB | SHA256: B822C52505DED48C9ED1EB0CA247625BAC7EC944B33E04DA581A94ECF4D7747B
-20. bgm-heroine-kimi.m4a     | 月之暗面三稜鏡（Kimi娘） |  49.23s | 0.76 MB | SHA256: 909C8D2148E2205C880BD44B6708043724CF545D45C4234DF915005A7C138669
-21. bgm-heroine-grok.m4a     | 猩紅戰斧圓舞曲（Grok娘） |  45.71s | 0.71 MB | SHA256: 04FF0533D48EBFCB185C2EF8F674093D2027B4143077395D23D1636DB4BC4CF9
-22. bgm-heroine-glm.m4a      | 星紋黑狐典籍（GLM娘）    |  48.00s | 0.74 MB | SHA256: 9621D9E9C618E31DA5F348BF688E9D0A4AB0B2DE8842746BE7329A7C4D339595
-23. bgm-confession.m4a       | 星光下的誓約             |  53.33s | 0.62 MB | SHA256: 10D99396950053B3607DEE310B30837C6C2A3E5B05C6C3DB22D3794F366E598C
-24. bgm-tension.m4a          | 禁書區的警鐘             |  36.92s | 0.43 MB | SHA256: 51F7B9F4FF89CCDA39A08AAB3E3372AF7B3CA4DAD69751AEEECEB4CE7375FB8A
-25. bgm-ensemble.m4a         | 群星茶會                 |  37.89s | 0.44 MB | SHA256: 12458F056AFCA4016D51595EDE137A1F246C9B1BD11E9408EBD922B2E0CAE8D6
+16. bgm-heroine-gpt.m4a       | 白龍與雲紋（GPT娘）      |  49.23s | 0.76 MB | SHA256: E56506E2BF8CF6FA14AD90EF6F94E53F9D74B89050CF35FB23AD4E54D0532FC8
+17. bgm-heroine-gpt-astra.m4a | 星環天穹（GPT Astra）    |  51.89s | 0.80 MB | SHA256: 7E151CE8299135EE2BD8FC26C910124AE9C5DDDCA99D39428A71E492DC0908AC
+18. bgm-heroine-deepseek.m4a  | 深海思緒鏈（DeepSeek娘） |  37.65s | 0.58 MB | SHA256: F80C8BAA0EA506D98A4A7CF6865A35E373B21BCFD1A82A639246DA216FC21001
+19. bgm-heroine-gemini.m4a    | 星芒哈基米（Gemini娘）   |  32.54s | 0.50 MB | SHA256: 2DD04F46CA51E4E1CEA1ABD123D06DC852C90DD6A57E3AD0687F5D8E1D738B5D
+20. bgm-heroine-qwen.m4a      | 青花執扇吟（千問娘）     |  46.83s | 0.72 MB | SHA256: C9C67A2492E77A93164675479F90E741B95479B3D25CA684A85B0E0905A16A56
+21. bgm-heroine-kimi.m4a      | 月之暗面三稜鏡（Kimi娘） |  49.23s | 0.76 MB | SHA256: E16063985A2DE4C745282C67138F630EFF83AB2BFFCDE2415572E9A0AB349D9C
+22. bgm-heroine-grok.m4a      | 猩紅戰斧圓舞曲（Grok娘） |  45.00s | 0.70 MB | SHA256: D0E8F186FFB3F422A0FA3E5F0FD4E64683B63DC33259DA8CC1E1AAA0593EC8C1
+23. bgm-heroine-glm.m4a       | 星紋黑狐典籍（GLM娘）    |  46.83s | 0.72 MB | SHA256: A7C9DF8F2585815BE2C96927B8323819BE001C2408EEE24658F6E0E7A3BD6137
+24. bgm-confession.m4a        | 星光下的誓約             |  53.33s | 0.62 MB | SHA256: 10D99396950053B3607DEE310B30837C6C2A3E5B05C6C3DB22D3794F366E598C
+25. bgm-tension.m4a           | 禁書區的警鐘             |  36.92s | 0.43 MB | SHA256: 51F7B9F4FF89CCDA39A08AAB3E3372AF7B3CA4DAD69751AEEECEB4CE7375FB8A
+26. bgm-ensemble.m4a          | 群星茶會                 |  37.89s | 0.44 MB | SHA256: 12458F056AFCA4016D51595EDE137A1F246C9B1BD11E9408EBD922B2E0CAE8D6
 
 （licenses/BGM-CREDITS.txt 已納入 package.json 之 build.files。）

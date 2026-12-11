@@ -354,32 +354,44 @@ export function getHeroineThemeColor(name = '') {
 export const HEROINE_UI_THEMES = Object.freeze({
   gpt_dragon: Object.freeze({
     id: 'gpt_dragon',
+    emblemLabel: '白龍雲紋',
+    motifTag: '中式銀白龍鱗與中國結',
+    radiusPanel: '14px',
     accent: '#C9BFE6',
-    accent2: '#EAE4FF',
+    accent2: '#EFEBFF',
+    accent3: '#B6A8E8',
     surface: 'rgba(22, 19, 36, 0.90)',
     surface2: 'rgba(13, 12, 24, 0.95)',
     border: 'rgba(201, 191, 230, 0.56)',
     glow: 'rgba(201, 191, 230, 0.24)',
     chipText: '#ECE6FF',
-    numBg: 'linear-gradient(135deg, #EAE4FF 0%, #9E8FD6 100%)',
+    numBg: 'linear-gradient(135deg, #EFEBFF 0%, #9E8FD6 100%)',
     numText: '#19132B',
   }),
   gpt_dragon_astra: Object.freeze({
     id: 'gpt_dragon_astra',
+    emblemLabel: '星環天穹',
+    motifTag: '星夜行星環軌道與新月龍翼',
+    radiusPanel: '14px',
     accent: '#9D8BF5',
-    accent2: '#F0D082',
+    accent2: '#F2D280',
+    accent3: '#C8BEFF',
     surface: 'rgba(13, 18, 42, 0.92)',
     surface2: 'rgba(8, 11, 28, 0.96)',
     border: 'rgba(164, 148, 252, 0.62)',
     glow: 'rgba(157, 139, 245, 0.30)',
     chipText: '#F4DF9E',
-    numBg: 'linear-gradient(135deg, #F4DF9E 0%, #8E7BE8 100%)',
+    numBg: 'linear-gradient(135deg, #F2D280 0%, #8E7BE8 100%)',
     numText: '#121530',
   }),
   gemini_starcat: Object.freeze({
     id: 'gemini_starcat',
+    emblemLabel: '星芒哈基米',
+    motifTag: '異色雙瞳粉金與四角星芒',
+    radiusPanel: '18px',
     accent: '#B48CFF',
     accent2: '#F59CC8',
+    accent3: '#F5D37E',
     surface: 'rgba(24, 16, 42, 0.90)',
     surface2: 'rgba(14, 10, 28, 0.95)',
     border: 'rgba(186, 145, 255, 0.58)',
@@ -390,8 +402,12 @@ export const HEROINE_UI_THEMES = Object.freeze({
   }),
   grok_vampaxe: Object.freeze({
     id: 'grok_vampaxe',
+    emblemLabel: '猩紅戰斧',
+    motifTag: '哥德黑金巴洛克與 X 雙刃斧',
+    radiusPanel: '6px',
     accent: '#D94B64',
     accent2: '#E8BC6B',
+    accent3: '#FF7B90',
     surface: 'rgba(30, 14, 20, 0.91)',
     surface2: 'rgba(18, 9, 13, 0.96)',
     border: 'rgba(228, 87, 111, 0.58)',
@@ -402,32 +418,44 @@ export const HEROINE_UI_THEMES = Object.freeze({
   }),
   deepseek_whale: Object.freeze({
     id: 'deepseek_whale',
+    emblemLabel: '深海藍鯨',
+    motifTag: '深海蕾絲女僕與思考鏈微光',
+    radiusPanel: '14px',
     accent: '#5E9DF2',
-    accent2: '#9AD6FF',
+    accent2: '#BCE4FF',
+    accent3: '#7BC8FF',
     surface: 'rgba(12, 24, 42, 0.91)',
     surface2: 'rgba(8, 16, 30, 0.96)',
     border: 'rgba(104, 168, 248, 0.58)',
     glow: 'rgba(94, 157, 242, 0.28)',
     chipText: '#CBE8FF',
-    numBg: 'linear-gradient(135deg, #A9DCFF 0%, #3E7BD6 100%)',
+    numBg: 'linear-gradient(135deg, #BCE4FF 0%, #3E7BD6 100%)',
     numText: '#0A1A30',
   }),
   qwen_fan: Object.freeze({
     id: 'qwen_fan',
+    emblemLabel: '青花執扇',
+    motifTag: '青花瓷山水雲紋與書卷摺扇',
+    radiusPanel: '10px',
     accent: '#6B91E8',
-    accent2: '#D0E0FF',
+    accent2: '#E6F0FF',
+    accent3: '#94B8FF',
     surface: 'rgba(15, 23, 44, 0.91)',
     surface2: 'rgba(10, 15, 31, 0.96)',
     border: 'rgba(128, 164, 240, 0.56)',
     glow: 'rgba(107, 145, 232, 0.24)',
-    chipText: '#DDE9FF',
-    numBg: 'linear-gradient(135deg, #DDE9FF 0%, #527AD8 100%)',
+    chipText: '#E6F0FF',
+    numBg: 'linear-gradient(135deg, #E6F0FF 0%, #527AD8 100%)',
     numText: '#0F1930',
   }),
   kimi_prism: Object.freeze({
     id: 'kimi_prism',
+    emblemLabel: '月暗三稜鏡',
+    motifTag: '五線譜鋼琴鍵與七彩折射光譜',
+    radiusPanel: '12px',
     accent: '#98B9F2',
     accent2: '#CBB8FF',
+    accent3: '#A8F0D8',
     surface: 'rgba(16, 22, 38, 0.91)',
     surface2: 'rgba(10, 14, 26, 0.96)',
     border: 'rgba(162, 190, 246, 0.56)',
@@ -438,8 +466,12 @@ export const HEROINE_UI_THEMES = Object.freeze({
   }),
   glm_z: Object.freeze({
     id: 'glm_z',
+    emblemLabel: '星紋黑狐',
+    motifTag: 'Z 字星圖典籍與學者金紋',
+    radiusPanel: '10px',
     accent: '#7E8CE0',
     accent2: '#E6C87E',
+    accent3: '#AEB9F5',
     surface: 'rgba(15, 18, 38, 0.92)',
     surface2: 'rgba(10, 12, 26, 0.96)',
     border: 'rgba(142, 154, 230, 0.58)',
@@ -449,6 +481,335 @@ export const HEROINE_UI_THEMES = Object.freeze({
     numText: '#11142B',
   }),
 });
+
+export const HEROINE_OUTFIT_STORAGE_KEY = 'claude_novel_heroine_outfit_v1';
+
+export const HEROINE_WARDROBE = Object.freeze({
+  default_claude: Object.freeze([
+    Object.freeze({
+      id: 'claude_default',
+      label: '📖 預設正裝（書庫大小姐）',
+      isDefault: true,
+      refGalleryId: 'ref_master_claude_v2',
+      outfitPromptZh: '米白高領襯衫搭配暖橙棕雙排釦學院長裙、奶油白針織披肩與金色太陽菊胸針',
+      imageOutfitLock: '',
+    }),
+    Object.freeze({
+      id: 'claude_headpat',
+      label: '✋ 摸頭微笑差分',
+      portraitGalleryId: 'claude_headpat_cutout',
+      outfitPromptZh: '書庫學院風正裝配溫柔被摸頭微笑神情',
+      imageOutfitLock: 'classic warm-orange literary academy dress with cream knit shawl and sunflower brooch, gentle headpat blush smile',
+    }),
+    Object.freeze({
+      id: 'claude_desk_chinrest',
+      label: '☕ 書桌托腮差分',
+      portraitGalleryId: 'claude_desk_chinrest_cutout',
+      outfitPromptZh: '古籍書庫正裝倚桌托腮的優雅神態',
+      imageOutfitLock: 'classic warm-orange literary academy dress with cream knit shawl and sunflower brooch, seated leaning on desk chin resting on hands',
+    }),
+    Object.freeze({
+      id: 'claude_seated_pout',
+      label: '😤 翹腳嘟嘴差分',
+      portraitGalleryId: 'claude_seated_pout_cutout',
+      outfitPromptZh: '書庫學院正裝翹腳托腮微微吃醋嘟嘴的神態',
+      imageOutfitLock: 'classic warm-orange literary academy dress with cream knit shawl, seated crossed legs pouting expression',
+    }),
+    Object.freeze({
+      id: 'claude_modern_curator',
+      label: '🧥 現代策展人長褲裝',
+      refGalleryId: 'ref_claude_modern_curator',
+      outfitPromptZh: '俐落米白襯衫搭配駝棕長大衣、高腰長褲與金色向日葵領針的現代策展人穿搭',
+      imageOutfitLock: 'modern museum curator outfit with crisp ivory blouse, tailored camel-brown trench coat, high-waisted dark trousers, sunflower lapel pin, and leather ankle boots',
+    }),
+    Object.freeze({
+      id: 'claude_autumn_academy',
+      label: '🍂 秋日貝雷帽長裙裝',
+      refGalleryId: 'ref_claude_autumn_academy',
+      outfitPromptZh: '酒紅暖棕貝雷帽搭配復古格紋百褶長裙、焦糖針織開襟衫與向日葵肩章的秋日學院裝',
+      imageOutfitLock: 'autumn academy outfit with warm burgundy beret, caramel knit cardigan over white ribbon blouse, vintage plaid pleated long skirt, sunflower pin, and brown loafers',
+    }),
+    Object.freeze({
+      id: 'claude_sakura_academy',
+      label: '🌸 櫻花校園學院制服',
+      bgGalleryId: 'claude_sakura_academy',
+      outfitPromptZh: '春櫻校園海軍藍領結學院制服與百褶短裙',
+      imageOutfitLock: 'spring sakura academy navy blazer and ribbon uniform with pleated skirt under cherry blossoms',
+    }),
+    Object.freeze({
+      id: 'claude_papercut_kimono',
+      label: '🏮 紙雕花海和洋華服',
+      bgGalleryId: 'claude_papercut_kimono',
+      outfitPromptZh: '華麗暖橘金刺繡和洋折衷振袖華服與花飾髮簪',
+      imageOutfitLock: 'ornate warm-orange and gold embroidered Taisho-romance kimono-gown fusion with floral hairpins',
+    }),
+  ]),
+  gpt_dragon: Object.freeze([
+    Object.freeze({
+      id: 'gpt_auto',
+      label: '🤖 自動（Astra 模型聯動）',
+      isDefault: true,
+      variant: 'auto',
+      refGalleryId: 'ref_master_gpt_v2',
+      outfitPromptZh: '依對話模型自動切換白龍中式長裙或 Astra 星夜星環禮服',
+      imageOutfitLock: '',
+    }),
+    Object.freeze({
+      id: 'gpt_astra',
+      label: '✨ GPT Astra 星環禮服',
+      variant: 'astra',
+      portraitGalleryId: 'gpt_dragon_astra_cutout',
+      outfitPromptZh: '星夜深藍與純白交織的星穹繞頸露肩長禮服、金色星辰刺繡、紫晶胸針、左肩新月飾與腰際懸浮金色行星環軌道',
+      imageOutfitLock: 'starry deep-navy and crisp white asymmetrical celestial halter dress with gold constellation embroidery, purple gem brooch, crescent-moon left shoulder ornament, floating golden-rimmed planet-ring waist orbit, and navy-and-white heeled ankle boots',
+    }),
+    Object.freeze({
+      id: 'gpt_standard',
+      label: '🐉 白龍中式旗袍標準裝',
+      variant: 'standard',
+      refGalleryId: 'ref_master_gpt_v2',
+      outfitPromptZh: '純白中式幻想風立領露肩高開衩長裙、荷葉垂袖、銀白刺繡披帛與編織中國結流蘇',
+      imageOutfitLock: 'white Chinese-fantasy high-collar off-shoulder high-slit long dress with flowing sleeves, light silk shawl, silver embroidery, braided Chinese-knot ornaments, and white heels',
+    }),
+    Object.freeze({
+      id: 'gpt_cloud',
+      label: '☁️ 白龍旗袍・浮空小藍雲',
+      variant: 'cloud',
+      portraitGalleryId: 'gpt_dragon_cloud_cutout',
+      outfitPromptZh: '純白中式龍娘長裙身畔環繞發光小藍雲精靈與輕柔雲紋披帛',
+      imageOutfitLock: 'white Chinese-fantasy dragon gown surrounded by a floating cute glowing pale-blue cloud spirit and flowing silk ribbon shawl',
+    }),
+    Object.freeze({
+      id: 'gpt_blush',
+      label: '💗 心動愛心害羞差分',
+      portraitGalleryId: 'gpt_dragon_blush_cutout',
+      outfitPromptZh: '白色中式龍娘禮服搭配耳尖泛紅比出心動手勢的嬌羞神情',
+      imageOutfitLock: 'white Chinese-fantasy dragon gown with blushing cheeks and shy finger-heart pose',
+    }),
+    Object.freeze({
+      id: 'gpt_casual_cardigan',
+      label: '🎧 現代針織外套耳機便服',
+      refGalleryId: 'ref_gpt_casual_cardigan',
+      outfitPromptZh: '柔軟米白寬鬆針織開襟外套內搭連身短裙、頭戴銀白無線耳罩式耳機與簡約短靴的現代日常便服',
+      imageOutfitLock: 'modern casual outfit with oversized soft cream knit cardigan over a minimalist lavender-white inner dress, sleek silver-white wireless over-ear headphones, and casual white ankle boots',
+    }),
+  ]),
+  gemini_starcat: Object.freeze([
+    Object.freeze({
+      id: 'gemini_default',
+      label: '✨ 預設星空貓娘（哈基米）',
+      isDefault: true,
+      refGalleryId: 'ref_sheet_gemini_starcat',
+      outfitPromptZh: '深藍紫星空露腰立領短版上衣、分離式廣袖、百褶短裙配金腰鍊星芒飄帶與右腿星芒腿環',
+      imageOutfitLock: '',
+    }),
+    Object.freeze({
+      id: 'gemini_starlight_idol',
+      label: '🌟 星光偶像打歌服',
+      portraitGalleryId: 'gemini_idol_seated_cutout',
+      refGalleryId: 'ref_gemini_starlight_idol',
+      outfitPromptZh: '藍紫粉金撞色星光偶像荷葉邊舞台打歌服、閃耀星芒胸飾與長筒舞台靴',
+      imageOutfitLock: 'sparkling cosmic pop-idol stage outfit in blue-violet, pastel pink and gold, ruffled layered idol skirt, star-shaped chest ribbon, detached idol cuffs, and knee-high starlight boots',
+    }),
+    Object.freeze({
+      id: 'gemini_academy',
+      label: '🎀 學院制服裝',
+      refGalleryId: 'ref_gemini_academy',
+      outfitPromptZh: '深藍學院西裝外套搭配白襯衫粉紫領結、格紋百褶短裙與過膝白襪的學院造型',
+      imageOutfitLock: 'neat academy uniform with tailored deep-navy blazer, crisp white shirt, pink-violet ribbon tie, plaid pleated mini skirt, and thigh-high socks',
+    }),
+    Object.freeze({
+      id: 'gemini_cyber_mechanic',
+      label: '🔧 賽博機械師裝',
+      refGalleryId: 'ref_gemini_cyber_mechanic',
+      outfitPromptZh: '護目鏡斜掛額際、深紫銀白機能風無袖背心與多口袋工裝短褲、腰掛全息調試工具的賽博機械師裝',
+      imageOutfitLock: 'cyberpunk mechanic outfit with glowing neon goggles perched on forehead, sleeveless tech-jacket over purple cropped tank, utility tool belt, cargo shorts, and rugged cyber boots',
+    }),
+    Object.freeze({
+      id: 'gemini_ponytail_school',
+      label: '🎓 高馬尾領帶制服',
+      refGalleryId: 'ref_gemini_ponytail_school',
+      outfitPromptZh: '改束俐落高馬尾配白襯衫、條紋領帶、針織背心與百褶短裙的清爽校園制服',
+      imageOutfitLock: 'high-ponytail school uniform with crisp white collared shirt, striped necktie, sleeveless knit vest, pleated navy skirt, and loafers',
+    }),
+    Object.freeze({
+      id: 'gemini_swallowtail_suit',
+      label: '🎩 燕尾西裝禮服',
+      refGalleryId: 'ref_gemini_swallowtail_suit',
+      outfitPromptZh: '帥氣藍紫鑲金邊修身燕尾西裝禮服、潔白馬甲與領巾配亮面皮鞋的紳士風禮裝',
+      imageOutfitLock: 'sharp tailored midnight-violet swallowtail tuxedo suit with gold lapel trim, crisp white vest, ascot tie, tailored shorts, and polished dress shoes',
+    }),
+  ]),
+  deepseek_whale: Object.freeze([
+    Object.freeze({
+      id: 'deepseek_default',
+      label: '🐳 深海藍鯨女僕正裝',
+      isDefault: true,
+      refGalleryId: 'ref_master_deepseek_v2',
+      outfitPromptZh: '白蕾絲女僕髮箍、露肩深海藍荷葉邊女僕洋裝、繡有微笑小藍鯨的純白圍裙與白絲襪',
+      imageOutfitLock: '',
+    }),
+    Object.freeze({
+      id: 'deepseek_summer_sailor',
+      label: '⛵ 夏日水手洋裝',
+      refGalleryId: 'ref_deepseek_summer_sailor',
+      outfitPromptZh: '清爽純白水手領短袖連身洋裝配深海藍水手領結、浪花百褶裙襬與藍白涼鞋',
+      imageOutfitLock: 'breezy summer sailor one-piece dress in crisp white and ocean navy, sailor collar with navy ribbon bow, pleated wave-hem skirt, and light blue-white sandals',
+    }),
+  ]),
+  qwen_fan: Object.freeze([
+    Object.freeze({
+      id: 'qwen_default',
+      label: '🪭 青花雲紋國風正裝',
+      isDefault: true,
+      refGalleryId: 'ref_sheet_qwen_fan',
+      outfitPromptZh: '藍白六角徽章貝雷帽、白底寶藍雲紋刺繡中式立領長裙、垂肩披帛、珍珠包與青花山水摺扇',
+      imageOutfitLock: '',
+    }),
+    Object.freeze({
+      id: 'qwen_modern_academy',
+      label: '🎓 現代學院貝雷帽裝',
+      refGalleryId: 'ref_qwen_modern_academy',
+      outfitPromptZh: '藍白格紋學院貝雷帽搭配寶藍滾邊針織學院套裝、百褶長裙與細緻青花紋樣領結',
+      imageOutfitLock: 'modern Chinese-preppy academy outfit with blue-and-white beret, royal-blue trimmed cardigan over porcelain-white blouse, pleated midi skirt, and subtle cloud-pattern ribbon tie',
+    }),
+  ]),
+  kimi_prism: Object.freeze([
+    Object.freeze({
+      id: 'kimi_default',
+      label: '🌙 五線譜鋼琴裙正裝',
+      isDefault: true,
+      refGalleryId: 'ref_sheet_kimi_prism',
+      outfitPromptZh: '白蕾絲髮帶配彎月「K」字緞帶、藏青白五線譜與鋼琴鍵不對稱洋裝、腰懸銀笛與「K•」手札並手持三稜鏡',
+      imageOutfitLock: '',
+    }),
+    Object.freeze({
+      id: 'kimi_dark_sailor',
+      label: '🎼 暗色水手音樂長裙',
+      refGalleryId: 'ref_kimi_dark_sailor',
+      outfitPromptZh: '深藏青色水手領音樂長裙、銀色音符胸針、高音譜記號裙襬刺繡與輕柔垂墜緞帶',
+      imageOutfitLock: 'deep midnight-navy long sailor-collar music dress with silver treble-clef brooch, white musical-note hem trim, and flowing ribbon ties',
+    }),
+    Object.freeze({
+      id: 'kimi_starry_qipao',
+      label: '✨ 藍白星空旗袍與摺扇',
+      refGalleryId: 'ref_kimi_starry_qipao',
+      outfitPromptZh: '藍白漸層星河旗袍禮服、金色星月盤扣與半透明薄紗水袖，手持點綴星圖紋樣的國風摺扇',
+      imageOutfitLock: 'blue-and-white starry gradient Chinese qipao dress with gold crescent clasps, sheer starlight sleeves, and an ornate celestial folding fan',
+    }),
+  ]),
+  grok_vampaxe: Object.freeze([
+    Object.freeze({
+      id: 'grok_default',
+      label: '🦇 哥德黑金禮服＋X 戰斧',
+      isDefault: true,
+      refGalleryId: 'ref_sheet_grok_vampaxe',
+      outfitPromptZh: '小黑皇冠與蝙蝠翼髮飾、黑金酒紅哥德露肩不對稱禮服、大腿環黑絲襪，單手扛著黑金「X」雙刃巨斧',
+      imageOutfitLock: '',
+    }),
+    Object.freeze({
+      id: 'grok_winter_capelet',
+      label: '❄️ 冬日毛絨斗篷裝',
+      refGalleryId: 'ref_grok_winter_capelet',
+      outfitPromptZh: '黑金酒紅毛絨滾邊哥德冬日短斗篷、毛領保暖手套、酒紅格紋短裙與毛絨滾邊長靴',
+      imageOutfitLock: 'gothic winter outfit with fur-trimmed black-and-crimson velvet capelet, gold X-emblem clasp, crimson plaid winter skirt, black tights, and fur-trimmed heeled boots',
+    }),
+  ]),
+  glm_z: Object.freeze([
+    Object.freeze({
+      id: 'glm_default',
+      label: '📚 星紋黑狐學者正裝',
+      isDefault: true,
+      refGalleryId: 'ref_sheet_claude',
+      mentionsGlasses: true,
+      outfitPromptZh: '金絲細框眼鏡、深海靛藍與古金星圖刺繡學者長大衣、象牙白立領襯衫並懷抱星圖典籍',
+      imageOutfitLock: '',
+    }),
+    Object.freeze({
+      id: 'glm_summer_sailor',
+      label: '⛵ 夏日白水手服（無眼鏡）',
+      refGalleryId: 'ref_glm_summer_sailor',
+      mentionsGlasses: false,
+      outfitPromptZh: '摘下眼鏡的清爽夏日純白海軍水手服、靛藍「Z」字領結與百褶短裙，展現截然不同的輕盈反差',
+      imageOutfitLock: 'NO GLASSES, crisp summer white sailor uniform with midnight-indigo collar, Z-emblem ribbon bow, pleated mini skirt, and white ankle socks',
+    }),
+  ]),
+});
+
+export function resolveHeroineIdByName(nameOrId = '') {
+  const clean = String(nameOrId || '').trim();
+  if (!clean) return 'default_claude';
+  const low = clean.toLowerCase();
+  if (HEROINE_ART[clean]) return clean;
+  if (low === 'gpt_dragon_astra' || low === 'gpt astra') return 'gpt_dragon';
+  const matched = findRegistryEntry(clean, HEROINE_ART);
+  return matched ? matched.id : 'custom';
+}
+
+export function getHeroineWardrobe(nameOrId = '') {
+  const hid = resolveHeroineIdByName(nameOrId);
+  return HEROINE_WARDROBE[hid] || [];
+}
+
+function readOutfitStore() {
+  if (typeof localStorage === 'undefined') return {};
+  try {
+    const raw = JSON.parse(localStorage.getItem(HEROINE_OUTFIT_STORAGE_KEY) || '{}');
+    return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  } catch {
+    return {};
+  }
+}
+
+export function getHeroineOutfitId(nameOrId = '') {
+  const hid = resolveHeroineIdByName(nameOrId);
+  const wardrobe = HEROINE_WARDROBE[hid];
+  if (!wardrobe || !wardrobe.length) return '';
+  const store = readOutfitStore();
+  const savedId = String(store[hid] || '').trim();
+  if (savedId && wardrobe.some((o) => o.id === savedId)) return savedId;
+  if (hid === 'gpt_dragon') {
+    const gptPref = getGptVariantPref();
+    if (gptPref === 'astra') return 'gpt_astra';
+    if (gptPref === 'standard') return 'gpt_standard';
+    if (gptPref === 'cloud') return 'gpt_cloud';
+  }
+  return (wardrobe.find((o) => o.isDefault) || wardrobe[0]).id;
+}
+
+export function setHeroineOutfitId(nameOrId = '', outfitId = '') {
+  const hid = resolveHeroineIdByName(nameOrId);
+  const wardrobe = HEROINE_WARDROBE[hid];
+  if (!wardrobe || !wardrobe.length) return '';
+  const target = wardrobe.find((o) => o.id === outfitId) || wardrobe.find((o) => o.isDefault) || wardrobe[0];
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const store = readOutfitStore();
+      if (target.isDefault) delete store[hid];
+      else store[hid] = target.id;
+      localStorage.setItem(HEROINE_OUTFIT_STORAGE_KEY, JSON.stringify(store));
+    }
+  } catch {}
+  if (hid === 'gpt_dragon' && target.variant) {
+    setGptVariantPref(target.variant);
+  }
+  try {
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+      window.dispatchEvent(new CustomEvent('heroine:variant-changed', { detail: { heroineId: hid, outfitId: target.id } }));
+    }
+  } catch {}
+  return target.id;
+}
+
+export function resolveActiveHeroineOutfit(nameOrId = '', options = {}) {
+  const hid = resolveHeroineIdByName(nameOrId);
+  const wardrobe = HEROINE_WARDROBE[hid];
+  if (!wardrobe || !wardrobe.length) return null;
+  const requestedId = String(options?.outfitId || '').trim();
+  const targetId = requestedId && wardrobe.some((o) => o.id === requestedId)
+    ? requestedId
+    : getHeroineOutfitId(hid);
+  return wardrobe.find((o) => o.id === targetId) || wardrobe[0];
+}
 
 /**
  * 解析當前女主角對應的遊戲介面主題色盤；預設 Claude娘回傳 null 保留暖金書庫風格。
@@ -510,6 +871,8 @@ export function applyHeroineAccent(name = '', options = {}) {
     rootStyle.setProperty('--heroine-accent', t.accent);
     rootStyle.setProperty('--ht-accent', t.accent);
     rootStyle.setProperty('--ht-accent-2', t.accent2);
+    rootStyle.setProperty('--ht-accent-3', t.accent3 || t.accent2);
+    rootStyle.setProperty('--ht-radius-panel', t.radiusPanel || '12px');
     rootStyle.setProperty('--ht-surface', t.surface);
     rootStyle.setProperty('--ht-surface-2', t.surface2);
     rootStyle.setProperty('--ht-border', t.border);
@@ -526,6 +889,8 @@ export function applyHeroineAccent(name = '', options = {}) {
       '--heroine-accent',
       '--ht-accent',
       '--ht-accent-2',
+      '--ht-accent-3',
+      '--ht-radius-panel',
       '--ht-surface',
       '--ht-surface-2',
       '--ht-border',
@@ -685,6 +1050,12 @@ if (typeof window !== 'undefined') {
     getCustomHeroineThemeColor,
     clearCustomHeroineThemeColor,
     applyHeroineAccent,
+    HEROINE_WARDROBE,
+    resolveHeroineIdByName,
+    getHeroineWardrobe,
+    getHeroineOutfitId,
+    setHeroineOutfitId,
+    resolveActiveHeroineOutfit,
     setStagePortraitOverride,
     clearStagePortraitOverride,
     setSuppressManualClear(flag) { suppressManualClear = Boolean(flag); },

@@ -78,7 +78,7 @@ function makeFakeAudioBus() {
   };
 }
 
-test('BGM-2 / BGM-3: scenePacks.json 維持 bgmEnabled:false 且二十五首 M4A 配樂全數就位', () => {
+test('BGM-2 / BGM-3: scenePacks.json 維持 bgmEnabled:false 且二十六首 M4A 配樂全數就位', () => {
   const packs = JSON.parse(readFileSync(join(wwwDir, 'config/scenePacks.json'), 'utf8'));
   assert.equal(packs.version, 'v2.0-placeholder', '保留 version 相容 v5-art-step2.test.js');
   assert.equal(packs.bgmEnabled, false, '保留出廠 bgmEnabled:false 相容既有測試');
@@ -103,6 +103,7 @@ test('BGM-2 / BGM-3: scenePacks.json 維持 bgmEnabled:false 且二十五首 M4A
     'bgm-tension.m4a',
     'bgm-daily.m4a',
     'bgm-heroine-gpt.m4a',
+    'bgm-heroine-gpt-astra.m4a',
     'bgm-heroine-deepseek.m4a',
     'bgm-heroine-gemini.m4a',
     'bgm-heroine-qwen.m4a',
@@ -159,8 +160,8 @@ test('BGM-2: 偏好持久化、預設開啟帶入、情緒／等待切歌、手�
     }
   });
 
-  // 驗證完整二十五首配樂清單（18 首圖書館故事配樂 ＋ 7 位角色專屬主題曲）
-  assert.equal(player.listDistinctTracks().length, 25);
+  // 驗證完整二十六首配樂清單（18 首圖書館故事配樂 ＋ 8 首角色專屬主題曲）
+  assert.equal(player.listDistinctTracks().length, 26);
 
   // 第一次播放 day-default
   const ok1 = await player.syncPlayback();
@@ -379,6 +380,9 @@ test('BGM-heroines: 7 位其他角色專屬主題曲切換、重大情感轉折�
   assert.equal(resolveHeroineBgmKey('Claude娘'), '');
   assert.equal(resolveHeroineBgmKey('克勞德'), '');
   assert.equal(resolveHeroineBgmKey('GPT娘'), 'heroine-gpt');
+  assert.equal(resolveHeroineBgmKey('GPT娘', { variant: 'astra' }), 'heroine-gpt-astra');
+  assert.equal(resolveHeroineBgmKey('GPT娘', { model: 'gpt-6-astra' }), 'heroine-gpt-astra');
+  assert.equal(resolveHeroineBgmKey('GPT Astra'), 'heroine-gpt-astra');
   assert.equal(resolveHeroineBgmKey('DeepSeek娘'), 'heroine-deepseek');
   assert.equal(resolveHeroineBgmKey('Gemini娘'), 'heroine-gemini');
   assert.equal(resolveHeroineBgmKey('千問娘'), 'heroine-qwen');
@@ -416,6 +420,9 @@ test('BGM-heroines: 7 位其他角色專屬主題曲切換、重大情感轉折�
     player.setHeroine(name);
     assert.equal(player.resolveTargetTrack().id, expectedId, `${name} 應切換至專屬曲 ${expectedId}`);
   }
+
+  player.setHeroine('GPT娘', { variant: 'astra' });
+  assert.equal(player.resolveTargetTrack().id, 'bgm-heroine-gpt-astra', 'GPT Astra 形態應切換至星環天穹專屬曲');
 
   // 在標題畫面仍保持主題曲《書頁之間》
   player.setScene('title');

@@ -2,6 +2,26 @@
 
 規則（依指示書 §2）：原始碼唯讀；一切修改與新增只寫在本資料夾（同相對路徑）；每筆記「改了什麼／為什麼／如何測試」。金鑰與對話內容不入本資料夾（此處在 OneDrive 同步範圍）。一次只動一個任務的檔案。
 
+## 2026-12-11（v4.6.69：各角色專屬介面風格、全角色服裝衣櫥連動、26 首配樂升級與本機安裝實測）
+
+- **改了什麼**：
+  - **各角色專屬介面風格與動態環境粒子（對齊 B 站 AI 娘形象）**：
+    - `app/www/heroine-art.js`、`app/www/claude-editorial.css`：於 `HEROINE_UI_THEMES` 補齊角色視覺中繼屬性（`emblemLabel`、`motifTag`、`radiusPanel`、`accent3`），並於 `body[data-heroine-theme]` 為 8 組主題（`gpt_dragon`、`gpt_dragon_astra`、`gemini_starcat`、`grok_vampaxe`、`deepseek_whale`、`qwen_fan`、`kimi_prism`、`glm_z`）配置獨立 inline SVG 名牌紋章與對話框／好感條／等待幕／選單／音樂鑑賞室風格（維持 `Claude娘` 原暖金向日葵書庫不變）。
+    - `app/www/scene-atmosphere.js`：新增 `gpt_dragon_astra` 專屬 `astra-orbit` 星軌粒子，並監聽 `heroine:variant-changed` 與 `#modelSelect` 即時切換。
+  - **全 8 位角色專屬服裝衣櫥 × AI 劇本著裝同步 × 生圖鎖定**：
+    - `app/www/heroine-art.js`：新增 `HEROINE_WARDROBE` 註冊表、`HEROINE_OUTFIT_STORAGE_KEY` 與 `resolveActiveHeroineOutfit()`，將 14 套三視圖換裝設定稿、去背差分與主題 CG 全面對應至 8 位內建女主（含 `GLM娘` 夏日白水手服無眼鏡版 `mentionsGlasses: false`）。
+    - `app/www/art-gallery-ui.js`、`app/www/image-gen-plus.js`、`app/www/multi-char-system.js`：`#storyWardrobeBox` 依目前角色動態渲染完整衣櫥與三視圖預覽條；換裝後自動同步至 `onPrompt` 劇情著裝指示與 `resolveHeroineVisualSpec()` 生圖外觀鎖定。
+  - **角色專屬配樂升級與新增第 26 首《星環天穹（GPT Astra）》**：
+    - `tools/bgm/render-bgm.mjs`、`tools/bgm/bgm-score.json`：新增純程式合成樂器 `guzheng`（古箏）、`dizi`（竹笛）與 `harpsichord`（大鍵琴），重編 7 首既有角色曲並新增 `bgm-heroine-gpt-astra.m4a`；經 Windows Media Foundation 轉碼後 26 首總計 `26.59 MB`（`27,877,400 bytes <= 30 MB`），同步更新 `licenses/BGM-CREDITS.txt`、`app/licenses/BGM-CREDITS.txt` 與 `tools/backend-check.mjs`。
+    - `app/www/bgm-player.js`、`app/www/bgm-immersion-ui.js`：串接 `heroine-gpt-astra` 自動切換與鑑賞室 26 首清單。
+  - **測試、升版與打包交付**：
+    - 更新 `app/tests/story/bgm-player.test.js`、`app/tests/story/heroine-art.test.js`、`app/tests/story/vn-immersion-and-imagegen.test.js`；升版 `package.json`／`app/package.json` 至 `4.6.69`；以正式 `--minify --format=esm --target=es2022` 重建 `app/www/app.bundle.js`（`1,067,709 bytes`，SHA256 `FDFF61DD7EE8A7387EFF994F150931F293AD58400AA7F6CB3F6D1FB46E8F7A42`）並建置 `dist/Claude娘 - Windows 11 電腦版-Setup-4.6.69-x64.exe`（`196,681,363 bytes`，SHA256 `47B3D65DE879C8CB2AC7CC2092FAA96EDE0F676A5CE1470A9BBB1F062A852254`）。
+- **為什麼**：讓全部 8 位角色的遊戲內介面風格、換裝衣櫥與專屬配樂全面對齊 B 站角設形象，並完成 `v4.6.69` 打包與本機實測。
+- **如何測試**：
+  - `app/www/app.js` 維持 `7,898` 行（`< 7,900`）；ESM 全套 **258/258 PASS**；`album.test.cjs` **75/75 PASS**；`backend-check.mjs` **15 OK / 1 WARN / 0 FAIL**；`i18n-check.mjs` `missingCount: 0`（543/543）；`scan3.ps1` `TOTAL ISSUES=0`。
+  - `app.asar` 校驗（`1,436` 筆）：`version: 4.6.69`、`bundleHashMatch: true`、`bgmCount: 26`、`hasAstraBgm: true`、`galleryEntries: 109`、`hasWardrobe: true`、`themeEmblemCount: 8`、`preloadChrome158: true`、`creditsHasAstra: true`。
+  - 本機安裝與雙端實測：`/currentuser /S` 安裝至 `%LOCALAPPDATA%\Programs\claude-novel-windows11\`（`app.asar` 與登錄檔皆為 `4.6.69`）；桌面版穩定啟動 4 程序並開啟本機後端埠 `64495`；獨立網頁端於 `127.0.0.1:18789` 實測 `/`、`/app.bundle.js`、`/api/health`、`/api/bgm/list`（26 首）、`/assets/bgm/bgm-heroine-gpt-astra.m4a`（`840,325` bytes）與 `/config/art_gallery.json`（109 筆）均回傳 HTTP 200。
+
 ## 2026-12-11（v4.6.68：26 張新美術素材與 GPT Astra 換裝、角色自適應介面風格、移除選角皇冠與全套打包發佈）
 
 - **改了什麼**：

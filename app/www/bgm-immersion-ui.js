@@ -13,6 +13,7 @@ import { claudeBus } from './event-bus.js';
 
 const HEROINE_ART_MAP = Object.freeze({
   'bgm-heroine-gpt': 'assets/ai-girls/stage/gpt_dragon.webp',
+  'bgm-heroine-gpt-astra': 'assets/ai-girls/stage/gpt_dragon_astra.webp',
   'bgm-heroine-deepseek': 'assets/ai-girls/stage/deepseek_whale.webp',
   'bgm-heroine-gemini': 'assets/ai-girls/stage/gemini_starcat.webp',
   'bgm-heroine-qwen': 'assets/ai-girls/stage/qwen_fan.webp',
@@ -131,11 +132,14 @@ export function mountBgmImmersionUi({ bgmPlayer, ambienceEngine, audioBus, getUi
       }
     }
   });
-  window.addEventListener('heroine:changed', (ev) => {
+  const syncHeroineBgm = (ev) => {
     const name = ev?.detail?.name || document.getElementById('profileCharacterName')?.textContent?.trim() || '';
     bgmPlayer.setHeroine?.(name);
     syncUi();
-  });
+  };
+  window.addEventListener('heroine:changed', syncHeroine);
+  window.addEventListener('heroine:variant-changed', syncHeroine);
+  document.getElementById('modelSelect')?.addEventListener('change', syncHeroine);
 
   // 5. 掛載底部膠囊與 Galgame 音樂鑑賞室浮窗
   const statusBar = document.querySelector('#tab-story .story-tool-status');
@@ -207,7 +211,7 @@ export function mountBgmImmersionUi({ bgmPlayer, ambienceEngine, audioBus, getUi
   </div>
 </div>
 <div class="vn-mr-tabs" id="vnMrCategoryTabs" role="tablist" aria-label="配樂分類篩選">
-  <button type="button" role="tab" class="vn-mr-tab is-active" data-cat="all">全部 (25)</button>
+  <button type="button" role="tab" class="vn-mr-tab is-active" data-cat="all">全部 (26)</button>
   <button type="button" role="tab" class="vn-mr-tab" data-cat="main">主線時段</button>
   <button type="button" role="tab" class="vn-mr-tab" data-cat="event">劇情事件</button>
   <button type="button" role="tab" class="vn-mr-tab" data-cat="heroine">女主專屬</button>

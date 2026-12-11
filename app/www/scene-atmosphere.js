@@ -11,6 +11,7 @@
  */
 
 import { claudeBus } from './event-bus.js';
+import { getGptVariantPref, resolveGptDragonVariant } from './heroine-art.js';
 
 export const STORAGE_KEY_BG_ATMOSPHERE = 'claude_novel_bg_atmosphere_v1';
 
@@ -66,18 +67,26 @@ export const HEROINE_ATMOSPHERE_THEMES = Object.freeze({
   kimi_prism: { particleMode: 'prism-mote', count: 26 },
   deepseek_whale: { particleMode: 'deep-bubble', count: 24 },
   gpt_dragon: { particleMode: 'silver-wisp', count: 24 },
+  gpt_dragon_astra: { particleMode: 'astra-orbit', count: 28 },
   qwen_fan: { particleMode: 'porcelain-petal', count: 22 },
   glm_z: { particleMode: 'constellation-dust', count: 26 }
 });
 
-export function resolveHeroineAtmosphereTheme(nameOrId = '') {
+export function resolveHeroineAtmosphereTheme(nameOrId = '', options = {}) {
   const k = String(nameOrId || '').trim().toLowerCase();
   if (!k || k === 'default_claude' || k === 'claude娘' || k === '克勞德' || k === 'claude') return null;
   if (k.includes('gemini')) return { id: 'gemini_starcat', ...HEROINE_ATMOSPHERE_THEMES.gemini_starcat };
   if (k.includes('grok')) return { id: 'grok_vampaxe', ...HEROINE_ATMOSPHERE_THEMES.grok_vampaxe };
   if (k.includes('kimi')) return { id: 'kimi_prism', ...HEROINE_ATMOSPHERE_THEMES.kimi_prism };
   if (k.includes('deepseek')) return { id: 'deepseek_whale', ...HEROINE_ATMOSPHERE_THEMES.deepseek_whale };
-  if (k.includes('gpt')) return { id: 'gpt_dragon', ...HEROINE_ATMOSPHERE_THEMES.gpt_dragon };
+  if (k.includes('gpt')) {
+    const pref = options?.variant || getGptVariantPref();
+    const model = options?.model || (typeof window !== 'undefined' ? (window.__claudeRuntime?.getActiveModel?.() || '') : '');
+    if (k.includes('astra') || resolveGptDragonVariant({ model, preference: pref }) === 'astra') {
+      return { id: 'gpt_dragon_astra', ...HEROINE_ATMOSPHERE_THEMES.gpt_dragon_astra };
+    }
+    return { id: 'gpt_dragon', ...HEROINE_ATMOSPHERE_THEMES.gpt_dragon };
+  }
   if (k.includes('qwen') || k.includes('千問')) return { id: 'qwen_fan', ...HEROINE_ATMOSPHERE_THEMES.qwen_fan };
   if (k.includes('glm') || k === 'z娘' || k.includes('智譜')) return { id: 'glm_z', ...HEROINE_ATMOSPHERE_THEMES.glm_z };
   return null;
@@ -225,10 +234,13 @@ export class SceneAtmosphereEngine {
       this.setMoodTint(mood);
     });
     if (typeof window !== 'undefined') {
-      window.addEventListener('heroine:changed', (ev) => {
+      const syncHeroine = (ev) => {
         const name = ev?.detail?.name || document.getElementById('profileCharacterName')?.textContent?.trim() || '';
         this.setHeroine(name);
-      });
+      };
+      window.addEventListener('heroine:changed', syncHeroine);
+      window.addEventListener('heroine:variant-changed', syncHeroine);
+      document.getElementById('modelSelect')?.addEventListener('change', syncHeroine);
     }
 
     const initialKey = this.stage.dataset.sceneKey || document.getElementById('storyDefaultArt')?.dataset?.art || 'default';
@@ -506,6 +518,7 @@ export class SceneAtmosphereEngine {
         const prism = ['186,232,255', '214,192,255', '255,216,184', '194,248,224'];
         fill = `rgba(${prism[p.hueIdx % prism.length]}, ${twinkle.toFixed(3)})`;
       } else if (p.kind === 'silver-wisp') fill = `rgba(226, 220, 248, ${twinkle.toFixed(3)})`;
+      else if (p.kind === 'astra-orbit') fill = (p.hueIdx % 2 === 0 ? `rgba(242, 210, 128, ${twinkle.toFixed(3)})` : `rgba(176, 162, 255, ${twinkle.toFixed(3)})`);
       else if (p.kind === 'constellation-dust') fill = (p.hueIdx % 2 === 0 ? `rgba(176, 196, 255, ${twinkle.toFixed(3)})` : `rgba(240, 244, 255, ${twinkle.toFixed(3)})`);
 
       ctx.fillStyle = fill;

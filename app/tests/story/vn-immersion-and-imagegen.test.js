@@ -244,6 +244,24 @@ test('image-gen-plus: 8 位內建女主（含 GLM娘）與自訂角色外觀解�
   assert.ok(gptAstraOut.prompt.includes('planet-ring waist orbit'), 'GPT Astra 換裝應套用星環禮服外觀鎖定');
   assert.ok(gptAstraOut.prompt.includes('NO GLASSES'));
 
+  const geminiCyberOut = composeModeAwareImagePrompt('夜間機房除錯', {
+    mode: 'character',
+    lockCharacterDesign: true,
+    heroineName: 'Gemini娘',
+    outfitId: 'gemini_cyber_mechanic',
+  });
+  assert.ok(geminiCyberOut.prompt.includes('Gemini-chan') && geminiCyberOut.prompt.includes('goggles'), 'Gemini 換裝應套用賽博機械師服飾');
+
+  const glmSailorOut = composeModeAwareImagePrompt('夏日海風圖書館露台', {
+    mode: 'character',
+    lockCharacterDesign: true,
+    heroineName: 'GLM娘',
+    outfitId: 'glm_summer_sailor',
+    negativePrompt: DEFAULT_NEGATIVE_PROMPT,
+  });
+  assert.equal(glmSailorOut.heroine.mentionsGlasses, false, 'GLM 夏日白水手服（無眼鏡版）應標記無眼鏡');
+  assert.ok(/\bglasses\b/i.test(glmSailorOut.negativePrompt), '無眼鏡版應保留負向提示詞 glasses');
+
   const customGlass = composeModeAwareImagePrompt('圖書館深夜閱讀', {
     mode: 'character',
     lockCharacterDesign: true,

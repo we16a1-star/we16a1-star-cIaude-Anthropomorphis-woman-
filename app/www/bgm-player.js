@@ -10,6 +10,7 @@
  */
 
 import { audioBus } from './audio-bus.js';
+import { getGptVariantPref, resolveGptDragonVariant } from './heroine-art.js';
 
 export const STORAGE_KEY_BGM_PREF = 'claude_novel_bgm_v1';
 // 以「讓用戶帶入遊戲」為優先：預設開啟柔和配樂，並在首次點擊／按鍵互動時自動解鎖淡入（不違反瀏覽器自動播放政策）
@@ -29,7 +30,7 @@ export function prefersReducedBgmMotion() {
   }
 }
 
-/** 二十五首完整原創配樂清單（18 首圖書館故事配樂 ＋ 7 位其他角色專屬主題曲） */
+/** 二十六首完整原創配樂清單（18 首圖書館故事配樂 ＋ 8 首角色專屬主題曲） */
 export const BGM_TRACK_LIST = Object.freeze([
   { key: 'title',            id: 'bgm-title',            category: 'main',    title: '書頁之間（主題曲）',       mood: '開局與門廊',     file: 'assets/bgm/bgm-title.m4a' },
   { key: 'soft-morning',     id: 'bgm-morning-soft',     category: 'main',    title: '晨光與紅茶',               mood: '清晨日常',       file: 'assets/bgm/bgm-morning-soft.m4a' },
@@ -50,6 +51,7 @@ export const BGM_TRACK_LIST = Object.freeze([
   { key: 'tears',            id: 'bgm-tears',            category: 'event',   title: '雨夜的眼淚',               mood: '脆弱淚光',       file: 'assets/bgm/bgm-tears.m4a' },
   { key: 'ending',           id: 'bgm-ending',           category: 'event',   title: '未竟錄的最後一頁',         mood: '故事結局',       file: 'assets/bgm/bgm-ending.m4a' },
   { key: 'heroine-gpt',      id: 'bgm-heroine-gpt',      category: 'heroine', title: '白龍與雲紋（GPT娘）',      mood: 'GPT娘專屬',      file: 'assets/bgm/bgm-heroine-gpt.m4a' },
+  { key: 'heroine-gpt-astra', id: 'bgm-heroine-gpt-astra', category: 'heroine', title: '星環天穹（GPT Astra）', mood: 'GPT Astra 專屬', file: 'assets/bgm/bgm-heroine-gpt-astra.m4a' },
   { key: 'heroine-deepseek', id: 'bgm-heroine-deepseek', category: 'heroine', title: '深海思緒鏈（DeepSeek娘）', mood: 'DeepSeek娘專屬', file: 'assets/bgm/bgm-heroine-deepseek.m4a' },
   { key: 'heroine-gemini',   id: 'bgm-heroine-gemini',   category: 'heroine', title: '星芒哈基米（Gemini娘）',   mood: 'Gemini娘專屬',   file: 'assets/bgm/bgm-heroine-gemini.m4a' },
   { key: 'heroine-qwen',     id: 'bgm-heroine-qwen',     category: 'heroine', title: '青花執扇吟（千問娘）',     mood: '千問娘專屬',     file: 'assets/bgm/bgm-heroine-qwen.m4a' },
@@ -61,6 +63,8 @@ export const BGM_TRACK_LIST = Object.freeze([
 /** 各角色名稱／ID 對應之專屬主題曲鍵（Claude娘回傳空字串，沿用完整 15 首圖書館時段配樂） */
 export const HEROINE_BGM_MAP = Object.freeze({
   'gpt_dragon': 'heroine-gpt',
+  'gpt_dragon_astra': 'heroine-gpt-astra',
+  'gpt astra': 'heroine-gpt-astra',
   'gpt娘': 'heroine-gpt',
   'chatgpt娘': 'heroine-gpt',
   'gpt': 'heroine-gpt',
@@ -90,13 +94,21 @@ export const HEROINE_BGM_MAP = Object.freeze({
   'z.ai': 'heroine-glm'
 });
 
-export function resolveHeroineBgmKey(nameOrId = '') {
+export function resolveHeroineBgmKey(nameOrId = '', options = {}) {
   const clean = String(nameOrId || '').trim().toLowerCase();
   if (!clean) return '';
   if (clean === 'default_claude' || clean === 'claude娘' || clean === '克勞德' || clean === 'claude' || clean === 'claude-chan') {
     return '';
   }
-  return HEROINE_BGM_MAP[clean] || '';
+  const baseKey = HEROINE_BGM_MAP[clean] || '';
+  if (baseKey === 'heroine-gpt' && (options?.variant !== undefined || options?.model !== undefined)) {
+    const resolved = resolveGptDragonVariant({
+      model: options?.model || '',
+      preference: options?.variant !== undefined ? options.variant : 'auto',
+    });
+    if (resolved === 'astra') return 'heroine-gpt-astra';
+  }
+  return baseKey;
 }
 
 /** 十四種序章風格對應之開場配樂（讓不同故事序章一開場就進入正確氛圍） */
@@ -187,8 +199,10 @@ export const DEFAULT_BGM_CATALOG = Object.freeze({
   'cheek_pinch':        { id: 'bgm-event-playful',   title: '才不是故意的',         file: 'assets/bgm/bgm-event-playful.m4a' },
   'cheek-pinch':        { id: 'bgm-event-playful',   title: '才不是故意的',         file: 'assets/bgm/bgm-event-playful.m4a' },
   'wait':               { id: 'bgm-wait',            title: '羽毛筆書寫中',         file: 'assets/bgm/bgm-wait.m4a' },
-  'heroine-gpt':        { id: 'bgm-heroine-gpt',     title: '白龍與雲紋（GPT娘）',       file: 'assets/bgm/bgm-heroine-gpt.m4a' },
-  'gpt_dragon':         { id: 'bgm-heroine-gpt',     title: '白龍與雲紋（GPT娘）',       file: 'assets/bgm/bgm-heroine-gpt.m4a' },
+  'heroine-gpt':        { id: 'bgm-heroine-gpt',       title: '白龍與雲紋（GPT娘）',       file: 'assets/bgm/bgm-heroine-gpt.m4a' },
+  'gpt_dragon':         { id: 'bgm-heroine-gpt',       title: '白龍與雲紋（GPT娘）',       file: 'assets/bgm/bgm-heroine-gpt.m4a' },
+  'heroine-gpt-astra':  { id: 'bgm-heroine-gpt-astra', title: '星環天穹（GPT Astra）',     file: 'assets/bgm/bgm-heroine-gpt-astra.m4a' },
+  'gpt_dragon_astra':   { id: 'bgm-heroine-gpt-astra', title: '星環天穹（GPT Astra）',     file: 'assets/bgm/bgm-heroine-gpt-astra.m4a' },
   'heroine-deepseek':   { id: 'bgm-heroine-deepseek',title: '深海思緒鏈（DeepSeek娘）',  file: 'assets/bgm/bgm-heroine-deepseek.m4a' },
   'deepseek_whale':     { id: 'bgm-heroine-deepseek',title: '深海思緒鏈（DeepSeek娘）',  file: 'assets/bgm/bgm-heroine-deepseek.m4a' },
   'heroine-gemini':     { id: 'bgm-heroine-gemini',  title: '星芒哈基米（Gemini娘）',    file: 'assets/bgm/bgm-heroine-gemini.m4a' },
@@ -221,6 +235,8 @@ export function resolveStoryBgmKey({
   characterName = '',
   heroineName = '',
   heroineId = '',
+  variant = '',
+  model = '',
   activeCards = 0,
   reducedMotion = false
 } = {}) {
@@ -233,7 +249,10 @@ export function resolveStoryBgmKey({
   const text = String(narration || '').trim();
   const emo = String(emotion || '').trim().toLowerCase();
   const multiCharCount = Math.max(0, Number(activeCards) || 0);
-  const heroineKey = resolveHeroineBgmKey(heroineId || heroineName || characterName);
+  const heroineKey = resolveHeroineBgmKey(heroineId || heroineName || characterName, {
+    ...(variant ? { variant } : {}),
+    ...(model ? { model } : {}),
+  });
 
   // 非 Claude 娘主角時：保留重大情感轉折（落淚／誓約／危機／雨夜）動態切曲，一般對話與日常回歸該角色專屬主題曲
   if (heroineKey) {
@@ -605,8 +624,12 @@ export class BgmPlayer {
   }
 
   /** 切換目前女主角：非 Claude 娘自動啟用專屬角色主題曲，切回 Claude 娘即恢復圖書館時段配樂 */
-  setHeroine(nameOrId) {
-    const nextKey = resolveHeroineBgmKey(nameOrId);
+  setHeroine(nameOrId, options = {}) {
+    const resolvedOpts = {
+      variant: options?.variant !== undefined ? options.variant : (typeof localStorage !== 'undefined' ? getGptVariantPref() : undefined),
+      model: options?.model !== undefined ? options.model : (typeof window !== 'undefined' ? (window.__claudeRuntime?.getActiveModel?.() || '') : undefined),
+    };
+    const nextKey = resolveHeroineBgmKey(nameOrId, resolvedOpts);
     if (nextKey === this.heroineTrackKey) return;
     this.heroineTrackKey = nextKey;
     // 切換角色時清空上一角色的情節／情緒暫留，讓新角色專屬曲立即自然響起
@@ -643,11 +666,16 @@ export class BgmPlayer {
   /** 依完整回合故事脈絡（角色、文本情節、事件旗標、序章風格、情緒與故事時鐘）動態選擇配樂 */
   applyStoryContext(ctx = {}) {
     const incomingHeroine = ctx?.heroineId || ctx?.heroineName || ctx?.characterName;
+    const resolvedOpts = {
+      variant: ctx?.variant !== undefined ? ctx.variant : (typeof localStorage !== 'undefined' ? getGptVariantPref() : undefined),
+      model: ctx?.model !== undefined ? ctx.model : (typeof window !== 'undefined' ? (window.__claudeRuntime?.getActiveModel?.() || '') : undefined),
+    };
     if (incomingHeroine) {
-      this.heroineTrackKey = resolveHeroineBgmKey(incomingHeroine);
+      this.heroineTrackKey = resolveHeroineBgmKey(incomingHeroine, resolvedOpts);
     }
     const nextKey = resolveStoryBgmKey({
       ...ctx,
+      ...resolvedOpts,
       heroineId: incomingHeroine ? incomingHeroine : (this.heroineTrackKey ? this.heroineTrackKey.replace(/^heroine-/, '') : ''),
       reducedMotion: prefersReducedBgmMotion()
     });

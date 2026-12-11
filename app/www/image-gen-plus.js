@@ -3,7 +3,7 @@
 // 獨立於 app.bundle.js / app.js / image-gen.js，保留既有測試與匯出介面 100% 相容。
 
 import { buildEnhancedImagePrompt, dataUrlToImageFile } from './image-gen.js';
-import { getGptVariantPref, resolveGptDragonVariant } from './heroine-art.js';
+import { getGptVariantPref, getHeroineOutfitId, resolveActiveHeroineOutfit, resolveGptDragonVariant } from './heroine-art.js';
 
 export const STORAGE_KEY_IMAGE_GEN_PLUS = 'claude_novel_image_gen_plus_v1';
 export const STORAGE_KEY_IMAGE_HISTORY = 'claude_novel_image_gen_history_v1';
@@ -212,7 +212,7 @@ const GPT_ASTRA_VISUAL_OVERRIDE = Object.freeze({
 /**
  * 依目前女主角名稱與人設文字，解析對應的外觀鎖定描述、標籤與預設參考頭像。
  */
-export function resolveHeroineVisualSpec({ name = '', profile = '', model = '', gptVariant = '' } = {}) {
+export function resolveHeroineVisualSpec({ name = '', profile = '', model = '', gptVariant = '', outfitId = '' } = {}) {
   const cleanName = String(name || '').trim() || 'Claude娘';
   const normalizedLower = cleanName.toLowerCase();
 
@@ -220,15 +220,35 @@ export function resolveHeroineVisualSpec({ name = '', profile = '', model = '', 
     if (preset.aliases.some((alias) => alias.toLowerCase() === normalizedLower)) {
       const useAstra = preset.id === 'gpt_dragon'
         && resolveGptDragonVariant({ model, preference: gptVariant }) === 'astra';
+      const activeOutfit = resolveActiveHeroineOutfit(preset.id, { outfitId });
+      const hasCustomOutfit = Boolean(activeOutfit && !activeOutfit.isDefault && activeOutfit.imageOutfitLock && !useAstra);
+      let designLock = useAstra ? GPT_ASTRA_VISUAL_OVERRIDE.designLock : preset.designLock;
+      let shortTag = useAstra ? GPT_ASTRA_VISUAL_OVERRIDE.shortTag : preset.shortTag;
+      let isDefault = Boolean(preset.isDefault);
+      if (hasCustomOutfit) {
+        shortTag = `${preset.name}｜${activeOutfit.label}`;
+        if (preset.isDefault) {
+          isDefault = false;
+          designLock =
+            'Refined Japanese visual-novel anime illustration with crisp delicate lineart and luminous soft cel shading. ' +
+            'Character Claude-chan (adult literary library heroine, warm wavy orange-terracotta long hair, bright amber-gold eyes, sunflower hairclip, NO GLASSES): ' +
+            `wearing ${activeOutfit.imageOutfitLock}.`;
+        } else {
+          designLock = `${preset.designLock} Active costume swap (keep exact face, hair, eyes, ears, horns/wings/tail; replace outfit with): ${activeOutfit.imageOutfitLock}.`;
+        }
+      }
+      const mentionsGlasses = activeOutfit && activeOutfit.mentionsGlasses !== undefined
+        ? Boolean(activeOutfit.mentionsGlasses)
+        : Boolean(preset.mentionsGlasses);
       return {
         id: preset.id,
         name: preset.isDefault ? 'Claude娘' : preset.name,
-        isDefault: Boolean(preset.isDefault),
+        isDefault,
         isPreset: true,
-        shortTag: useAstra ? GPT_ASTRA_VISUAL_OVERRIDE.shortTag : preset.shortTag,
+        shortTag,
         avatarPath: useAstra ? GPT_ASTRA_VISUAL_OVERRIDE.avatarPath : preset.avatarPath,
-        designLock: useAstra ? GPT_ASTRA_VISUAL_OVERRIDE.designLock : preset.designLock,
-        mentionsGlasses: Boolean(preset.mentionsGlasses),
+        designLock,
+        mentionsGlasses,
       };
     }
   }
@@ -289,13 +309,14 @@ export function composeModeAwareImagePrompt(
     heroineProfile = '',
     model = '',
     gptVariant = '',
+    outfitId = '',
     useReferenceImage = false,
   } = {},
 ) {
   const normalizedMode = mode === 'background' ? 'background' : 'character';
   const raw = String(scenePrompt || '').trim() || '雨夜古老圖書閱覽室，溫暖油燈與窗外微雨光影';
   const negBase = String(negativePrompt ?? DEFAULT_NEGATIVE_PROMPT).trim();
-  const heroine = resolveHeroineVisualSpec({ name: heroineName, profile: heroineProfile, model, gptVariant });
+  const heroine = resolveHeroineVisualSpec({ name: heroineName, profile: heroineProfile, model, gptVariant, outfitId });
 
   if (normalizedMode === 'background') {
     const bgPrompt =
@@ -521,7 +542,13 @@ function detectActiveHeroineFromDom() {
   const activeModel = typeof window !== 'undefined'
     ? (window.__claudeRuntime?.getActiveModel?.() || document.getElementById('modelSelect')?.value || '')
     : '';
-  const spec = resolveHeroineVisualSpec({ name, profile, model: activeModel, gptVariant: getGptVariantPref() });
+  const spec = resolveHeroineVisualSpec({
+    name,
+    profile,
+    model: activeModel,
+    gptVariant: getGptVariantPref(),
+    outfitId: getHeroineOutfitId(name),
+  });
 
   const storySrc = document.getElementById('storyPortrait')?.getAttribute('src')?.trim() || '';
   const profileSrc = document.getElementById('profilePortrait')?.getAttribute('src')?.trim() || '';

@@ -13,6 +13,9 @@ import {
   resolveHeroineUiTheme,
   resolveGptDragonVariant,
   getHeroineStagePortrait,
+  HEROINE_WARDROBE,
+  getHeroineWardrobe,
+  resolveActiveHeroineOutfit,
 } from '../../www/heroine-art.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -223,5 +226,38 @@ test('heroine-art: resolveHeroineUiTheme 隨角色與 GPT Astra 換裝切換介�
   for (const name of ['Grok娘', 'DeepSeek娘', 'Gemini娘', '千問娘', 'Kimi娘', 'GLM娘']) {
     const theme = resolveHeroineUiTheme(name);
     assert.ok(theme && theme.accent && theme.surface && theme.border && theme.numBg, `${name} 應回傳完整介面主題色盤`);
+  }
+});
+
+test('heroine-art: 全 8 位女主專屬服裝衣櫥、畫廊條目對齊與 CSS 紋章樣式', () => {
+  const galleryIds = new Set(
+    JSON.parse(readFileSync(join(wwwDir, 'config', 'art_gallery.json'), 'utf8')).entries.map((e) => e.id),
+  );
+  const expectedHeroines = [
+    'default_claude', 'gpt_dragon', 'gemini_starcat', 'deepseek_whale',
+    'qwen_fan', 'kimi_prism', 'grok_vampaxe', 'glm_z',
+  ];
+  for (const hid of expectedHeroines) {
+    const wardrobe = getHeroineWardrobe(hid);
+    assert.ok(wardrobe.length >= 2, `${hid} 應至少具備 2 套衣櫥造型`);
+    assert.ok(wardrobe.some((o) => o.isDefault), `${hid} 應標記預設造型`);
+    for (const outfit of wardrobe) {
+      if (outfit.refGalleryId) assert.ok(galleryIds.has(outfit.refGalleryId), `缺少 refGalleryId: ${outfit.refGalleryId}`);
+      if (outfit.portraitGalleryId) assert.ok(galleryIds.has(outfit.portraitGalleryId), `缺少 portraitGalleryId: ${outfit.portraitGalleryId}`);
+      if (outfit.bgGalleryId) assert.ok(galleryIds.has(outfit.bgGalleryId), `缺少 bgGalleryId: ${outfit.bgGalleryId}`);
+    }
+  }
+  assert.equal(resolveActiveHeroineOutfit('Gemini娘', { outfitId: 'gemini_cyber_mechanic' })?.id, 'gemini_cyber_mechanic');
+  assert.equal(HEROINE_WARDROBE.glm_z.find((o) => o.id === 'glm_summer_sailor')?.mentionsGlasses, false);
+
+  const editorialCss = readFileSync(join(wwwDir, 'claude-editorial.css'), 'utf8');
+  for (const themeId of [
+    'gpt_dragon', 'gpt_dragon_astra', 'gemini_starcat', 'grok_vampaxe',
+    'deepseek_whale', 'qwen_fan', 'kimi_prism', 'glm_z',
+  ]) {
+    assert.ok(
+      editorialCss.includes(`body[data-heroine-theme="${themeId}"] #app #tab-story:not(.text-only) .vn-speaker::before`),
+      `claude-editorial.css 應包含 ${themeId} 專屬名牌紋章`,
+    );
   }
 });
