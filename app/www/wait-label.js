@@ -26,3 +26,7 @@ export function formatWaitLabel(elapsedMs = 0, { thinking = false, lang = 'zh' }
   const base = isEn ? `Composing reply… ${sec}s` : `正在組織語言… ${sec}s`;
   return face ? `${base} ${face}` : base;
 }
+
+if (typeof window !== 'undefined') {
+  window.__waitLabel = { WAIT_STAGES, formatWaitLabel };
+}

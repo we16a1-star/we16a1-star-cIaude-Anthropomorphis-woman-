@@ -34,8 +34,8 @@ export function buildBacklogEntries(history, options = {}) {
     if (role === 'user' || role === 'player') {
       speaker = playerName;
       kind = 'player';
-    } else if (role === 'gift' || role === 'ending' || role === 'system') {
-      speaker = role === 'gift' ? '禮物紀錄' : '故事紀錄';
+    } else if (role === 'gift' || role === 'gift-result' || role === 'ending' || role === 'system') {
+      speaker = (role === 'gift' || role === 'gift-result') ? '禮物紀錄' : '故事紀錄';
       kind = 'system';
     }
     const spokenLines = Array.isArray(item.spokenEn)
@@ -51,7 +51,7 @@ export function buildBacklogEntries(history, options = {}) {
       spokenText: spokenLines.length ? spokenLines.join(' ') : '',
       model: typeof item.model === 'string' ? item.model.trim() : '',
       provider: typeof item.provider === 'string' ? item.provider.trim() : '',
-      latencyMs: Number.isFinite(Number(item.latencyMs)) ? Number(item.latencyMs) : null
+      latencyMs: (item.latencyMs !== null && item.latencyMs !== undefined && item.latencyMs !== '' && Number.isFinite(Number(item.latencyMs))) ? Number(item.latencyMs) : null
     });
   }
 

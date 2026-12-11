@@ -7,6 +7,8 @@
  * 3. 提供具 TTL 的記憶體快取與 force 強制更新，並於單一供應商失敗時安全退回保底清單。
  */
 
+import crypto from 'node:crypto';
+
 const DEFAULT_TIMEOUT_MS = 12_000;
 const DEFAULT_TTL_MS = 10 * 60 * 1000;
 
@@ -97,7 +99,8 @@ export const CURATED_IMAGE_MODELS = Object.freeze({
 });
 
 const EXCLUDED_MODEL_RE = /(?:^|[-_/:])(tts|whisper|embedding|embed|moderation|realtime|transcribe|audio|speech|rerank|babbage|davinci|sora|veo|lyria|aqa)(?:$|[-_/:0-9])/i;
-const IMAGE_MODEL_RE = /(?:imagen|nano-banana|gpt-image|dall-e|flux|stable-diffusion|sdxl|sd3|nai-diffusion|kontext|turbo|-image(?:$|[-_]))/i;
+// 不含 turbo（已由開頭 pollinations 分流處理），避免 gpt-4-turbo / qwen-turbo 誤判為生圖模型
+const IMAGE_MODEL_RE = /(?:imagen|nano-banana|gpt-image|dall-e|flux|stable-diffusion|sdxl|sd3|nai-diffusion|kontext|-image(?:$|[-_]))/i;
 
 function normalizeEntry(id, label = '') {
   const cleanId = String(id || '').trim();
@@ -365,6 +368,12 @@ export async function fetchLiveProviderModels({
   }
 }
 
+function keyFingerprint(apiKey) {
+  const trimmed = String(apiKey || '').trim();
+  if (!trimmed) return 'anon';
+  return crypto.createHash('sha256').update(trimmed).digest('hex').slice(0, 10);
+}
+
 /**
  * 建立具 TTL 記憶體快取的模型目錄服務，供 Express `/api/models` 路由共用。
  */
@@ -378,7 +387,8 @@ export function createModelCatalogService({ ttlMs = DEFAULT_TTL_MS, fetchImpl = 
     force = false,
   } = {}) {
     const p = String(provider || '').trim().toLowerCase();
-    const cacheKey = `${p}::${baseUrl || ''}::${apiKey ? 'auth' : 'anon'}`;
+    // 以金鑰雜湊前 10 碼區分具名帳號快取，避免切換帳號時誤命中舊帳號清單
+    const cacheKey = `${p}::${baseUrl || ''}::${keyFingerprint(apiKey)}`;
     const hit = cache.get(cacheKey);
     if (!force && hit && (Date.now() - hit.updatedAt) < ttlMs) {
       return { ...hit, cached: true };

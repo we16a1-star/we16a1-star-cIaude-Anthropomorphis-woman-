@@ -302,7 +302,9 @@ export function ensureSceneApiImageGenUi(ctx) {
       lockCharacterDesign: Boolean(lockEl?.checked),
       autoOnVnTag: Boolean(autoEl?.checked)
     });
-    if (baseRow) baseRow.hidden = updated.provider !== 'compatible';
+    // novelai 由 image-gen-plus.js 動態注入，saveConfig 會忽略白名單外供應商，須優先讀取選單現值避免誤隱藏中轉網址欄
+    const currentProvider = provEl?.value || updated.provider;
+    if (baseRow) baseRow.hidden = currentProvider !== 'compatible' && currentProvider !== 'novelai';
   };
 
   if (provEl) provEl.onchange = () => {

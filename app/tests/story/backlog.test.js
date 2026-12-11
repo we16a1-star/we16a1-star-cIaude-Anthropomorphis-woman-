@@ -23,6 +23,7 @@ test('UI-3 Backlog: 區分角色／玩家／系統條目、保留英文重聽與
     });
   }
   history.push({ role: 'gift', text: '送出一盒伯爵紅茶' });
+  history.push({ role: 'gift-result', text: '克勞德收下紅茶並露出微笑' });
 
   const t0 = performance.now();
   const entries = buildBacklogEntries(history, { limit: 30, characterName: '克勞德', playerName: '旅人' });
@@ -31,10 +32,12 @@ test('UI-3 Backlog: 區分角色／玩家／系統條目、保留英文重聽與
   assert.equal(entries.length, 30, '預設只取最近 30 筆');
   assert.ok(elapsed < 100, `200 回合擷取耗時 ${elapsed.toFixed(2)}ms 應遠小於 100ms`);
   assert.equal(entries[entries.length - 1].kind, 'system');
-  assert.equal(entries[entries.length - 2].kind, 'character');
-  assert.equal(entries[entries.length - 2].spokenText, 'Good evening. Let us continue reading.');
-  assert.equal(entries[entries.length - 3].kind, 'player');
-  assert.equal(entries[entries.length - 3].speaker, '旅人');
+  assert.equal(entries[entries.length - 1].speaker, '禮物紀錄');
+  assert.equal(entries[entries.length - 2].kind, 'system');
+  assert.equal(entries[entries.length - 3].kind, 'character');
+  assert.equal(entries[entries.length - 3].spokenText, 'Good evening. Let us continue reading.');
+  assert.equal(entries[entries.length - 4].kind, 'player');
+  assert.equal(entries[entries.length - 4].speaker, '旅人');
 });
 
 test('UI-1 / UI-2 / UI-3 / UI-4: 快捷列聲音總開關與設定頁三分組接線完整', () => {

@@ -182,6 +182,7 @@ function applyCatalogSnapshot(catalog) {
 }
 
 let syncInFlight = null;
+let syncInFlightForce = false;
 
 export async function syncModelCatalog({
   force = false,
@@ -190,20 +191,28 @@ export async function syncModelCatalog({
   fetchImpl = null,
   storage = null,
 } = {}) {
-  if (syncInFlight) return syncInFlight;
+  if (syncInFlight) {
+    if (!force || syncInFlightForce) return syncInFlight;
+    await syncInFlight.catch(() => {});
+  }
 
   const fetcher = fetchImpl || (typeof fetch === 'function' ? fetch : null);
   if (!fetcher) return { ok: false, error: '目前環境不支援 fetch' };
 
   const base = String(apiBase || resolveApiBase()).replace(/\/+$/, '');
   const reqHeaders = headers || buildDesktopHeaders(base);
-  const url = `${base}/api/models?kind=all${force ? '&force=1' : ''}`;
+  const profile = (typeof window !== 'undefined' && typeof window.__claudeRuntime?.getActiveAccountProfile === 'function')
+    ? String(window.__claudeRuntime.getActiveAccountProfile() || '').trim()
+    : '';
+  const profileQs = profile ? `&accountProfile=${encodeURIComponent(profile)}` : '';
+  const url = `${base}/api/models?kind=all${force ? '&force=1' : ''}${profileQs}`;
 
   const statusEl = typeof document !== 'undefined' ? document.getElementById('modelCatalogStatus') : null;
   if (statusEl && force) {
     statusEl.textContent = '正在同步各供應商最新模型列表…';
   }
 
+  syncInFlightForce = Boolean(force);
   syncInFlight = (async () => {
     try {
       const res = await fetcher(url, {
@@ -225,6 +234,7 @@ export async function syncModelCatalog({
       return { ok: false, error: String(err?.message || err) };
     } finally {
       syncInFlight = null;
+      syncInFlightForce = false;
     }
   })();
 
@@ -291,6 +301,12 @@ function mountModelCatalogBar() {
   document.getElementById('refreshAiStatusBtn')?.addEventListener('click', () => maybeAutoSync(250));
   document.getElementById('saveAiAccountBtn')?.addEventListener('click', () => {
     if (getAutoSync()) setTimeout(() => void syncModelCatalog({ force: true }), 400);
+  });
+  document.getElementById('aiAccounts')?.addEventListener('click', (ev) => {
+    if (!getAutoSync()) return;
+    if (ev?.target?.closest?.('[data-ai-use]')) {
+      setTimeout(() => void syncModelCatalog({ force: true }), 250);
+    }
   });
 }
 

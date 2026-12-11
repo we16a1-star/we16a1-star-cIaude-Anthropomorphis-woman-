@@ -169,6 +169,7 @@ export const HEROINE_DESIGN_LOCKS = Object.freeze([
     isDefault: false,
     shortTag: '黑狐耳星紋＋金絲眼鏡＋星圖典籍學者服',
     avatarPath: 'assets/ai-girls/glm-z.jpg',
+    mentionsGlasses: true,
     designLock:
       'Refined Japanese visual-novel anime illustration with crisp lineart and luminous midnight-indigo cel shading. ' +
       'Character GLM-chan (adult composed star-chart archivist fox heroine): ' +
@@ -212,7 +213,7 @@ export function resolveHeroineVisualSpec({ name = '', profile = '' } = {}) {
         shortTag: preset.shortTag,
         avatarPath: preset.avatarPath,
         designLock: preset.designLock,
-        mentionsGlasses: false,
+        mentionsGlasses: Boolean(preset.mentionsGlasses),
       };
     }
   }
@@ -468,7 +469,7 @@ function resolveApiBaseUrl() {
   try {
     const qs = new URLSearchParams(location.search).get('apiBase');
     if (qs) return qs.replace(/\/+$/, '');
-    const customInput = document.getElementById('apiUrl')?.value?.trim();
+    const customInput = document.getElementById('apiBase')?.value?.trim();
     if (customInput && /^https?:\/\//i.test(customInput)) return customInput.replace(/\/+$/, '');
     return location.protocol === 'file:' ? 'http://127.0.0.1:8787' : location.origin;
   } catch {
@@ -1113,7 +1114,7 @@ function enhanceApiImageBox() {
   syncUiState();
 
   switchHeroineBtn?.addEventListener('click', () => {
-    document.getElementById('gameMenuClose')?.click();
+    document.getElementById('gameMenuCloseBtn')?.click();
     const profileTabBtn = document.querySelector('[data-tab="profile"], [data-go="profile"], button[aria-controls="tab-profile"]');
     if (profileTabBtn) {
       profileTabBtn.click();

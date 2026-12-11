@@ -54,8 +54,8 @@ function configuredProfiles(){
   }
   return result;
 }
-// 所有對外 fetch 都走這裡：統一 120 秒逾時，並支援外部取消訊號（玩家停止或中斷連線時立即取消上游請求）。
-async function fetchWithTimeout(url,options={},externalSignal=null){const controller=new AbortController();let timedOut=false;const onExternalAbort=()=>{try{controller.abort(externalSignal?.reason);}catch{controller.abort();}};if(externalSignal){if(externalSignal.aborted)onExternalAbort();else externalSignal.addEventListener('abort',onExternalAbort,{once:true});}const timer=setTimeout(()=>{timedOut=true;controller.abort();},API_REQUEST_TIMEOUT_MS);try{return await fetch(url,{...options,signal:controller.signal});}catch(error){if(timedOut){const timeout=new Error('AI API 等待超過 120 秒，請稍後重試同一回合或改用網頁免費版。');timeout.status=408;throw timeout;}if(externalSignal?.aborted){const aborted=new Error('請求已取消');aborted.status=499;throw aborted;}throw error;}finally{clearTimeout(timer);if(externalSignal)externalSignal.removeEventListener('abort',onExternalAbort);}}
+// 所有對外 fetch 都走這裡：統一支援外部取消訊號與可自訂逾時毫秒數，把 AbortError 轉成可供前端顯示的 408。
+async function fetchWithTimeout(url,options={},externalSignal=null,timeoutMs=API_REQUEST_TIMEOUT_MS){const controller=new AbortController();let timedOut=false;const safeMs=Number.isFinite(Number(timeoutMs))&&Number(timeoutMs)>0?Number(timeoutMs):API_REQUEST_TIMEOUT_MS;const onExternalAbort=()=>{try{controller.abort(externalSignal?.reason);}catch{controller.abort();}};if(externalSignal){if(externalSignal.aborted)onExternalAbort();else externalSignal.addEventListener('abort',onExternalAbort,{once:true});}const timer=setTimeout(()=>{timedOut=true;controller.abort();},safeMs);try{return await fetch(url,{...options,signal:controller.signal});}catch(error){if(timedOut){const timeout=new Error(`AI API 等待超過 ${Math.round(safeMs/1000)} 秒，請稍後重試同一回合或改用網頁免費版。`);timeout.status=408;throw timeout;}if(externalSignal?.aborted){const aborted=new Error('請求已取消');aborted.status=499;throw aborted;}throw error;}finally{clearTimeout(timer);if(externalSignal)externalSignal.removeEventListener('abort',onExternalAbort);}}
 // 上游錯誤轉成單行訊息：優先取 JSON 的 error.message，避免整段 HTML 塞進 Alert。
 async function throwProviderError(response){const raw=await response.text();let detail=raw;try{const parsed=JSON.parse(raw);detail=parsed.error?.message||parsed.message||raw;}catch{}const error=new Error(`AI 服務回報 HTTP ${response.status}：${detail}`);error.status=response.status;throw error;}
 const DEFAULT_WORLD='知識之塔古老圖書館；始於雨夜古籍閱覽室，以彩窗、木書架、紙墨香、雨聲和茶香營造氛圍，逐步探索樓層、藏書與人物秘密。';
@@ -240,10 +240,10 @@ async function anthropic(body,signal=null){
   const system=requestSystemInstruction(body);
   const request={model,max_tokens:g.max_tokens,system:(ANTHROPIC_CACHE_SYSTEM||model==='claude-fable-5')?[{type:'text',text:system,cache_control:{type:'ephemeral'}}]:system,messages:[{role:'user',content:compactRequestPrompt(body)}]};
   if(!/^claude-(?:opus|sonnet|fable)-5|^claude-(?:opus|sonnet)-4-[78]/i.test(model))request.temperature=g.temperature;
-  const r=await c.messages.create(request,signal?{signal}:undefined);const text=r.content?.map(x=>x.text||'').join('')||'';const story=body.probe?{__raw:text}:parse(text);return withUsage(story,'anthropic',r.usage);
+  const r=await c.messages.create(request,signal?{signal}:undefined);const text=r.content?.map(x=>x.text||'').join('')||'';const story=body.probe?{__raw:text}:parse(text);if(story&&typeof story==='object')story._model=model;return withUsage(story,'anthropic',r.usage);
 }
 // Gemini 適配器：responseMimeType=application/json 強制 JSON；Gemini 3 系列不另送 temperature/topP。
-async function gemini(body,signal=null){const profile=normalizeAccountProfile(body.accountProfile);const apiKey=requireApiKey('gemini',profile);const baseUrl=process.env[`GEMINI_BASE_URL${profile?'_'+profile:''}`]||process.env.GEMINI_BASE_URL;const ai=new GoogleGenAI({apiKey,httpOptions:{baseUrl,timeout:API_REQUEST_TIMEOUT_MS,retryOptions:{attempts:2}}});const g=generationConfig(body);const model=body.model||'gemini-3.8-flash';const config={systemInstruction:requestSystemInstruction(body),responseMimeType:'application/json',maxOutputTokens:g.max_tokens};if(signal)config.abortSignal=signal;if(!/^gemini-3(?:\.|-)/i.test(model)){config.temperature=g.temperature;config.topP=g.top_p;}const r=await ai.models.generateContent({model,contents:compactRequestPrompt(body),config});const text=r.text||'';const story=body.probe?{__raw:text}:parse(text);return withUsage(story,'gemini',r.usageMetadata)}
+async function gemini(body,signal=null){const profile=normalizeAccountProfile(body.accountProfile);const apiKey=requireApiKey('gemini',profile);const baseUrl=process.env[`GEMINI_BASE_URL${profile?'_'+profile:''}`]||process.env.GEMINI_BASE_URL;const ai=new GoogleGenAI({apiKey,httpOptions:{baseUrl,timeout:API_REQUEST_TIMEOUT_MS,retryOptions:{attempts:2}}});const g=generationConfig(body);const model=body.model||'gemini-3.8-flash';const config={systemInstruction:requestSystemInstruction(body),responseMimeType:'application/json',maxOutputTokens:g.max_tokens};if(signal)config.abortSignal=signal;if(!/^gemini-3(?:\.|-)/i.test(model)){config.temperature=g.temperature;config.topP=g.top_p;}const r=await ai.models.generateContent({model,contents:compactRequestPrompt(body),config});const text=r.text||'';const story=body.probe?{__raw:text}:parse(text);if(story&&typeof story==='object')story._model=model;return withUsage(story,'gemini',r.usageMetadata)}
 // OpenAI 相容適配器：openai / openrouter / deepseek / groq / mistral / xai / qwen 共用同一流程。
 // OpenAI 走 /responses（含 reasoning.effort）；其餘走 /chat/completions。
 // DeepSeek 關閉 thinking 並要求 json_object，遇到舊端點 400 時移除選用欄位重試一次。
@@ -272,9 +272,11 @@ async function compatible(body,signal=null){
     if(!r.ok)await throwProviderError(r);
     const j=await r.json();const text=j.output_text||j.output?.flatMap(item=>(item.content||[]).filter(part=>part.type==='output_text').map(part=>part.text)).join('')||'';
     const story=body.probe?{__raw:text}:parse(text);
+    if(story&&typeof story==='object')story._model=model;
     return withUsage(story,'openai',j.usage);
   }
-  const payload={model:body.model||config.fallback,messages:[{role:'system',content:requestSystemInstruction(body)},{role:'user',content:compactRequestPrompt(body)}],temperature:g.temperature,top_p:g.top_p,max_tokens:g.max_tokens};
+  const actualModel=body.model||config.fallback;
+  const payload={model:actualModel,messages:[{role:'system',content:requestSystemInstruction(body)},{role:'user',content:compactRequestPrompt(body)}],temperature:g.temperature,top_p:g.top_p,max_tokens:g.max_tokens};
   // DeepSeek V4 預設開啟 thinking，推理 token 與正式回覆共用 max_tokens。本 App 要求嚴格 JSON
   // （500～700 字旁白＋7 選項＋記憶），推理很容易吃光 3000～3600 的上限，導致 content 空白或
   // JSON 被截斷（finish_reason=length），使用者只會看到「無法使用」。這裡明確關閉推理並要求
@@ -298,7 +300,7 @@ async function compatible(body,signal=null){
     throw Error(`DeepSeek 只回傳推理內容、沒有正式 JSON 回覆${choice.finish_reason==='length'?'（推理佔滿輸出上限）':''}。請重試本回合。`);
   }
   if(body.probe)return withUsage({__raw:content},provider,j.usage);
-  try{return withUsage(parse(content),provider,j.usage);}catch(error){
+  try{const story=withUsage(parse(content),provider,j.usage);if(story&&typeof story==='object')story._model=actualModel;return story;}catch(error){
     if(choice?.finish_reason==='length')throw Error('AI 回覆在輸出上限前被截斷（finish_reason=length）。請重試本回合，或把「AI 回覆生成速度」改成「很快回覆」以縮短輸出。');
     throw error;
   }
@@ -341,7 +343,7 @@ function isSafeCustomImageBaseUrl(raw){
 }
 // 場景生圖：gemini / imagen / openai / pollinations / novelai / 自訂相容端點。
 // 統一處理尺寸、參考圖 Data URL 與 90 秒逾時；回傳資料 URL／錯誤給前端自動匯入舞台。
-async function generateImage(body={}){
+async function generateImage(body={},signal=null){
   const provider=String(body.provider||'gemini').trim().toLowerCase();
   const promptText=String(body.prompt||'').trim().slice(0,4000);
   if(!promptText){const e=new Error('缺少圖片生成提示詞（prompt）');e.status=400;throw e;}
@@ -359,7 +361,7 @@ async function generateImage(body={}){
     const ai=new GoogleGenAI({apiKey,httpOptions:{baseUrl,timeout:IMAGE_REQUEST_TIMEOUT_MS,retryOptions:{attempts:1}}});
     if(/^imagen-/i.test(model)){
       const aspect=size==='1024x1024'?'1:1':(size==='1024x1536'?'3:4':(size==='1536x864'||size==='1536x1024'?'16:9':parsedAspect));
-      const r=await ai.models.generateImages({model,prompt:promptText,config:{numberOfImages:1,aspectRatio:aspect}});
+      const r=await ai.models.generateImages({model,prompt:promptText,config:{numberOfImages:1,aspectRatio:aspect,...(signal?{abortSignal:signal}:{})}});
       const b64=r?.generatedImages?.[0]?.image?.imageBytes||'';
       if(!b64)throw Error('Imagen 未回傳圖片資料');
       return {ok:true,provider,model,mime:'image/png',dataUrl:`data:image/png;base64,${b64}`,latencyMs:Date.now()-started};
@@ -372,10 +374,10 @@ async function generateImage(body={}){
       : promptText;
     let r;
     try{
-      r=await ai.models.generateContent({model,contents,config:{responseModalities:['IMAGE','TEXT'],imageConfig:{aspectRatio:parsedAspect}}});
+      r=await ai.models.generateContent({model,contents,config:{responseModalities:['IMAGE','TEXT'],imageConfig:{aspectRatio:parsedAspect},...(signal?{abortSignal:signal}:{})}});
     }catch(err){
       if(Number(err?.status||err?.statusCode||0)===400||/imageConfig|aspectRatio/i.test(String(err?.message||''))){
-        r=await ai.models.generateContent({model,contents,config:{responseModalities:['IMAGE','TEXT']}});
+        r=await ai.models.generateContent({model,contents,config:{responseModalities:['IMAGE','TEXT'],...(signal?{abortSignal:signal}:{})}});
       }else{
         throw err;
       }
@@ -390,7 +392,7 @@ async function generateImage(body={}){
   if(provider==='pollinations'){
     const model=String(body.model||'flux').trim();
     const url=buildPollinationsUrl({prompt:promptText,width:parsedW,height:parsedH,model,negativePrompt});
-    const r=await fetchWithTimeout(url,{method:'GET'});
+    const r=await fetchWithTimeout(url,{method:'GET'},signal,IMAGE_REQUEST_TIMEOUT_MS);
     if(!r.ok)await throwProviderError(r);
     const contentType=String(r.headers.get('content-type')||'image/jpeg').split(';')[0].trim()||'image/jpeg';
     const mime=contentType.startsWith('image/')?contentType:'image/jpeg';
@@ -429,7 +431,7 @@ async function generateImage(body={}){
         Referer:'https://novelai.net/',
       }),
     };
-    const r=await fetchWithTimeout(endpoint,{method:'POST',headers:reqHeaders,body:JSON.stringify(payload)});
+    const r=await fetchWithTimeout(endpoint,{method:'POST',headers:reqHeaders,body:JSON.stringify(payload)},signal,IMAGE_REQUEST_TIMEOUT_MS);
     if(!r.ok)await throwProviderError(r);
     const {buffer:imgBuf,mime}=extractNovelAiImage(Buffer.from(await r.arrayBuffer()));
     return {ok:true,provider,model,mime,dataUrl:`data:${mime};base64,${imgBuf.toString('base64')}`,latencyMs:Date.now()-started};
@@ -449,7 +451,7 @@ async function generateImage(body={}){
 
     // 支援本機 Automatic1111 / Forge WebUI（/sdapi/v1/txt2img）
     if(isCustom&&/\/sdapi\/v1\/txt2img$/i.test(base)){
-      const r=await fetchWithTimeout(base,{method:'POST',headers,body:JSON.stringify({prompt:promptText,width:parsedW,height:parsedH,steps:24,...(negativePrompt?{negative_prompt:negativePrompt}:{})})});
+      const r=await fetchWithTimeout(base,{method:'POST',headers,body:JSON.stringify({prompt:promptText,width:parsedW,height:parsedH,steps:24,...(negativePrompt?{negative_prompt:negativePrompt}:{})})},signal,IMAGE_REQUEST_TIMEOUT_MS);
       if(!r.ok)await throwProviderError(r);
       const j=await r.json();
       const b64=j?.images?.[0]||'';
@@ -473,7 +475,7 @@ async function generateImage(body={}){
           method:'POST',
           headers:apiKey?{Authorization:`Bearer ${apiKey}`}:{},
           body:fd
-        });
+        },signal,IMAGE_REQUEST_TIMEOUT_MS);
         if(editRes.ok){
           const ej=await editRes.json().catch(()=>({}));
           const eFirst=ej?.data?.[0];
@@ -481,7 +483,7 @@ async function generateImage(body={}){
             return {ok:true,provider,model,mime:'image/png',dataUrl:`data:image/png;base64,${eFirst.b64_json}`,latencyMs:Date.now()-started};
           }
           if(eFirst?.url&&/^https:\/\//i.test(eFirst.url)){
-            const imgRes=await fetchWithTimeout(eFirst.url,{method:'GET'});
+            const imgRes=await fetchWithTimeout(eFirst.url,{method:'GET'},signal,IMAGE_REQUEST_TIMEOUT_MS);
             if(imgRes.ok){
               const mime=imgRes.headers.get('content-type')||'image/png';
               const b64=Buffer.from(await imgRes.arrayBuffer()).toString('base64');
@@ -493,7 +495,7 @@ async function generateImage(body={}){
     }
     const payload={model,prompt:promptText,n:1,size:openAiSize};
     if(!/^gpt-image-/i.test(model))payload.response_format='b64_json';
-    const r=await fetchWithTimeout(endpoint,{method:'POST',headers,body:JSON.stringify(payload)});
+    const r=await fetchWithTimeout(endpoint,{method:'POST',headers,body:JSON.stringify(payload)},signal,IMAGE_REQUEST_TIMEOUT_MS);
     if(!r.ok)await throwProviderError(r);
     const j=await r.json();
     const first=j?.data?.[0];
@@ -501,7 +503,7 @@ async function generateImage(body={}){
       return {ok:true,provider,model,mime:'image/png',dataUrl:`data:image/png;base64,${first.b64_json}`,latencyMs:Date.now()-started};
     }
     if(first?.url&&/^https:\/\//i.test(first.url)){
-      const imgRes=await fetchWithTimeout(first.url,{method:'GET'});
+      const imgRes=await fetchWithTimeout(first.url,{method:'GET'},signal,IMAGE_REQUEST_TIMEOUT_MS);
       if(!imgRes.ok)throw Error(`無法下載遠端生圖結果（HTTP ${imgRes.status}）`);
       const mime=imgRes.headers.get('content-type')||'image/png';
       const b64=Buffer.from(await imgRes.arrayBuffer()).toString('base64');
@@ -515,7 +517,7 @@ async function generateImage(body={}){
 }
 const SERVER_DIR=path.dirname(fileURLToPath(import.meta.url));
 const BGM_DIR=path.resolve(SERVER_DIR,'../www/assets/bgm');
-// 掃描 www/assets/bgm 的實際檔案，供 /api/health 與 /api/bgm/list 驗證 15 首配樂就位。
+// 掃描 www/assets/bgm 的實際檔案，供 /api/health 與 /api/bgm/list 驗證 25 首配樂就位。
 function listBgmAssets(){
   try{
     if(!fs.existsSync(BGM_DIR))return {ok:false,count:0,totalMb:0,tracks:[]};
@@ -607,9 +609,18 @@ app.post('/api/story',async(req,res)=>{
   const ac=new AbortController();
   const onClose=()=>{if(!res.writableEnded)ac.abort();};
   res.on('close',onClose);
+  const started=Date.now();
   try{
     const b=req.body||{};
     const out=b.provider==='gemini'?await gemini(b,ac.signal):b.provider==='anthropic'?await anthropic(b,ac.signal):await compatible(b,ac.signal);
+    if(out&&typeof out==='object'){
+      out._meta={
+        provider:String(b.provider||'openai').trim().slice(0,40),
+        model:String(out._model||b.model||'').trim().slice(0,100),
+        latencyMs:Math.max(0,Date.now()-started),
+      };
+      delete out._model;
+    }
     if(!res.writableEnded)res.json(out);
   }catch(e){
     if(ac.signal.aborted||res.writableEnded)return;
@@ -618,8 +629,21 @@ app.post('/api/story',async(req,res)=>{
     res.off('close',onClose);
   }
 });
-// 場景插圖生成：成功回傳圖片資料，失敗轉成單行 structured error 給前端顯示。
-app.post('/api/image',async(req,res)=>{try{res.json(await generateImage(req.body||{}));}catch(e){const message=String(e?.message||'image generation failed');const upstreamStatus=Number(e?.status||e?.statusCode||0);const status=upstreamStatus>=400&&upstreamStatus<=599?upstreamStatus:(/RESOURCE_EXHAUSTED|rate.?limit|quota/i.test(message)?429:500);logApiError('/api/image',status,message);res.status(status).json({error:message,status});}});
+// 場景插圖生成：成功回傳圖片資料，失敗轉成單行 structured error 給前端顯示；斷線時立即中止上游請求。
+app.post('/api/image',async(req,res)=>{
+  const ac=new AbortController();
+  const onClose=()=>{if(!res.writableEnded)ac.abort();};
+  res.on('close',onClose);
+  try{
+    const out=await generateImage(req.body||{},ac.signal);
+    if(!res.writableEnded)res.json(out);
+  }catch(e){
+    if(ac.signal.aborted||res.writableEnded)return;
+    const message=String(e?.message||'image generation failed');const upstreamStatus=Number(e?.status||e?.statusCode||0);const status=upstreamStatus>=400&&upstreamStatus<=599?upstreamStatus:(/RESOURCE_EXHAUSTED|rate.?limit|quota/i.test(message)?429:500);logApiError('/api/image',status,message);res.status(status).json({error:message,status});
+  }finally{
+    res.off('close',onClose);
+  }
+});
 // 模型相容性檢測：只送固定短場景，回傳 JSON 契約各欄位的通過／失敗結果。
 app.post('/api/model-check',async(req,res)=>{try{res.json(await probeModel(req.body||{}));}catch(e){res.status(400).json({error:String(e?.message||'model check failed')})}});
 // 由 Electron 主程序呼叫：隨機 token 只存在記憶體，綁 127.0.0.1，回傳 http.Server 供關閉。

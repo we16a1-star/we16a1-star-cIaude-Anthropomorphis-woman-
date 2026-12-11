@@ -2,6 +2,37 @@
 
 規則（依指示書 §2）：原始碼唯讀；一切修改與新增只寫在本資料夾（同相對路徑）；每筆記「改了什麼／為什麼／如何測試」。金鑰與對話內容不入本資料夾（此處在 OneDrive 同步範圍）。一次只動一個任務的檔案。
 
+## 2026-12-11（v4.6.66 準備：Batch A～D 體檢修復、Backlog 元資料貫通、生圖模組乾跑修復與 ESM 測試全綠）
+
+- **改了什麼**：
+  - **Batch A（模型目錄與生圖安全）**：
+    - `app/server/model-catalog-helper.mjs`：自 `IMAGE_MODEL_RE` 移除 `turbo`（避免 `gpt-4-turbo`、`qwen-turbo` 誤判為生圖模型，同時保留 `pollinations` 首段歸類）；新增 `keyFingerprint(apiKey)`（SHA-256 前 10 碼）作為 `createModelCatalogService()` 快取鍵，避免切換具名帳號吃到舊快取。
+    - `app/www/app.js`、`app/www/model-catalog.js`：於 `window.__claudeRuntime` 暴露 `getActiveAccountProfile`；`/api/models` 請求帶上 `accountProfile`；修正 `syncModelCatalog({ force: true })` 不被進行中的非強制同步吞掉；監聽 `#aiAccounts` `[data-ai-use]` 切換帳號後自動同步。
+    - `app/server/image-providers-helper.mjs`、`app/server/server.js`：`extractFirstPngFromZip()` 的 `zlib.inflateRawSync` 加上 `maxOutputLength: 32 * 1024 * 1024` 防 OOM 上限；`fetchWithTimeout()` 支援自訂 `timeoutMs`；`POST /api/image` 補齊 `AbortController` 斷線取消與 `IMAGE_REQUEST_TIMEOUT_MS`（90 秒）逾時。
+    - `app/tests/story/model-catalog-and-animavn-v2026.test.js`：補齊 `gpt-4-turbo`／`qwen-turbo` 分類、不同金鑰快取隔離與 32 MB ZIP 超限解壓測試。
+  - **Batch B（History／Backlog 元資料全鏈路與等待畫面修復）**：
+    - `app/server/server.js`：`anthropic()`／`gemini()`／`compatible()` 寫回實際模型 `story._model`，`POST /api/story` 記錄耗時並附加 `_meta: { provider, model, latencyMs }`。
+    - `app/www/app.js`、`app/www/backlog.js`、`app/www/art-plan.css`：`callAI()` 與 `applyWebReply()` 補齊 `_meta` → `applyTurn()` 寫入 `histEntry` → `openBacklogModal()` 以 `.vn-backlog-meta` 渲染模型與耗時；`backlog.js` 將 `gift-result` 歸類為 `system`（`禮物紀錄`），並於 `app/tests/story/backlog.test.js` 補測。
+    - `app/www/wait-label.js`、`app/www/wait-interlude.js`、`app/www/index.html`：`wait-label.js` 掛載 `window.__waitLabel`（維持 `wait-interlude.js` 零頂層 `import` 以相容 CJS `eval` 測試）；`show()` 先設定 `visibleSince = Date.now()` 再呼叫 `syncTitle()`；`close()` 清零 `visibleSince`；`syncTitle()` 修正「正在思考」疊字。
+  - **Batch C（測試環境修復、後端健檢對齊與文件同步）**：
+    - 修復 `%TEMP%\opencode\node_modules\jsdom`（`jsdom@29.1.1`）缺失 `lib/jsdom/living/xhr/xhr-sync-worker.js` 的環境缺檔根因，使 `claude-mood-cgs.test.js` 與 CJS `jsdom` 測試恢復正常執行。
+    - `tools/backend-check.mjs`：補上 `capabilities.modelCatalog === true` 與 `GET /api/models?kind=all` 檢查，將 BGM 門檻對齊現行 25 首（`<= 30 MB`）並補齊 `model-catalog.js`／`asset-gate.js`／`wait-label.js` 核心模組檢查；同步更新 `server.js` `listBgmAssets()` 註解。
+  - **Batch D（生圖模組乾跑修復）**：
+    - `app/www/image-gen-plus.js`：`HEROINE_DESIGN_LOCKS` 的 `glm_z` 補上 `mentionsGlasses: true` 且 `resolveHeroineVisualSpec()` 改回傳 `Boolean(preset.mentionsGlasses)`，避免 GLM娘金絲眼鏡設定與負向提示詞 `glasses` / `spectacles` 衝突；`resolveApiBaseUrl()` 修正讀取 `#apiBase`；`switchHeroineBtn` 修正觸發 `#gameMenuCloseBtn`。
+    - `app/www/image-gen.js`：`syncSave()` 內 `baseRow.hidden` 改依現行選單供應商判斷（`compatible` 與 `novelai` 皆顯示自訂／中轉端點欄位），避免 NovelAI 選單變更時中轉站網址欄被隱藏。
+    - `app/tests/story/vn-immersion-and-imagegen.test.js`：補上 GLM娘呼叫 `composeModeAwareImagePrompt()` 時 `mentionsGlasses === true` 且負向提示詞自動移除 `glasses` 與 `spectacles` 的斷言。
+  - **v4.6.66 升版收尾與 GitHub Actions 雲端打包工作流**：
+    - `package.json`、`app/package.json`：版本號同步升至 `4.6.66`。
+    - `app/www/backlog.js`、`app/www/wait-interlude.js`：補上 `latencyMs` `null`／空字串防呆，並改於 `syncTitle()` 動態讀取 `window.__waitLabel`；重建 `app/www/app.bundle.js`（`1,041,258 bytes`，SHA256 `287CC9FBC572586EFFA4CB274543E7E7F17A572ADD3A1AF0B66AF3DA9E0761D4`）。
+    - 新增 `.github/workflows/release-win.yml` 與 `dist/RELEASE-NOTES-4.6.66.md`，並以暫存打包樹建置 `dist/Claude娘 - Windows 11 電腦版-Setup-4.6.66-x64.exe`（`188,503,450 bytes`，SHA256 `116E6206448058EC4EE05C68A27F8FD08D7E33BF644D1FD6F3FFB4B42D55B315`），`app.asar` 校驗 `1,169` 筆全數吻合，並產出 `dist/SHA256-4.6.66-Setup.txt`。
+- **為什麼**：修正模型分類誤判與具名帳號快取隔離、補全生圖斷線取消與解壓安全護欄、貫通每回合模型與耗時紀錄至 Backlog 檢視、修復等待提示首幀錯位與 `jsdom` 測試環境缺檔，並修正 GLM娘眼鏡提示詞衝突與生圖設定 DOM 接線。
+- **如何測試**：
+  - `node --check` 通過 `server.js`、`model-catalog-helper.mjs`、`image-providers-helper.mjs`、`image-gen-plus.js`、`image-gen.js`。
+  - `app/www/app.js` 為 `7,898` 行（`< 8000`）；`esbuild` 重建 `app/www/app.bundle.js`（`1,041,258 bytes`）。
+  - 完整 ESM 測試：**255/255 PASS**（含 `claude-mood-cgs.test.js`、`backlog.test.js`、`model-catalog-and-animavn-v2026.test.js`、`vn-immersion-and-imagegen.test.js`）。
+  - CJS 測試：7 檔全綠（`album` 75/75、`bedroom-scene` 37/37、`bedroom-wp7` 54/54、`custom-portrait`、`expression-affinity` 22/22、`rainy-night`、`rare-goodnight` 100/100），`wait-interlude.test.cjs` 25/26 PASS（僅既有 `has-scene-image` 舊預期與現行允許場景圖疊加等待設計不一致）。
+  - `tools/backend-check.mjs`：**14 OK / 1 WARN / 0 FAIL**；`tools/i18n-check.mjs`：`missingCount: 0`（543/543）；`scan3.ps1`：`TOTAL ISSUES=0`。
+
 ## 2026-12-11（v4.6.64 GitHub Release 發佈、生圖模型升級、模型列表自動更新與 AnimaVN v2026.11.30–12.5 引擎更新移植）
 
 - **改了什麼**：

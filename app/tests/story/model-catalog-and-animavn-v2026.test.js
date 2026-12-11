@@ -27,9 +27,13 @@ test('model-catalog-helper: 精選對話與生圖清單含最新主力模型並�
   assert.equal(classifyModelEntry('gemini', 'models/gemini-nano-banana-3'), 'image');
   assert.equal(classifyModelEntry('gemini', 'models/text-embedding-004'), null);
   assert.equal(classifyModelEntry('openai', 'gpt-image-2.6-sunburst'), 'image');
+  assert.equal(classifyModelEntry('openai', 'gpt-4-turbo'), 'chat');
+  assert.equal(classifyModelEntry('openai', 'gpt-3.5-turbo'), 'chat');
+  assert.equal(classifyModelEntry('qwen', 'qwen-turbo'), 'chat');
   assert.equal(classifyModelEntry('openai', 'tts-1-hd'), null);
   assert.equal(classifyModelEntry('openai', 'whisper-1'), null);
   assert.equal(classifyModelEntry('pollinations', 'flux-anime'), 'image');
+  assert.equal(classifyModelEntry('pollinations', 'turbo'), 'image');
 });
 
 test('model-catalog-helper: parseProviderModelsResponse 與 TTL 快取／離線退回', async () => {
@@ -75,11 +79,30 @@ test('model-catalog-helper: parseProviderModelsResponse 與 TTL 快取／離線�
   const first = await svc.getProviderCatalog({ provider: 'openai', apiKey: 'sk-test' });
   const second = await svc.getProviderCatalog({ provider: 'openai', apiKey: 'sk-test' });
   const forced = await svc.getProviderCatalog({ provider: 'openai', apiKey: 'sk-test', force: true });
+  const otherAcct = await svc.getProviderCatalog({ provider: 'openai', apiKey: 'sk-other-account' });
   assert.equal(first.source, 'live');
   assert.equal(first.cached, false);
   assert.equal(second.cached, true);
   assert.equal(forced.cached, false);
-  assert.equal(calls, 2);
+  assert.equal(otherAcct.cached, false);
+  assert.equal(calls, 3);
+});
+
+test('image-providers-helper: extractFirstPngFromZip 超過 32 MB 解壓上限時安全拒絕', async () => {
+  const zlib = await import('node:zlib');
+  const { extractFirstPngFromZip } = await import('../../server/image-providers-helper.mjs');
+  const huge = Buffer.alloc(33 * 1024 * 1024, 0);
+  const deflated = zlib.deflateRawSync(huge);
+  const nameBuf = Buffer.from('bomb.png', 'utf8');
+  const lfh = Buffer.alloc(30);
+  lfh.writeUInt32LE(0x04034b50, 0);
+  lfh.writeUInt16LE(20, 4);
+  lfh.writeUInt16LE(8, 8);
+  lfh.writeUInt32LE(deflated.length, 18);
+  lfh.writeUInt32LE(huge.length, 22);
+  lfh.writeUInt16LE(nameBuf.length, 26);
+  const zip = Buffer.concat([lfh, nameBuf, deflated]);
+  assert.throws(() => extractFirstPngFromZip(zip));
 });
 
 test('AnimaVN v2026.11.30–12.5: LineRunner 字素切分不拆斷 emoji', async () => {

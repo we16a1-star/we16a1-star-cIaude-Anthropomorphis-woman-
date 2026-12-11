@@ -3,7 +3,10 @@
 // 注意：36455 本體是 P2-11 的夜間事件 CG，與等待圖無關，保留不動。
 // 不修改 app.js：render() 在 busy 時會在 #choices 放入 .loading-dot，這裡只監看這個既有標記。
 // 若要換圖或調整時間，只改下面的 ART 與 tuning。
-import { formatWaitLabel } from './wait-label.js';
+// 保持零頂層 import 以相容 tests/wait-interlude.test.cjs 的經典腳本 eval 模式，並於執行時動態讀取 window.__waitLabel 避免載入順序相依。
+const getFormatWaitLabel = () => (typeof window !== 'undefined' && typeof window.__waitLabel?.formatWaitLabel === 'function')
+  ? window.__waitLabel.formatWaitLabel
+  : null;
 
 const tab = document.getElementById('tab-story');
 const stage = document.querySelector('.vn-stage');
@@ -85,10 +88,15 @@ if (tab && stage && choices) {
   function syncTitle() {
     const m = marker();
     const raw = m ? String(m.textContent || '').trim() : '';
-    const elapsed = visibleSince ? (Date.now() - visibleSince) : 0;
+    const formatWaitLabel = getFormatWaitLabel();
+    if (!formatWaitLabel) {
+      titleEl.textContent = raw;
+      return;
+    }
+    const elapsed = visibleSince ? Math.max(0, Date.now() - visibleSince) : 0;
     const isThinking = /思考|thinking/i.test(raw);
     const label = formatWaitLabel(elapsed, { thinking: isThinking, lang: lang() });
-    titleEl.textContent = raw ? `${raw} · ${label}` : label;
+    titleEl.textContent = (!raw || isThinking) ? label : `${raw} · ${label}`;
   }
   function show() {
     if (shown || blocked() || !marker()) return;
@@ -117,7 +125,6 @@ if (tab && stage && choices) {
     art.alt = spec.alt;
     overlay.dataset.ratio = spec.ratio;
     overlay.dataset.theme = theme;
-    syncTitle();
     hintEl.textContent = '';
     hintEl.classList.remove('is-on');
     lineIndex = 0;
@@ -141,6 +148,7 @@ if (tab && stage && choices) {
   function close() {
     if (!shown) return;
     shown = false;
+    visibleSince = 0;
     clearInterval(lineTimer); clearTimeout(hintTimer); clearInterval(waitTickTimer);
     waitTickTimer = 0;
     overlay.classList.remove('is-visible');

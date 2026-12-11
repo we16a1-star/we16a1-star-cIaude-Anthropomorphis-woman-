@@ -205,6 +205,14 @@ function openBacklogModal() {
       sp.className = 'vn-backlog-speaker';
       sp.textContent = item.speaker;
       head.appendChild(sp);
+      if (item.model || item.provider || item.latencyMs !== null) {
+        const metaEl = document.createElement('span');
+        metaEl.className = 'vn-backlog-meta';
+        const ms = item.latencyMs;
+        const latencyText = Number.isFinite(ms) ? (ms < 1000 ? `${Math.round(ms)}ms` : `${(ms / 1000).toFixed(1)}s`) : '';
+        metaEl.textContent = [item.provider, item.model, latencyText].filter(Boolean).join(' · ');
+        head.appendChild(metaEl);
+      }
       if (item.spokenText) {
         const replayBtn = document.createElement('button');
         replayBtn.type = 'button';
@@ -247,6 +255,7 @@ if (typeof window !== 'undefined') {
     atmosphere: sceneAtmosphere,
     typeSound: { TYPE_SOUNDS, load: loadTypeSoundPreference, save: saveTypeSoundPreference, play: playTypeSound },
     macro: { evaluateMacros, createMacroEnv },
+    getActiveAccountProfile: () => currentAiConnection()?.profileId || '',
     openBacklog: openBacklogModal, getStoryContext: () => ({ characterName: state.characterName, activeCards: selectedCharacterCards().map(c => c.name) })
   };
   // 保留既有 window.__* 相容別名
@@ -2326,6 +2335,12 @@ function applyWebReply(replyText=null){
   const previous=snapshotForRollback(state);
   try{
     const result=parseWebReply(candidate);
+    if(!result._meta){
+      const webProv=normalizeWebAIProvider(state.webProvider);
+      const webMode=normalizeWebBrowserMode(webBrowserMode,webProv);
+      const pendingCurrentModel=webModelStateByProvider.get(webModelCacheKey(webProv,webMode))?.current||'';
+      result._meta={provider:'web:'+webProv,model:String(pendingCurrentModel||'').trim().slice(0,100)};
+    }
     if(suppliedReply) state.webReply=candidate;
     const isOpening=state.pendingAction==='__OPENING__';
     if(isOpening) state.history=[];
@@ -5613,10 +5628,11 @@ async function callAI(action=null) {
   const buildRequestBody=apiProfile=>({provider:state.provider,accountProfile:connection?.profileId||'',model:state.model,history:state.history.slice(-historyWindow),action,...(isOpening?{openingCustomPrompt:state.openingStyle===CUSTOM_OPENING_STYLE?String(state.openingCustomPrompt||'').slice(0,600):''}:{}),affection:state.affection,characterName:state.characterName||DEFAULT_CHARACTER_NAME,characterProfile:apiProfile+characterCardsUseText(),worldSetting:state.worldSetting===DEFAULT_WORLD_SETTING?'':state.worldSetting,storyTemplate:state.storyTemplate===DEFAULT_STORY_TEMPLATE?'':state.storyTemplate,storyMemory:String(state.storyMemory||'').slice(-1000),storyClock:realStoryClock(state.storyClock),pendingMilestone:state.pendingMilestone||'',pendingSpecialEvent:isOpening?'':normalizeSpecialEventKey(state.pendingSpecialEvent),storyEventSeen:normalizeSeenStoryEventFlags(state.storyEventSeen),specialEvent:isOpening?'':normalizeSpecialEventKey(state.pendingSpecialEvent),worldBook:normalizeWorldBook(state.worldBook),authorNote:normalizeAuthorNote(state.authorNote),pluginDirectives:apiPluginDirectives,promptTweaks:normalizePromptTweaks(state.promptTweaks),temperature:Number(state.temperature),topP:Number(state.topP),maxTokens:Number(state.maxTokens),responseMode:state.responseMode||'fast',language:uiLanguage,sceneMode:sceneMode});
   const requestBody=buildRequestBody(apiProfileWithSafety);
   archivePrompt(JSON.stringify(requestBody,null,2),{mode:'api',provider:state.provider,model:state.model,title:'API 回合資料'});
+  const started=Date.now();
   const r=await fetch(base+'/api/story',{method:'POST',headers:{'Content-Type':'application/json',...desktopApiHeaders(base)},body:JSON.stringify(requestBody)});
   if(!r.ok){let message='';try{const data=await r.json();message=data.error||data.message||JSON.stringify(data)}catch{message=await r.text()}const error=new Error(message||(uiLanguage==='en'?`AI connection failed (${r.status})`:`AI 連線失敗 (${r.status})`));error.status=r.status;throw error;}
   const data=await r.json();
-  if(data&&typeof data==='object'){recordApiUsage(data._usage);delete data._usage;}
+  if(data&&typeof data==='object'){recordApiUsage(data._usage);delete data._usage;if(!data._meta)data._meta={provider:state.provider,model:state.model,latencyMs:Math.max(0,Date.now()-started)};}
   return data;
 }
 
@@ -5702,6 +5718,11 @@ function applyTurn(r, role='ai') {
   if (r.narration) {
     const histEntry = { role, text: r.narration };
     if (Array.isArray(r.spokenEn) && r.spokenEn.length) histEntry.spokenEn = r.spokenEn;
+    if (r._meta && typeof r._meta === 'object') {
+      if (typeof r._meta.provider === 'string' && r._meta.provider.trim()) histEntry.provider = r._meta.provider.trim().slice(0, 40);
+      if (typeof r._meta.model === 'string' && r._meta.model.trim()) histEntry.model = r._meta.model.trim().slice(0, 100);
+      if (Number.isFinite(Number(r._meta.latencyMs)) && Number(r._meta.latencyMs) >= 0) histEntry.latencyMs = Math.round(Number(r._meta.latencyMs));
+    }
     state.history.push(histEntry);
   }
   state.choices=sanitizeChoices(r.choices); if(state.choices.length<5) throw new Error('AI 回傳的選項不足 5 個');

@@ -213,9 +213,12 @@ test('image-gen-plus: 8 位內建女主（含 GLM娘）與自訂角色外觀解�
     mode: 'character',
     lockCharacterDesign: true,
     heroineName: 'GLM娘',
+    negativePrompt: DEFAULT_NEGATIVE_PROMPT,
   });
   assert.equal(glmOut.heroine.id, 'glm_z');
+  assert.equal(glmOut.heroine.mentionsGlasses, true, 'GLM娘原設戴金絲眼鏡，應標記 mentionsGlasses');
   assert.ok(glmOut.prompt.includes('GLM-chan') && glmOut.prompt.includes('fox ears'));
+  assert.ok(!/\b(?:glasses|spectacles)\b/i.test(glmOut.negativePrompt), 'GLM娘負向提示詞應自動移除 glasses 與 spectacles');
 
   const grokOut = composeModeAwareImagePrompt('鐘樓屋頂對峙', {
     mode: 'character',

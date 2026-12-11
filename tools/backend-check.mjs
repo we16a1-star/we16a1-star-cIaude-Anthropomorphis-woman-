@@ -16,7 +16,7 @@
  *    - parse() 剝除 <think> 偽 JSON、保留 10 種情緒（worried/tender）與 spokenEn
  *    - prompt() 注入 Harness pluginDirectives
  * 2. app/www/config/*.json 完整性與 10 種官方情緒契約
- * 3. 9 首原創 BGM .m4a 音檔完整性與體積預算（<= 25 MB）
+ * 3. 25 首原創 BGM .m4a 音檔完整性與體積預算（<= 30 MB）
  * 4. 核心前端模組與 app.bundle.js 存在性
  */
 
@@ -90,10 +90,19 @@ async function runEmbeddedServerAudit() {
 
   try {
     const h = await req('/api/health');
-    if (h.status === 200 && h.body?.ok === true && Array.isArray(h.body.emotions) && h.body.emotions.length === 10) {
-      push('server-health', 'OK', `GET /api/health 通過（apiVersion=${h.body.apiVersion}，10 情緒同步）`);
+    if (h.status === 200 && h.body?.ok === true && h.body?.capabilities?.modelCatalog === true && Array.isArray(h.body.emotions) && h.body.emotions.length === 10) {
+      push('server-health', 'OK', `GET /api/health 通過（apiVersion=${h.body.apiVersion}，10 情緒同步，modelCatalog=true）`);
     } else {
       push('server-health', 'FAIL', `GET /api/health 異常：status=${h.status} body=${h.text.slice(0, 120)}`);
+    }
+
+    const modelsRes = await req('/api/models?kind=all');
+    const chatCount = Object.keys(modelsRes.body?.chat || {}).length;
+    const imgCount = Object.keys(modelsRes.body?.image || {}).length;
+    if (modelsRes.status === 200 && modelsRes.body?.ok === true && chatCount > 0 && imgCount > 0) {
+      push('server-models-api', 'OK', `GET /api/models?kind=all 通過（${chatCount} 家對話＋${imgCount} 家生圖模型目錄）`);
+    } else {
+      push('server-models-api', 'FAIL', `GET /api/models 異常：status=${modelsRes.status} chat=${chatCount} img=${imgCount}`);
     }
 
     const dbg = await req('/api/debug/status');
@@ -104,8 +113,8 @@ async function runEmbeddedServerAudit() {
     }
 
     const bgmRes = await req('/api/bgm/list');
-    if (bgmRes.status === 200 && bgmRes.body?.ok === true && bgmRes.body.count >= 9 && bgmRes.body.totalMb <= 25) {
-      push('server-bgm-api', 'OK', `GET /api/bgm/list 通過（${bgmRes.body.count} 首原創配樂，${bgmRes.body.totalMb} MB <= 25 MB）`);
+    if (bgmRes.status === 200 && bgmRes.body?.ok === true && bgmRes.body.count >= 25 && bgmRes.body.totalMb <= 30) {
+      push('server-bgm-api', 'OK', `GET /api/bgm/list 通過（${bgmRes.body.count} 首原創配樂，${bgmRes.body.totalMb} MB <= 30 MB）`);
     } else {
       push('server-bgm-api', 'FAIL', `GET /api/bgm/list 異常：status=${bgmRes.status} count=${bgmRes.body?.count}`);
     }
@@ -233,13 +242,13 @@ function checkAssetsAndModules() {
   const bgmDir = path.join(WWW, 'assets', 'bgm');
   const files = fs.existsSync(bgmDir) ? fs.readdirSync(bgmDir).filter((f) => f.endsWith('.m4a')) : [];
   const totalMb = files.reduce((sum, f) => sum + fs.statSync(path.join(bgmDir, f)).size, 0) / (1024 * 1024);
-  push('bgm-assets', files.length >= 9 && totalMb <= 30 ? 'OK' : 'WARN', `${files.length} 首 .m4a 配樂就緒，總計 ${totalMb.toFixed(2)} MB（<= 30 MB 預算）`);
+  push('bgm-assets', files.length >= 25 && totalMb <= 30 ? 'OK' : 'WARN', `${files.length} 首 .m4a 配樂就緒，總計 ${totalMb.toFixed(2)} MB（<= 30 MB 預算）`);
 
   const required = [
     'app.js', 'app.bundle.js', 'event-bus.js', 'audio-coordinator.js', 'turn-reply-parser.js',
     'ui-en.js', 'plugin-registry.js', 'backend-debug.js', 'character-card-importer.js',
     'workshop-harness-ui.js', 'image-gen.js', 'scene-atmosphere.js', 'bgm-immersion-ui.js', 'vn-script.js', 'line-runner.js', 'voice-tts.js', 'bgm-player.js',
-    'ambience.js', 'backlog.js'
+    'ambience.js', 'backlog.js', 'model-catalog.js', 'asset-gate.js', 'wait-label.js'
   ];
   const missing = required.filter((f) => !fs.existsSync(path.join(WWW, f)));
   push('core-modules', missing.length ? 'FAIL' : 'OK', missing.length ? `缺少模組: ${missing.join(', ')}` : `全部 ${required.length} 個核心前端模組與後端 server.js 皆已就位`);

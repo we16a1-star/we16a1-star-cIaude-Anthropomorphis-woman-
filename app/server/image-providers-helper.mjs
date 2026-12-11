@@ -151,7 +151,8 @@ export function extractFirstPngFromZip(zipBuffer) {
     if (method === 0) {
       output = Buffer.from(compressed);
     } else if (method === 8) {
-      output = zlib.inflateRawSync(compressed);
+      // 限制單張圖片最大解壓為 32 MB，防止異常壓縮包造成 OOM
+      output = zlib.inflateRawSync(compressed, { maxOutputLength: 32 * 1024 * 1024 });
     }
 
     if (output && output.length >= 8 && output.subarray(0, 8).equals(PNG_MAGIC)) {
